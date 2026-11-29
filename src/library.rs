@@ -979,6 +979,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_skill_md_without_a_name_is_reported_and_keeps_its_description() {
+        let mut problems = Vec::new();
+        let description = check_skill_md(
+            "---\ndescription: d\n---\n",
+            Some("submit-build"),
+            &mut |line, rule, reason| problems.push((line, rule, reason)),
+        );
+        assert_eq!(description.as_deref(), Some("d"));
+        assert_eq!(
+            problems,
+            [(
+                None,
+                Rule::SkillFrontMatter,
+                "front matter has no `name`".to_owned()
+            )]
+        );
+    }
+
+    #[test]
     fn role_names_follow_the_rule() {
         for ok in ["ab", "app-store-releaser", "rust-cli-2", &"a".repeat(48)] {
             assert!(valid_name(ok), "{ok}");
