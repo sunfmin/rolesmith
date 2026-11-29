@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use super::{Command, Failure, Output};
 use crate::host::Host;
-use crate::install::{self, Done, Installed};
+use crate::install::{self, Done};
 use crate::library::ToolToml;
 use crate::machine;
 use crate::needs;
@@ -216,16 +216,16 @@ fn install_all(role: Option<String>, tool: Option<String>, host: &Host) -> Resul
         (None, None) => unreachable!("clap requires a role or --tool"),
     };
 
-    let done = install_each(host, tools.iter().map(|(name, toml)| (name.as_str(), toml)))?;
+    let done = install::each(host, tools.iter().map(|(name, toml)| (name.as_str(), toml)))?;
     let header = format!("{} at {}{}:\n", found.qualified(), found.rev, host.on());
     Ok(Output {
         json: json!({
             "source": found.source,
             "rev": found.rev,
             "host": host.name(),
-            "tools": done.iter().map(tool_json).collect::<Vec<_>>(),
+            "tools": done.iter().map(Done::json).collect::<Vec<_>>(),
         }),
-        human: header + &lines(&done),
+        human: header + &done.iter().map(Done::line).collect::<String>(),
     })
 }
 
@@ -233,7 +233,7 @@ fn install_all(role: Option<String>, tool: Option<String>, host: &Host) -> Resul
 /// require, each tool once.
 fn install_project(dir: PathBuf, host: &Host) -> Result<Output, Failure> {
     let (dir, read, needs) = needs::of_project(Some(dir))?;
-    let done = install_each(
+    let done = install::each(
         host,
         needs.programs.iter().map(|p| (p.name.as_str(), &p.toml)),
     )?;
@@ -241,7 +241,7 @@ fn install_project(dir: PathBuf, host: &Host) -> Result<Output, Failure> {
         .iter()
         .zip(&needs.programs)
         .map(|(d, p)| {
-            let mut doc = tool_json(d);
+            let mut doc = d.json();
             doc["from"] = json!(p.from);
             doc
         })
@@ -254,57 +254,6 @@ fn install_project(dir: PathBuf, host: &Host) -> Result<Output, Failure> {
             "host": host.name(),
             "tools": tools,
         }),
-        human: header + &lines(&done),
+        human: header + &done.iter().map(Done::line).collect::<String>(),
     })
-}
-
-/// Install each tool in order; the first refusal stops it and says what was installed before it.
-fn install_each<'a>(
-    host: &Host,
-    tools: impl Iterator<Item = (&'a str, &'a ToolToml)>,
-) -> Result<Vec<Done>, Failure> {
-    let mut done: Vec<Done> = Vec::new();
-    for (name, toml) in tools {
-        match install::install(host, name, toml) {
-            Ok(d) => done.push(d),
-            Err(mut f) => {
-                let installed: Vec<String> = done.iter().filter_map(installed_what).collect();
-                if !installed.is_empty() {
-                    f.message
-                        .push_str(&format!("; installed before it: {}", installed.join(", ")));
-                }
-                return Err(f);
-            }
-        }
-    }
-    Ok(done)
-}
-
-/// One line per tool: what was installed, or that it was left alone.
-fn lines(done: &[Done]) -> String {
-    done.iter()
-        .map(|d| match installed_what(d) {
-            Some(what) => format!("- {}: installed {what}\n", d.name),
-            None => format!("- {}: its check passes, left alone\n", d.name),
-        })
-        .collect()
-}
-
-/// A tool as `--json` lists it: how it was installed and the formula brew installed.
-fn tool_json(d: &Done) -> Value {
-    let (method, formula) = match &d.installed {
-        None => (None, None),
-        Some(Installed::Brew(formula)) => (Some("brew"), Some(formula)),
-        Some(Installed::Script) => (Some("script"), None),
-    };
-    json!({ "name": d.name, "method": method, "formula": formula })
-}
-
-/// What an install did, as a refusal or the human answer names it: the formula brew installed,
-/// or the tool by its script; `None` when it was left alone.
-fn installed_what(d: &Done) -> Option<String> {
-    match d.installed.as_ref()? {
-        Installed::Brew(formula) => Some(formula.clone()),
-        Installed::Script => Some(format!("{} by its script", d.name)),
-    }
 }
