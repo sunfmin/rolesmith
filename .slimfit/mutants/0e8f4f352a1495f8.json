@@ -1,0 +1,34 @@
+{
+  "tree": "f948f2cd0f63ee14134ca81ea1294cdbc75ed978+d1fba762150c532c",
+  "picker": "codex:01a2250f-2972-7a23-a0dc-822fca5e41a8:default",
+  "author": "claude-code:8098ff50-abb2-5482-8fe0-bb7718b45b78:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/install.rs:73:20: delete ! in each",
+        "why": "Tests may check why an install was refused without checking which earlier tools were installed or whether the suffix is omitted when none were installed.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/install.rs:54:9: replace Done::what -> Option<String> with Some(String::new())",
+        "why": "JSON output can still be correct while human output reports an already-passing tool as installed and refusal messages include it among earlier installs.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/install.rs:45:9: replace Done::line -> String with String::new()",
+        "why": "A human-output assertion that checks only the heading would miss the loss of every per-tool status line.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/install.rs:35:9: replace Done::json -> Value with Default::default()",
+        "why": "Assertions on the source, revision, or tool count can pass even when the per-tool JSON loses its name, method, and formula.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 54
+}
