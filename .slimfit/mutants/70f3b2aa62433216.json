@@ -1,0 +1,28 @@
+{
+  "tree": "ca71e7fe5a824d87dbe97c8bf2653b6249608ef7+d1fba762150c532c",
+  "picker": "codex:01a2250f-3b75-7930-8890-dccbb4df5706:default",
+  "author": "claude-code:05a89c50-63dd-5331-9f8a-f619fa827fa6:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/entry_file.rs:70:23: replace match guard e.kind() == std::io::ErrorKind::NotFound with true in update",
+        "why": "The entry-file setups cover readable and missing files, so treating other read errors as a missing file could go unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/project.rs:721:5: replace remove_empty_parents with ()",
+        "why": "The merged test checks the remaining CLAUDE.md text after removal, so it could pass even if removal leaves empty generated directories behind.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "tests/entry_file.rs:82: text_outside_the_section_is_kept_and_a_hand_edit_inside_it_is_written_back",
+      "tests/entry_file.rs:115: a_file_that_already_has_the_section_is_left_as_it_is"
+    ]
+  },
+  "added_lines": 0
+}

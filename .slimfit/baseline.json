@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 6822,
-      "test_lines": 7186,
-      "tests": 186,
+      "test_lines": 7193,
+      "tests": 185,
       "failures": 0,
       "test_seconds": 0.933,
-      "covered_lines": 4787,
+      "covered_lines": 4792,
       "uncovered_lines": 38
     }
   },
@@ -73,6 +73,18 @@
       "test": "rolesmith::cli::version_exits_0_with_the_stamped_version_on_stdout",
       "hash": "7cc736462f2a46b7",
       "reason": "it checks --version's stamped line and empty stderr, which --help (its other_test) does not run"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::two_targets_of_one_entry_file_write_one_section_and_each_file_gets_its_own",
+      "hash": "2984ffcf0df73ccf",
+      "reason": "its setups install codex and agents into fresh projects and assert AGENTS.md is written; folding them into the claude-code-only test changes what it checks, that no AGENTS.md is made"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role",
+      "hash": "86a2ec1ee68f4283",
+      "reason": "it starts from a missing CLAUDE.md and asserts the file is the section alone, created and deleted; the other test starts from a file with text of its own, so their setups conflict"
     }
   ],
   "kept_files": [
@@ -112,8 +124,8 @@
   "mutants_from": "47cffd931da87f3107656a086cd23e445c8b6dbb",
   "measured": {
     "rust": {
-      "uncovered_lines": 133,
-      "test_seconds": 66.809
+      "uncovered_lines": 128,
+      "test_seconds": 65.794
     }
   }
 }
