@@ -173,6 +173,11 @@
     "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:48",
     "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
   },
+  "3fab43ec0265": {
+    "mark": "not",
+    "sentence": "Until this decision a cut (`packaging/release.sh cut`) built on the cutting host for aarch64 only and published from there: the archive to the tap's release, the formula (`depends_on arch: :arm64`) to the tap.",
+    "source": "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:7"
+  },
   "418d2c5afd45": {
     "mark": "promise",
     "sentence": "A library never holds this setting: `rolesmith check` refuses a `services.toml` at a library's root and a `[service]` table in `library.toml`, `role.toml` or `tool.toml` (`host-only`).",
