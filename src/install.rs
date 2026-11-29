@@ -2,7 +2,10 @@
 //! `brew`, at a pinned version or following its formula's stable one, or a `script` run with
 //! `sh -c`, on the host asked for. Everything runs as the user: never `sudo` (`rolesmith check`
 //! refuses a script that names it), never a system directory. A tool whose check passes is left
-//! alone; one that is installed must pass it after.
+//! alone; one that is installed must pass it after. Tools are installed in order, and the first
+//! refusal names what was installed before it.
+
+use serde_json::{Value, json};
 
 use crate::brew;
 use crate::commands::Failure;
@@ -12,17 +15,70 @@ use crate::machine;
 
 /// What installing one tool did.
 pub struct Done {
-    pub name: String,
+    name: String,
     /// How it was installed, or `None` when its check already passed.
-    pub installed: Option<Installed>,
+    installed: Option<Installed>,
 }
 
 /// What an install did, by its method.
-pub enum Installed {
+enum Installed {
     /// The formula brew installed.
     Brew(String),
     /// The tool's script ran.
     Script,
+}
+
+impl Done {
+    /// The tool as `--json` lists it: its name, how it was installed and the formula brew
+    /// installed.
+    pub fn json(&self) -> Value {
+        let (method, formula) = match &self.installed {
+            None => (None, None),
+            Some(Installed::Brew(formula)) => (Some("brew"), Some(formula)),
+            Some(Installed::Script) => (Some("script"), None),
+        };
+        json!({ "name": self.name, "method": method, "formula": formula })
+    }
+
+    /// The tool's line in the human answer: what was installed, or that it was left alone.
+    pub fn line(&self) -> String {
+        match self.what() {
+            Some(what) => format!("- {}: installed {what}\n", self.name),
+            None => format!("- {}: its check passes, left alone\n", self.name),
+        }
+    }
+
+    /// What was installed, as a refusal or the human answer names it: the formula brew
+    /// installed, or the tool by its script; `None` when it was left alone.
+    fn what(&self) -> Option<String> {
+        match self.installed.as_ref()? {
+            Installed::Brew(formula) => Some(formula.clone()),
+            Installed::Script => Some(format!("{} by its script", self.name)),
+        }
+    }
+}
+
+/// Install each tool in order, as [`install`] does one; the first refusal stops it and says what
+/// was installed before it.
+pub fn each<'a>(
+    host: &Host,
+    tools: impl Iterator<Item = (&'a str, &'a ToolToml)>,
+) -> Result<Vec<Done>, Failure> {
+    let mut done: Vec<Done> = Vec::new();
+    for (name, toml) in tools {
+        match install(host, name, toml) {
+            Ok(d) => done.push(d),
+            Err(mut f) => {
+                let installed: Vec<String> = done.iter().filter_map(Done::what).collect();
+                if !installed.is_empty() {
+                    f.message
+                        .push_str(&format!("; installed before it: {}", installed.join(", ")));
+                }
+                return Err(f);
+            }
+        }
+    }
+    Ok(done)
 }
 
 /// How many lines of a failed script's stderr a refusal carries.
@@ -50,7 +106,7 @@ fn pinned_formula(host: &Host, formula: &str, version: &str) -> Result<String, F
 }
 
 /// Install the tool `name` unless its check passes, and answer what was done.
-pub fn install(host: &Host, name: &str, tool: &ToolToml) -> Result<Done, Failure> {
+fn install(host: &Host, name: &str, tool: &ToolToml) -> Result<Done, Failure> {
     let done = |installed| Done {
         name: name.to_owned(),
         installed,
