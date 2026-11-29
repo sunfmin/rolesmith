@@ -1,6 +1,6 @@
 # 0003. A role names the roles it builds on in its role.toml
 
-Status: accepted, 2026-11-23 (Felix, in the localcontrol session; rolesmith#29)
+Status: accepted, 2026-11-23 (Felix, in the localcontrol session)
 
 ## Context
 
@@ -37,4 +37,4 @@ role and belongs in one place, not repeated per project.
 - `tool install <role>` installs the programs of the roles it requires too, since they are read
   with it.
 
-Issue: rolesmith#29.
+Landed in commit 4c22e744672a70016fc168341a13021ec4371e8b (2026-11-23), "A role builds on other roles: requires in role.toml".

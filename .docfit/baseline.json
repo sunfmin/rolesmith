@@ -24,7 +24,6 @@
     ]
   },
   "docs/adr/0003-a-role-names-the-roles-it-builds-on-in-its-role-toml.md": {
-    "local_refs": 2,
     "pointers": [
       "global.toml",
       "role.toml",
