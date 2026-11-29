@@ -79,7 +79,7 @@ fn a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_la
 }
 
 #[test]
-fn text_outside_the_section_is_kept_and_a_hand_edit_inside_it_is_written_back() {
+fn outside_text_is_kept_a_hand_edit_inside_is_written_back_and_a_file_with_it_is_left_alone() {
     let (m, project) = setup();
     std::fs::write(project.join("CLAUDE.md"), "# Mine\n\nKeep it small.\n").unwrap();
     use_into(&m, &project, &["claude-code"]);
@@ -104,27 +104,23 @@ fn text_outside_the_section_is_kept_and_a_hand_edit_inside_it_is_written_back() 
         )
     );
 
-    remove(&m, &project);
-    assert_eq!(
-        read(&project, "CLAUDE.md"),
-        "# Mine, edited\n\nKeep it small.\n\nMore of mine.\n"
-    );
-}
-
-#[test]
-fn a_file_that_already_has_the_section_is_left_as_it_is() {
-    let (m, project) = setup();
-    let had = format!("# Mine\n\n{}\nAfter.\n", section());
-    std::fs::write(project.join("CLAUDE.md"), &had).unwrap();
+    // A file that already has the section, with text after it, is left as it is.
+    let had = read(&project, "CLAUDE.md");
     let out = use_into(&m, &project, &["claude-code"]);
     assert!(
         !out["written"]
             .as_array()
             .unwrap()
             .contains(&"CLAUDE.md".into()),
-        "{out}"
+        "a file that has the section was written: {out}"
     );
     assert_eq!(read(&project, "CLAUDE.md"), had);
+
+    remove(&m, &project);
+    assert_eq!(
+        read(&project, "CLAUDE.md"),
+        "# Mine, edited\n\nKeep it small.\n\nMore of mine.\n"
+    );
 }
 
 #[test]
