@@ -1,0 +1,49 @@
+{
+  "tip": "cddb9bbd08cfb61f39ee706045a9fbb61ef295e1",
+  "from": "372e7d510e987458a732e7c93c16f218ec55c5df",
+  "pool": 11,
+  "drawn": {
+    "rust": [
+      {
+        "name": "src/install.rs:45:9: replace Done::line -> String with \"xyzzy\".into()",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/commands/tool.rs:235:5: replace install_project -> Result<Output, Failure> with Ok(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/commands/tool.rs:201:5: replace install_all -> Result<Output, Failure> with Ok(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/commands/tool.rs:228:23: replace + with * in install_all",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/install.rs:54:9: replace Done::what -> Option<String> with None",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/commands/tool.rs:228:23: replace + with - in install_all",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/install.rs:67:5: replace each -> Result<Vec<Done>, Failure> with Ok(vec![Default::default()])",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/install.rs:54:9: replace Done::what -> Option<String> with Some(\"xyzzy\".into())",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/commands/tool.rs:257:23: replace + with * in install_project",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/commands/tool.rs:257:23: replace + with - in install_project",
+        "outcome": "unviable"
+      }
+    ]
+  }
+}
