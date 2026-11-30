@@ -1,0 +1,34 @@
+{
+  "tree": "9f6a85f563879ad31acdbbdcf8e2ae37411bb76f+d1fba762150c532c",
+  "picker": "codex:01a22a38-171a-7430-ac3b-fc364436f65e:default",
+  "author": "claude-code:bec23d1d-6c94-597d-891a-0eaad8245e03:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/commands/lesson.rs:23:5: replace role_label -> String with String::new()",
+        "why": "A GitHub stub that returns fixtures regardless of label arguments could let list and distill pass with an empty role filter.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/lesson.rs:28:5: replace role_of -> Option<&str> with None",
+        "why": "List tests that check issue titles and counts could miss that every listed lesson has lost its role.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/lesson.rs:287:63: delete ! in ensure_labels",
+        "why": "A successful issue creation stub could hide that add recreates existing labels and skips missing ones.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/lesson.rs:340:23: replace match guard role.is_some() with false in list",
+        "why": "Tests that cover skipping an unsupported source during a sweep could miss that a request for one role must return the source error.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 35
+}
