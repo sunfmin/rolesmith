@@ -1,6 +1,6 @@
 # 0004. A role uses skills of other repositories, pinned by commit
 
-Status: accepted, 2026-11-23 (Felix, in the localcontrol session; rolesmith#30)
+Status: accepted, 2026-11-23 (Felix, in the localcontrol session)
 
 ## Context
 
@@ -39,5 +39,3 @@ keeps every update explicit.
 - `check`, and an install on a machine whose cache lacks the rev, need to reach the repository.
 - rolesmith's secret check (ADR 0007) covers the library's text, not an external skill's; what
   the pin names is reviewed in its repository.
-
-Issue: rolesmith#30.
