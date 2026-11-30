@@ -114,14 +114,10 @@ impl Command for Args {
         let clone = sources::clone_dir(&source)?;
         let shown_dir = clone.display().to_string();
 
-        let lessons: Vec<Lesson> = lesson::open(
-            &repo,
-            Some(&format!("role:{role}")),
-            "number,title,body,url",
-        )?
-        .iter()
-        .map(Lesson::from_issue)
-        .collect();
+        let lessons: Vec<Lesson> = lesson::open(&repo, Some(&role), "number,title,body,url")?
+            .iter()
+            .map(Lesson::from_issue)
+            .collect();
         if lessons.is_empty() {
             return Ok(Output {
                 json: json!({ "source": source, "role": role, "branch": null, "dir": shown_dir,
