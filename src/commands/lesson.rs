@@ -15,6 +15,22 @@ use crate::sources::{self, Sources};
 const LESSON: &str = "lesson";
 /// The colour the labels rolesmith creates are given.
 const LABEL_COLOR: &str = "5319e7";
+/// What a role's label starts with: a lesson for `<role>` is labelled `role:<role>`.
+const ROLE_LABEL: &str = "role:";
+
+/// The label of `role`'s lessons.
+fn role_label(role: &str) -> String {
+    format!("{ROLE_LABEL}{role}")
+}
+
+/// The role an issue's `labels` (as `gh --json labels` answers them) name, if any.
+fn role_of(labels: &Value) -> Option<&str> {
+    labels
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find_map(|l| l["name"].as_str()?.strip_prefix(ROLE_LABEL))
+}
 
 /// Hand a role a lesson, list the open ones, close one that will not be absorbed.
 ///
@@ -199,8 +215,8 @@ fn add(address: &str, evidence: &str, by: By, text: &str) -> Result<Output, Fail
             )
         });
 
-    let role_label = format!("role:{}", found.name);
-    ensure_labels(&repo, &[LESSON, &role_label])?;
+    let role_label = role_label(&found.name);
+    ensure_labels(&repo, &found.name)?;
 
     let mut body = String::new();
     if !rest.is_empty() {
@@ -254,19 +270,21 @@ fn add(address: &str, evidence: &str, by: By, text: &str) -> Result<Output, Fail
     })
 }
 
-/// Create each label `repo` does not have yet.
-fn ensure_labels(repo: &Repo, labels: &[&str]) -> Result<(), Failure> {
+/// Create the labels a lesson for `role` carries that `repo` does not have yet.
+fn ensure_labels(repo: &Repo, role: &str) -> Result<(), Failure> {
+    let labels = [
+        (
+            LESSON.to_owned(),
+            "A lesson for a role, waiting to be distilled (rolesmith)".to_owned(),
+        ),
+        (role_label(role), format!("A lesson for the role {role}")),
+    ];
     let have = repo.gh_json(&["label", "list", "--json", "name", "--limit", "1000"])?;
     let have: Vec<&str> = have
         .as_array()
         .map(|a| a.iter().filter_map(|l| l["name"].as_str()).collect())
         .unwrap_or_default();
-    for label in labels.iter().filter(|l| !have.contains(l)) {
-        let description = if *label == LESSON {
-            "A lesson for a role, waiting to be distilled (rolesmith)".to_owned()
-        } else {
-            format!("A lesson for the role {}", &label["role:".len()..])
-        };
+    for (label, description) in labels.iter().filter(|(l, _)| !have.contains(&l.as_str())) {
         repo.gh(
             &[
                 "label",
@@ -275,7 +293,7 @@ fn ensure_labels(repo: &Repo, labels: &[&str]) -> Result<(), Failure> {
                 "--color",
                 LABEL_COLOR,
                 "--description",
-                &description,
+                description,
             ],
             None,
         )?;
@@ -283,13 +301,14 @@ fn ensure_labels(repo: &Repo, labels: &[&str]) -> Result<(), Failure> {
     Ok(())
 }
 
-/// The open lessons on `repo` (only those labelled `role_label` when it is given), each with the
-/// `fields` `gh issue list --json` names.
-pub fn open(repo: &Repo, role_label: Option<&str>, fields: &str) -> Result<Vec<Value>, Failure> {
+/// The open lessons on `repo` (only `role`'s when it is given), each with the `fields`
+/// `gh issue list --json` names.
+pub fn open(repo: &Repo, role: Option<&str>, fields: &str) -> Result<Vec<Value>, Failure> {
+    let label = role.map(role_label);
     let mut args = vec![
         "issue", "list", "--state", "open", "--label", LESSON, "--json", fields, "--limit", "1000",
     ];
-    if let Some(label) = role_label {
+    if let Some(label) = &label {
         args.extend(["--label", label]);
     }
     match repo.gh_json(&args)? {
@@ -302,11 +321,11 @@ pub fn open(repo: &Repo, role_label: Option<&str>, fields: &str) -> Result<Vec<V
 
 fn list(address: Option<&str>) -> Result<Output, Failure> {
     let record = Sources::load()?;
-    // Each source to ask, with the role label to filter by.
+    // Each source to ask, with the role to filter by.
     let asked: Vec<(String, Option<String>)> = match address {
         Some(address) => {
             let found = sources::resolve(&record, address, None)?;
-            vec![(found.source, Some(format!("role:{}", found.name)))]
+            vec![(found.source, Some(found.name))]
         }
         None => record.source.keys().map(|s| (s.clone(), None)).collect(),
     };
@@ -314,29 +333,20 @@ fn list(address: Option<&str>) -> Result<Output, Failure> {
     let now = now_seconds();
     let (mut lessons, mut skipped) = (Vec::new(), Vec::new());
     let (mut rows, mut skips) = (String::new(), String::new());
-    for (source, role_label) in asked {
+    for (source, role) in asked {
         let repo = match Repo::of_source(&source, &record.get(&source)?.url) {
             Ok(repo) => repo,
             // A role asked for by name is refused; a sweep of every source skips what it cannot ask.
-            Err(e) if role_label.is_some() => return Err(e),
+            Err(e) if role.is_some() => return Err(e),
             Err(e) => {
                 skips.push_str(&format!("skipped {source}: {}\n", e.message));
                 skipped.push(json!({ "source": source, "reason": e.message }));
                 continue;
             }
         };
-        let issues = open(
-            &repo,
-            role_label.as_deref(),
-            "number,title,labels,createdAt,url",
-        )?;
+        let issues = open(&repo, role.as_deref(), "number,title,labels,createdAt,url")?;
         for issue in &issues {
-            let role = issue["labels"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|l| l["name"].as_str()?.strip_prefix("role:"))
-                .next();
+            let role = role_of(&issue["labels"]);
             let created = issue["createdAt"].as_str().unwrap_or_default();
             let age = parse_time(created).map_or_else(|| "?".to_owned(), |t| age(now - t));
             let (number, title) = (
