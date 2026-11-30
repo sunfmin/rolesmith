@@ -1,0 +1,22 @@
+{
+  "tree": "4e9a9e53e96270b6300e94c60500b0a825e3fe1c+d1fba762150c532c",
+  "picker": "codex:01a22a35-44a2-75d3-924f-4af9dafc7d83:default",
+  "author": "claude-code:e8eca3e4-71a0-5da7-8e93-31f5d3304231:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/project.rs:374:19: replace match guard e.kind() == std::io::ErrorKind::NotFound with true in remove_if_present",
+        "why": "Successful deletions and missing files still behave as expected, so this can survive unless a test checks that another deletion error reaches the caller.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/project.rs:374:19: replace match guard e.kind() == std::io::ErrorKind::NotFound with false in remove_if_present",
+        "why": "Tests may delete only files that exist, leaving it unchecked that sync succeeds when a stale generated file has already disappeared.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 7
+}

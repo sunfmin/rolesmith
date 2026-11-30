@@ -200,7 +200,7 @@ impl Record {
     /// no file.
     pub fn save(&self, place: &Place) -> Result<(), Failure> {
         if self.role.is_empty() {
-            return remove_if_present(&place.record);
+            return remove_if_present(&place.record).map(|_| ());
         }
         let text = toml::to_string(self).expect("the record serializes");
         write_if_changed(&place.record, text.as_bytes(), false).map(|_| ())
@@ -367,13 +367,15 @@ fn remember(dir: &Path) -> Result<(), Failure> {
     Ok(())
 }
 
-fn remove_if_present(path: &Path) -> Result<(), Failure> {
+/// Delete the file at `path` if there is one: whether it was there.
+fn remove_if_present(path: &Path) -> Result<bool, Failure> {
     match std::fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(Failure::new(format!(
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(Failure::new(format!(
             "cannot delete {}: {e}",
             path.display()
         ))),
-        _ => Ok(()),
     }
 }
 
@@ -417,15 +419,8 @@ pub fn sync(place: &Place, record: &Record) -> Result<Synced, Failure> {
     };
     for rel in old.iter().filter(|rel| !generated.contains_key(*rel)) {
         let path = dir.join(rel);
-        match std::fs::remove_file(&path) {
-            Ok(()) => synced.removed.push(rel.clone()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => {
-                return Err(Failure::new(format!(
-                    "cannot delete {}: {e}",
-                    path.display()
-                )));
-            }
+        if remove_if_present(&path)? {
+            synced.removed.push(rel.clone());
         }
         remove_empty_parents(place, &path);
     }
