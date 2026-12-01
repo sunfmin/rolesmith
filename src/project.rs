@@ -579,12 +579,9 @@ fn role_files(
             let bytes = std::fs::read(&path)
                 .map_err(|e| Failure::new(format!("cannot read {}: {e}", path.display())))?;
             let bytes = if rel == "SKILL.md" {
-                renamed_skill(&bytes, &comment, &name).ok_or_else(|| {
-                    Failure::new(format!(
-                        "{qualified}: skill {}'s SKILL.md has no front matter",
-                        skill.name
-                    ))
-                })?
+                // `library::load` refuses a role whose skill has a SKILL.md without front matter.
+                renamed_skill(&bytes, &comment, &name)
+                    .expect("library::load checked every SKILL.md's front matter")
             } else {
                 bytes
             };
