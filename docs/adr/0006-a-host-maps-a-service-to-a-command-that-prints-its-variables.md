@@ -1,6 +1,6 @@
 # 0006. A host maps a service to a command that prints its variables
 
-Status: accepted, 2026-11-23 (control session, for Felix; rolesmith#41). Amended by 0008: the default
+Status: accepted, 2026-11-23 (control session, for Felix). Amended by 0008: the default
 source is optokens, where this ADR says mytokens.
 
 ## Context
