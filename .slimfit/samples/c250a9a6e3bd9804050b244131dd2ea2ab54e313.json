@@ -1,0 +1,33 @@
+{
+  "tip": "c250a9a6e3bd9804050b244131dd2ea2ab54e313",
+  "from": "cddb9bbd08cfb61f39ee706045a9fbb61ef295e1",
+  "pool": 15,
+  "drawn": {
+    "rust": [
+      {
+        "name": "src/commands/lesson.rs:189:5: replace add -> Result<Output, Failure> with Ok(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "src/commands/lesson.rs:340:23: replace match guard role.is_some() with true in list",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/commands/lesson.rs:23:5: replace role_label -> String with \"xyzzy\".into()",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/commands/lesson.rs:307:5: replace open -> Result<Vec<Value>, Failure> with Ok(vec![])",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/commands/lesson.rs:28:5: replace role_of -> Option<&str> with Some(\"xyzzy\")",
+        "outcome": "killed"
+      },
+      {
+        "name": "src/project.rs:202:9: replace Record::save -> Result<(), Failure> with Ok(())",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
