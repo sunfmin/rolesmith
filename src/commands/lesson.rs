@@ -65,7 +65,7 @@ pub enum Action {
     },
     /// List open lessons: number, role, title and age, of one role or of every source.
     ///
-    /// Without a role, a source whose URL is not on GitHub is skipped and listed as skipped, not refused. A lesson is numbered `<n>` when the machine has one source, `<source>#<n>` otherwise, as `lesson close` takes it.
+    /// Without a role, a source whose URL is not on GitHub is skipped and listed as skipped, not refused. A lesson is numbered `<source>#<n>`, as `lesson close` takes it (it also takes a bare `<n>` when the machine has one source).
     #[command(verbatim_doc_comment)]
     List {
         /// Only this role's lessons.
