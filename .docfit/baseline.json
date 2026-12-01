@@ -42,7 +42,6 @@
     ]
   },
   "docs/adr/0006-a-host-maps-a-service-to-a-command-that-prints-its-variables.md": {
-    "local_refs": 1,
     "pointers": [
       "library.toml",
       "role.toml",
