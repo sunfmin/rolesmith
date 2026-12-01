@@ -1,0 +1,16 @@
+{
+  "tree": "57c5030e9542f854620d0290d357f8682a0cdab4+d1fba762150c532c",
+  "picker": "codex:01a22f5c-d70d-7dc2-917a-655669d852d5:default",
+  "author": "claude-code:7f2722ab-93f9-51c0-a3e6-42c016f2374b:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/project.rs:581:32: replace == with != in role_files",
+        "why": "Tests may verify that a role’s SKILL.md is installed while overlooking whether its front-matter name was rewritten.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 2
+}
