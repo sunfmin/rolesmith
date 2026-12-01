@@ -143,6 +143,14 @@
       "commits_90d": 12,
       "commits_total": 12,
       "reason": "Deep enough: one home for what a machine knows of its libraries. Behind resolve/resolve_kind (bare vs qualified address, any git rev to a full SHA, ambiguity and no-commit refusals), read_role (extract the tree at a commit, load and check only that role) and add (validated name, staged clone, library.toml check, atomic record save with rollback) sit the clone layout, Kind's roles/ and tools/ paths and the sources.toml format; callers never build a clone path or a git ref themselves. Its 12 commits in 90 days are features landing in their one home (--rev resolution, Kind for tools, [[skill]] extraction, propose's git use), not one concept spread out. The small public helpers (git, extract, data_dir, clone_dir, commit) are each used by several modules (propose, upstream, project, probe, service_map); moving them to their own files would move lines without hiding anything. The one repeated caller sequence (clone_dir, main_commit, roles_at in list and suggestions) is three lines and differs in what each does per role. No unit tests reach inside; tests go through the binary."
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/lesson.rs",
+      "prod_lines": 389,
+      "commits_90d": 9,
+      "commits_total": 9,
+      "reason": "Already deep: one module per concept (a lesson as a labelled GitHub issue), each function is one subcommand behind the CLI interface, and it owns the lesson/role:<role> labels and the open-lessons query distill reuses (deepened in rolesmith#83). A third of its lines are clap help and the output schema, which belong beside the command. The churn is help and label moves, not a leaking interface. Splitting out the timestamp/age helpers or a <source>#<n> reference type would add modules without hiding more."
     }
   ],
   "mutants_from": "47cffd931da87f3107656a086cd23e445c8b6dbb",
