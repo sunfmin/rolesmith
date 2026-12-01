@@ -1,0 +1,28 @@
+{
+  "tree": "f677e476331080b4709f3e1b2357426a3dce3278+d1fba762150c532c",
+  "picker": "codex:01a22f60-5eaa-7061-8a1f-e1a59a31d87e:default",
+  "author": "claude-code:646998f3-fb96-574a-b03e-b982174227fc:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/help.rs:165:25: replace != with == in kind",
+        "why": "Reversing the filter can change the types shown for a union while leaving command names and topic checks intact.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/problem.rs:59:9: replace Rule::help -> String with String::new()",
+        "why": "The standalone errors topic and the full manual can agree even if both lose the rule-specific guidance.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "tests/cli.rs:137: help_prints_the_index_each_command_under_its_group_and_each_topic",
+      "tests/cli.rs:176: help_all_is_the_whole_manual_and_each_topic_answers"
+    ]
+  },
+  "added_lines": 0
+}

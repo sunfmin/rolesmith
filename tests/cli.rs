@@ -134,7 +134,7 @@ fn an_unknown_command_or_none_is_a_usage_error() {
 }
 
 #[test]
-fn help_prints_the_index_each_command_under_its_group_and_each_topic() {
+fn help_prints_the_index_and_the_whole_manual_each_command_and_topic_in_them() {
     let o = rolesmith(&["--help"]);
     assert_eq!(o.status.code(), Some(0));
     let index = stdout(&o);
@@ -145,35 +145,6 @@ fn help_prints_the_index_each_command_under_its_group_and_each_topic() {
         index[commands..topics].contains("### Run "),
         "commands are grouped: {index}"
     );
-    let doc = one_json_document(&rolesmith(&["agent-context", "--json"]));
-    for (name, entry) in commands_by_name(&doc) {
-        let line = format!("- `rolesmith {name}`: {}", entry["about"].as_str().unwrap());
-        assert!(
-            index[commands..topics].contains(&line),
-            "{line:?} in {index}"
-        );
-    }
-    for topic in ["composing", "errors", "library", "sources"] {
-        assert!(
-            index[topics..].contains(&format!("- `rolesmith help {topic}`: ")),
-            "{topic} in {index}"
-        );
-    }
-    assert!(index.contains("- `rolesmith help all`: "));
-    assert_eq!(
-        stdout(&rolesmith(&["-h"])),
-        index,
-        "-h answers what --help does"
-    );
-    assert_eq!(
-        stdout(&rolesmith(&["help"])),
-        index,
-        "help alone answers the index"
-    );
-}
-
-#[test]
-fn help_all_is_the_whole_manual_and_each_topic_answers() {
     let o = rolesmith(&["help", "all"]);
     assert_eq!(o.status.code(), Some(0));
     let manual = stdout(&o);
@@ -181,10 +152,19 @@ fn help_all_is_the_whole_manual_and_each_topic_answers() {
         assert!(!manual.contains(word), "the manual holds {word:?}");
     }
     let doc = one_json_document(&rolesmith(&["agent-context", "--json"]));
-    for (name, _) in commands_by_name(&doc) {
+    for (name, entry) in commands_by_name(&doc) {
+        let line = format!("- `rolesmith {name}`: {}", entry["about"].as_str().unwrap());
+        assert!(
+            index[commands..topics].contains(&line),
+            "{line:?} in {index}"
+        );
         assert!(manual.contains(&format!("`rolesmith {name}`")), "{name}");
     }
     for topic in ["composing", "errors", "library", "sources"] {
+        assert!(
+            index[topics..].contains(&format!("- `rolesmith help {topic}`: ")),
+            "{topic} in {index}"
+        );
         let o = rolesmith(&["help", topic]);
         assert_eq!(o.status.code(), Some(0), "help {topic}");
         let text = stdout(&o);
@@ -198,6 +178,17 @@ fn help_all_is_the_whole_manual_and_each_topic_answers() {
             "the manual holds the {topic} topic"
         );
     }
+    assert!(index.contains("- `rolesmith help all`: "));
+    assert_eq!(
+        stdout(&rolesmith(&["-h"])),
+        index,
+        "-h answers what --help does"
+    );
+    assert_eq!(
+        stdout(&rolesmith(&["help"])),
+        index,
+        "help alone answers the index"
+    );
 }
 
 #[test]
