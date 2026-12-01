@@ -109,6 +109,30 @@
       "test": "rolesmith::doctor::doctor_help_tables_what_each_source_asks_for",
       "hash": "40f823b9e2ffc023",
       "reason": "It asserts doctor --help tables what each source asks for and names every KNOWN program; the other test checks --version. Nothing maps; coverage overlap is only the shared CLI startup."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::agent_context_texts_are_the_manuals",
+      "hash": "92a093eaf46539a2",
+      "reason": "No assertion maps onto the index test: it checks each command's own --help page equals its long_help, names its output keys and $defs; its time is those per-command spawns, which no other test runs, so a merge would save only the one shared agent-context spawn and would report a broken page under the index test's name."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::use_help_says_how_to_compose_roles",
+      "hash": "6e5d1ff784112b84",
+      "reason": "No assertion maps onto help_names_the_library_to_add_first: it checks use --help (the composing pointer, each target's skills dir, -h) and the composing topic's points; the two share no invocation, so a merge pays the same spawns and only hides which help failed."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::agent_context_without_json_still_prints_the_json_document",
+      "hash": "9442a0929c573bd2",
+      "reason": "No assertion maps onto help all: it checks agent-context without --json is pretty-printed and equal to the leading --json form's one-line document; the help test shares no invocation with it (it runs agent-context --json, the trailing form), so a merge saves nothing."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::agent_context_lists_every_registered_command_with_its_flags_and_output_shape",
+      "hash": "54504b8567d21668",
+      "reason": "Its assertions (registered commands, output shapes, --json flag on each, exit codes, parser agreement, empty stderr) are on agent-context --json, the trailing form, which the other test does not run; folding them in keeps all three invocations, so nothing is saved, and dropping one form would lose that form's check."
     }
   ],
   "kept_files": [
