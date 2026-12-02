@@ -1,0 +1,27 @@
+{
+  "tree": "274dab3a24285c8d829db843450ea48a18111978+d1fba762150c532c",
+  "picker": "codex:01a2349d-eb3a-7882-8691-632893b37653:default",
+  "author": "claude-code:155b58a0-7bf5-5264-9620-56cefa6f6cad:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/commands/status.rs:95:17: delete match arm (Some(0), Some(0)) in role_status",
+        "why": "The merged test checks the ahead and behind counts and the saved SHA, so it may miss a wrong status label when both counts are zero.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/source.rs:213:36: replace == with != in update_one",
+        "why": "The merged test relies on the fetch to resolve main to the new SHA, so it may miss a reversed changed-versus-unchanged classification in the update response.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "tests/installs.rs:119: use_rev_main_records_the_sha_main_points_to"
+    ]
+  },
+  "added_lines": 0
+}
