@@ -49,9 +49,6 @@
       "tool.toml"
     ]
   },
-  "factorium.toml": {
-    "local_refs": 2
-  },
   "rust-toolchain.toml": {
     "local_refs": 1
   },
