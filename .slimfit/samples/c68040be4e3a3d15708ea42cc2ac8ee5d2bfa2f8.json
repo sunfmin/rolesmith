@@ -1,0 +1,13 @@
+{
+  "tip": "c68040be4e3a3d15708ea42cc2ac8ee5d2bfa2f8",
+  "from": "c250a9a6e3bd9804050b244131dd2ea2ab54e313",
+  "pool": 1,
+  "drawn": {
+    "rust": [
+      {
+        "name": "src/project.rs:529:5: replace role_files -> Result<(), Failure> with Ok(())",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
