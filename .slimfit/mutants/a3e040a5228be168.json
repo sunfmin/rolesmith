@@ -1,0 +1,29 @@
+{
+  "tree": "abf0493d4b5cbd17ea3feecaa8c5df191d03fb97+d1fba762150c532c",
+  "picker": "codex:01a23add-c271-7ac1-bc70-17bb2a4b8457:default",
+  "author": "claude-code:412585b6-32e7-5bd0-94b5-8996e0418dbc:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/cli.rs:182:8: delete ! in usage",
+        "why": "The merged test checks exit status 2 for explicit roles combined with --auto and leaves the usage diagnostic unchecked.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/project.rs:172:23: replace match guard e.kind() == std::io::ErrorKind::NotFound with true in Record::load",
+        "why": "The merged test uses fresh project paths, so it may miss treating an unreadable existing record as missing.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "tests/suggest.rs:84: gitignored_and_skipped_directories_are_not_walked",
+      "tests/suggest.rs:100: use_auto_installs_exactly_what_suggest_printed",
+      "tests/suggest.rs:148: use_auto_with_no_match_installs_nothing_and_says_so"
+    ]
+  },
+  "added_lines": 0
+}
