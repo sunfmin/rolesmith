@@ -1,0 +1,28 @@
+{
+  "tree": "080e44c4f8de4d7bd10b08b6bebc9ea4d9174d90+d1fba762150c532c",
+  "picker": "codex:01a23ae0-e23e-7d91-8c30-655c7634fa01:default",
+  "author": "claude-code:c488f153-4275-5083-833d-b6c6cc1a0854:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/sources.rs:231:36: replace == with != in fast_forward",
+        "why": "An update from a distillation branch must advance local main while leaving the checked-out branch at its original commit.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/sources.rs:221:5: replace fast_forward -> Result<(Option<String>, String), Failure> with Ok((Some(\"xyzzy\".into()), \"xyzzy\".into()))",
+        "why": "A test that checks only the reported source and success status could miss that main never moved and both reported commit IDs are bogus.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/sources.rs:206:5: replace remove -> Result<PathBuf, Failure> with Ok(Default::default())",
+        "why": "The command can still report the source as removed even though its clone and saved registry entry both remain.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 53
+}
