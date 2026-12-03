@@ -998,6 +998,27 @@ mod tests {
     }
 
     #[test]
+    fn unparseable_front_matter_is_reported_at_its_file_line_with_no_description() {
+        let mut problems = Vec::new();
+        let description = check_skill_md(
+            "---\nname: x\ndescription: [d\n---\n",
+            Some("x"),
+            &mut |line, rule, reason| problems.push((line, rule, reason)),
+        );
+        assert_eq!(description, None);
+        let [(line, rule, reason)] = problems.as_slice() else {
+            panic!("one problem expected: {problems:?}");
+        };
+        assert_eq!(*rule, Rule::SkillFrontMatter);
+        assert!(
+            reason.starts_with("front matter does not parse: "),
+            "{reason}"
+        );
+        // The unclosed `[` runs into the closing `---`, the file's line 4.
+        assert_eq!(*line, Some(4));
+    }
+
+    #[test]
     fn role_names_follow_the_rule() {
         for ok in ["ab", "app-store-releaser", "rust-cli-2", &"a".repeat(48)] {
             assert!(valid_name(ok), "{ok}");

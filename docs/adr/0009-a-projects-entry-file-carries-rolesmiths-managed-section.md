@@ -1,4 +1,4 @@
-# 0005. A project's entry file carries rolesmith's managed section
+# 0009. A project's entry file carries rolesmith's managed section
 
 Status: accepted, 2026-11-23 (the control session, for Felix)
 

@@ -78,18 +78,18 @@ fn an_ios_project_matches_by_its_xcodeproj_and_a_rust_one_does_not() {
         String::from_utf8(o.stdout).unwrap(),
         "no role matches this project\n"
     );
-}
 
-#[test]
-fn gitignored_and_skipped_directories_are_not_walked() {
-    let m = machine();
     let p = m.path("p");
     write(&p, ".gitignore", "/build/\n");
     // `**` crosses `/`, but not into what is ignored or skipped.
     std::fs::create_dir_all(p.join("build/A.xcworkspace")).unwrap();
     std::fs::create_dir_all(p.join("node_modules/B.xcworkspace")).unwrap();
     std::fs::create_dir_all(p.join(".git/C.xcworkspace")).unwrap();
-    assert_eq!(suggest(&m, &p)["roles"], serde_json::json!([]));
+    assert_eq!(
+        suggest(&m, &p)["roles"],
+        serde_json::json!([]),
+        "gitignored and skipped directories are walked"
+    );
     std::fs::create_dir_all(p.join("ios/D.xcworkspace")).unwrap();
     let out = suggest(&m, &p);
     assert_eq!(out["roles"][0]["rule"], "files = \"**/*.xcworkspace\"");
@@ -97,7 +97,7 @@ fn gitignored_and_skipped_directories_are_not_walked() {
 }
 
 #[test]
-fn use_auto_installs_exactly_what_suggest_printed() {
+fn use_auto_installs_exactly_what_suggest_printed_and_nothing_when_none_match() {
     let m = machine();
     let p = m.path("app");
     write(&p, "App.xcodeproj/project.pbxproj", "// pbx\n");
@@ -142,25 +142,23 @@ fn use_auto_installs_exactly_what_suggest_printed() {
             .is_file()
     );
     assert!(!p.join(".claude/skills/rolesmith-plain").exists());
-}
 
-#[test]
-fn use_auto_with_no_match_installs_nothing_and_says_so() {
-    let m = machine();
-    let p = m.path("empty");
-    std::fs::create_dir_all(&p).unwrap();
+    // No match: nothing installed, and it says so.
+    let empty = m.path("empty");
+    std::fs::create_dir_all(&empty).unwrap();
     let o = m.rolesmith(&[
         "use",
         "--auto",
         "--into",
         "claude-code",
         "--project",
-        p.to_str().unwrap(),
+        empty.to_str().unwrap(),
     ]);
-    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
     assert!(stderr(&o).contains("no role matches"), "{}", stderr(&o));
-    assert!(!p.join("rolesmith.toml").exists());
+    assert!(!empty.join("rolesmith.toml").exists());
 
+    // Roles named beside --auto are a usage error.
     let o = m.rolesmith(&["use", "ios-dev", "--auto", "--into", "claude-code"]);
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(2), "{}", stderr(&o));
 }
