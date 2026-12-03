@@ -196,6 +196,14 @@
       "reason": "tar's failure after git archive succeeded: extract spawns the real git and tar, so only a slow test with a broken host tar could reach it; a fast test could not assert what it decides"
     }
   ],
+  "kept_levels": [
+    {
+      "suite": "rust",
+      "metric": "uncovered_lines",
+      "level": 114.0,
+      "reason": "rolesmith#97: the rise 106 -> 114 came with prod lines growing 1844 -> 6814 over 85 landings (lessons, distill, doctor, tool, propose, external skills); the covered share rose from 91.7% to 97.7%. The 82 spans are almost all 1-3 line error closures for IO and subprocess failures (cannot run tar/git/gh, cannot read/write a file) that only a real failing host reaches, the kind rolesmith#90 kept for sources.rs:431-435."
+    }
+  ],
   "mutants_from": "47cffd931da87f3107656a086cd23e445c8b6dbb",
   "measured": {
     "rust": {
