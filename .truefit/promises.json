@@ -114,7 +114,7 @@
   },
   "271d3ca34a19": {
     "mark": "promise",
-    "sentence": "An agent on a fresh clone has only `rolesmith.toml`, so the project's **entry file**, which it reads first and which is committed, tells it what to do: `use` and `sync` write one **managed section** into the entry file of each target the record installs into (`claude-code`: `CLAUDE.md`; `codex` and `agents`: `AGENTS.md`, at the project's root; ADR 0005). The section lies between a fixed first line and a fixed last line; rolesmith writes only between them and nothing outside.",
+    "sentence": "An agent on a fresh clone has only `rolesmith.toml`, so the project's **entry file**, which it reads first and which is committed, tells it what to do: `use` and `sync` write one **managed section** into the entry file of each target the record installs into (`claude-code`: `CLAUDE.md`; `codex` and `agents`: `AGENTS.md`, at the project's root; ADR 0009). The section lies between a fixed first line and a fixed last line; rolesmith writes only between them and nothing outside.",
     "source": "SPEC.md:258"
   },
   "2a64dca0ddfc": {
@@ -170,7 +170,7 @@
   "3f805bb873fd": {
     "mark": "not",
     "sentence": "rolesmith#55 rewrote the reason the section gives for forbidding `update`, to the commit-of-its-own invariant (a library's cut may make that commit): every project's section changes at its next `sync`, as a diff the project commits.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:48",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:48",
     "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
   },
   "3fab43ec0265": {
@@ -186,7 +186,7 @@
   "44ed416d62c3": {
     "mark": "not",
     "sentence": "Only the rolesmith program is upgraded.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:28",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:28",
     "why": "the ADR's account of a decision whose promise SPEC.md (the contract) states and truefit.toml registers from there: requires (§3.1, §5.1), the managed section (§4), a tool's check and the tap refresh (§3.5), a service's mapping (§7.3); one home per promise"
   },
   "457ddc17a3e5": {
@@ -244,7 +244,7 @@
   "592c92c25f4a": {
     "mark": "not",
     "sentence": "The section forbids `rolesmith update` during a task because it runs at the start of every session: an agent allowed to `update` there would move the rev inside an unrelated task's commit, and change its own instructions in the middle of that task.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:21",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:21",
     "why": "an ADR's account of why the managed section forbids update (rationale), not a promise a run of rolesmith could break; the forbidding is registered as managed-section-same-in-every-project-names-no-role"
   },
   "5adcb0a8945a": {
@@ -255,7 +255,7 @@
   "5c6d01cb58f4": {
     "mark": "not",
     "sentence": "`remove` of the last role takes the section out, and deletes an entry file that held only it.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:29",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:29",
     "why": "the ADR's account of a decision whose promise SPEC.md (the contract) states and truefit.toml registers from there: requires (§3.1, §5.1), the managed section (§4), a tool's check and the tap refresh (§3.5), a service's mapping (§7.3); one home per promise"
   },
   "5dea44bc2b5f": {
@@ -289,7 +289,7 @@
   "669c2b84d973": {
     "mark": "not",
     "sentence": "It forbids `rolesmith update` during a task: a role's rev moves only in a commit of its own, never inside another change.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:25",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:25",
     "why": "an ADR's restatement of a promise truefit.toml registers from the sentence that holds it (record-keeps-only-the-roles-a-person-named, managed-section-same-in-every-project-names-no-role, credential-values-only-to-a-process, a-host-chooses-where-a-service-is-read); one home per promise"
   },
   "66b638825314": {
@@ -459,7 +459,7 @@
   "a49a032c9337": {
     "mark": "not",
     "sentence": "A project's generated skills are ignored by git (SPEC §4), so a fresh clone holds only `rolesmith.toml`. An agent started there does not know to run `rolesmith sync`, or that rolesmith exists, and its roles are not in force until a person reminds it.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:7",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:7",
     "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
   },
   "a4df514dfadc": {
@@ -492,13 +492,13 @@
   "ac69eb6b8250": {
     "mark": "not",
     "sentence": "Invariant: **which roles a project uses, at which rev, is written once, in `rolesmith.toml`; the section names no role and is the same in every project.**",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:18",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:18",
     "why": "the ADR's account of a decision whose promise SPEC.md (the contract) states and truefit.toml registers from there: requires (§3.1, §5.1), the managed section (§4), a tool's check and the tap refresh (§3.5), a service's mapping (§7.3); one home per promise"
   },
   "af97a42927ac": {
     "mark": "not",
     "sentence": "It forbids `rolesmith update` during a task: a role's rev moves only in a commit of its own, never inside another change (SPEC §5.4). The section runs at the start of every session, so an agent allowed to `update` there would move the rev inside an unrelated task's commit, and change its own instructions in the middle of that task.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:25",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:25",
     "why": "the ADR's account of a decision whose promise SPEC.md (the contract) states and truefit.toml registers from there: requires (§3.1, §5.1), the managed section (§4), a tool's check and the tap refresh (§3.5), a service's mapping (§7.3); one home per promise"
   },
   "b2bde020229d": {
@@ -540,7 +540,7 @@
   "c74f871b7785": {
     "mark": "promise",
     "sentence": "The section's text is rolesmith's; changing it changes every project's entry file at its next `sync`, as a diff the project commits.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:43"
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:43"
   },
   "c7aa263c4fa4": {
     "mark": "not",
@@ -578,7 +578,7 @@
   "ce34e5f4d77d": {
     "mark": "not",
     "sentence": "So `update` never changes it, and it can never disagree with the record.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:19",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:19",
     "why": "the ADR's account of a decision whose promise SPEC.md (the contract) states and truefit.toml registers from there: requires (§3.1, §5.1), the managed section (§4), a tool's check and the tap refresh (§3.5), a service's mapping (§7.3); one home per promise"
   },
   "d00911fdd8d4": {
@@ -617,7 +617,7 @@
   "d88fbb320ca5": {
     "mark": "not",
     "sentence": "The section runs at the start of every session, so an agent allowed to `update` there would move the rev inside an unrelated task's commit, and change its own instructions in the middle of that task.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:26",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:26",
     "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
   },
   "da3627fe75b5": {
@@ -655,7 +655,7 @@
   "e23fd722db40": {
     "mark": "not",
     "sentence": "A project's generated skills are ignored by git, so a fresh clone holds only `rolesmith.toml`. An agent started there does not know to run `rolesmith sync`, or that rolesmith exists, and its roles are not in force until a person reminds it.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:7",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:7",
     "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
   },
   "e412303d6edd": {
@@ -760,7 +760,7 @@
   "fdc8a5ca654e": {
     "mark": "not",
     "sentence": "The section was chosen because it arrives with the clone, so a new machine needs no setup and every agent that reads an entry file gets it; committing generated skills would give them a second home beside the record.",
-    "source": "docs/adr/0005-a-projects-entry-file-carries-rolesmiths-managed-section.md:33",
+    "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:33",
     "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
   },
   "feb183956f03": {
