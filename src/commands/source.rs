@@ -253,13 +253,7 @@ fn remove(name: &str) -> Result<Output, Failure> {
             |u| json!({ "project": u.project, "roles": u.roles }),
         ));
     }
-    let clone = sources::clone_dir(name)?;
-    if clone.exists() {
-        std::fs::remove_dir_all(&clone)
-            .map_err(|e| Failure::new(format!("cannot delete {}: {e}", clone.display())))?;
-    }
-    record.source.remove(name);
-    record.save()?;
+    let clone = sources::remove(&mut record, name)?;
     Ok(Output {
         json: json!({ "removed": name }),
         human: format!("removed {name} and deleted {}\n", clone.display()),
