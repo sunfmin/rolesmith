@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::{Command, Failure, Output};
 use crate::project;
-use crate::sources::{self, Entry, MAIN, Sources};
+use crate::sources::{self, Entry, Sources};
 
 /// Add, list, update and remove the libraries this machine knows.
 ///
@@ -164,8 +164,8 @@ fn update(only: Option<&str>) -> Result<Output, Failure> {
     let mut updated = Vec::new();
     let mut failed = Vec::new();
     for name in names {
-        match update_one(name) {
-            Ok(moved) => updated.push(moved),
+        match sources::fast_forward(name) {
+            Ok((from, to)) => updated.push(json!({ "name": name, "from": from, "to": to })),
             Err(e) => failed.push(format!("{name}: {}", e.message)),
         }
     }
@@ -195,48 +195,6 @@ fn update(only: Option<&str>) -> Result<Output, Failure> {
         json: json!({ "updated": updated }),
         human,
     })
-}
-
-/// Fetch the source's origin and fast-forward its local `main` to it; a `main` that has moved
-/// apart from origin's is refused, never forced.
-fn update_one(name: &str) -> Result<Value, Failure> {
-    let clone = sources::clone_dir(name)?;
-    if !clone.join(".git").exists() {
-        return Err(Failure::new(format!(
-            "its clone {} is missing; remove the source and add it again",
-            clone.display()
-        )));
-    }
-    let from = sources::main_commit(&clone);
-    let dir = Some(clone.as_path());
-    let on_main = sources::git(dir, &["symbolic-ref", "--quiet", "--short", "HEAD"])
-        .is_ok_and(|branch| branch == MAIN);
-    if on_main {
-        sources::git(dir, &["fetch", "--quiet", "origin"])?;
-        sources::git(
-            dir,
-            &[
-                "merge",
-                "--ff-only",
-                "--quiet",
-                &format!("refs/remotes/origin/{MAIN}"),
-            ],
-        )?;
-    } else {
-        // Off main (a branch being distilled), git refuses a non-fast-forward without `+`.
-        sources::git(
-            dir,
-            &[
-                "fetch",
-                "--quiet",
-                "origin",
-                &format!("refs/heads/{MAIN}:refs/heads/{MAIN}"),
-            ],
-        )?;
-    }
-    let to = sources::main_commit(&clone)
-        .ok_or_else(|| Failure::new(format!("its clone has no {MAIN} after fetching")))?;
-    Ok(json!({ "name": name, "from": from, "to": to }))
 }
 
 /// A project whose `rolesmith.toml`, or the global installs whose `global.toml` (`project: None`),
@@ -295,13 +253,7 @@ fn remove(name: &str) -> Result<Output, Failure> {
             |u| json!({ "project": u.project, "roles": u.roles }),
         ));
     }
-    let clone = sources::clone_dir(name)?;
-    if clone.exists() {
-        std::fs::remove_dir_all(&clone)
-            .map_err(|e| Failure::new(format!("cannot delete {}: {e}", clone.display())))?;
-    }
-    record.source.remove(name);
-    record.save()?;
+    let clone = sources::remove(&mut record, name)?;
     Ok(Output {
         json: json!({ "removed": name }),
         human: format!("removed {name} and deleted {}\n", clone.display()),

@@ -200,6 +200,63 @@ pub fn add(record: &mut Sources, name: &str, url: &str) -> Result<(), Failure> {
     Ok(())
 }
 
+/// Delete the source `name`'s clone and forget it in `record` (saved): the clone's path. Whether
+/// an install still records the source is the caller's to refuse.
+pub fn remove(record: &mut Sources, name: &str) -> Result<PathBuf, Failure> {
+    record.get(name)?;
+    let clone = clone_dir(name)?;
+    if clone.exists() {
+        std::fs::remove_dir_all(&clone)
+            .map_err(|e| Failure::new(format!("cannot delete {}: {e}", clone.display())))?;
+    }
+    record.source.remove(name);
+    record.save()?;
+    Ok(clone)
+}
+
+/// Fetch the source `name`'s origin and fast-forward its clone's local `main` to it; a `main` that
+/// has moved apart from origin's is refused, never forced. Its `main` before (if it had one) and
+/// after.
+pub fn fast_forward(name: &str) -> Result<(Option<String>, String), Failure> {
+    let clone = clone_dir(name)?;
+    if !clone.join(".git").exists() {
+        return Err(Failure::new(format!(
+            "its clone {} is missing; remove the source and add it again",
+            clone.display()
+        )));
+    }
+    let from = main_commit(&clone);
+    let dir = Some(clone.as_path());
+    let on_main = git(dir, &["symbolic-ref", "--quiet", "--short", "HEAD"])
+        .is_ok_and(|branch| branch == MAIN);
+    if on_main {
+        git(dir, &["fetch", "--quiet", "origin"])?;
+        git(
+            dir,
+            &[
+                "merge",
+                "--ff-only",
+                "--quiet",
+                &format!("refs/remotes/origin/{MAIN}"),
+            ],
+        )?;
+    } else {
+        // Off main (a branch being distilled), git refuses a non-fast-forward without `+`.
+        git(
+            dir,
+            &[
+                "fetch",
+                "--quiet",
+                "origin",
+                &format!("refs/heads/{MAIN}:refs/heads/{MAIN}"),
+            ],
+        )?;
+    }
+    let to = main_commit(&clone)
+        .ok_or_else(|| Failure::new(format!("its clone has no {MAIN} after fetching")))?;
+    Ok((from, to))
+}
+
 /// Run git with `args` (in `dir` when given); its stdout, trimmed, or a failure carrying its stderr.
 pub fn git<S: AsRef<OsStr>>(dir: Option<&Path>, args: &[S]) -> Result<String, Failure> {
     let mut cmd = Command::new("git");
