@@ -133,6 +133,18 @@
       "test": "rolesmith::cli::agent_context_lists_every_registered_command_with_its_flags_and_output_shape",
       "hash": "54504b8567d21668",
       "reason": "Its assertions (registered commands, output shapes, --json flag on each, exit codes, parser agreement, empty stderr) are on agent-context --json, the trailing form, which the other test does not run; folding them in keeps all three invocations, so nothing is saved, and dropping one form would lose that form's check."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::targets::each_target_installs_claude_codes_files_under_its_directory_in_a_project",
+      "hash": "baf67e97c008d728",
+      "reason": "No assertion maps: entry_file's test checks only CLAUDE.md under claude-code; this one checks that codex/agents install claude-code's skill files, their .gitignore lines, a clone's sync and removal from both directories. Folding them would hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::targets::an_unknown_target_is_a_usage_error_naming_the_known_ones",
+      "hash": "338fab58da693a9a",
+      "reason": "No assertion maps: doctor's test reads doctor --help tables; this one checks 'use --into cursor' exits 2 naming the known targets and writes no rolesmith.toml. Only CLI start-up lines overlap."
     }
   ],
   "kept_files": [
