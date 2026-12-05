@@ -1,0 +1,5 @@
+# rolesmith is a tool made by hand, before `agent-cli new`: no skeleton, no
+# capability (`agent-cli help alignment`). Released by the tap's workflow (ADR 0002).
+name = "rolesmith"
+with = []
+release = true
