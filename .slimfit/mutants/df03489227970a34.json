@@ -1,0 +1,40 @@
+{
+  "tree": "286ab2c01f8163786f21183d9a21c819876431b9+3307bea21c11e65f",
+  "picker": "codex:01a24826-baca-7742-8b1b-cdff6cc989b6:default",
+  "author": "claude-code:529d9d3e-0d9d-50c6-923a-2437d4acc3cd:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/rolesmith-core/src/lib.rs:41:9: replace Name<'a>::as_str -> &'a str with \"xyzzy\"",
+        "why": "The validation wrapper checks whether parsing succeeded, so tests through it may never check that the parsed name preserves the original text.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/rolesmith-core/src/lib.rs:47:9: replace Name<'a>::len -> usize with 0",
+        "why": "Tests can check which lengths parsing accepts without reading the byte count returned by the parsed name.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/rolesmith-core/src/lib.rs:53:9: replace Name<'a>::is_empty -> bool with true",
+        "why": "Rejecting an empty input leaves the emptiness result on a successfully parsed name untested.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/rolesmith-core/src/lib.rs:70:68: replace == with != in alphabet",
+        "why": "Lowercase alphanumeric names still pass, so a valid name with an interior hyphen or an otherwise valid name with a forbidden byte is needed to catch this.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/rolesmith-core/src/lib.rs:75:28: replace && with || in hyphens_inside",
+        "why": "A name beginning with two hyphens still fails, while a name with two interior hyphens or a trailing hyphen can slip through.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 49
+}

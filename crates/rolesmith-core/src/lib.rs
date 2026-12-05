@@ -74,3 +74,16 @@ fn alphabet(text: &str) -> bool {
 fn hyphens_inside(text: &str) -> bool {
     !text.starts_with('-') && !text.ends_with('-') && !text.contains("--")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Name;
+
+    #[test]
+    fn a_parsed_name_is_its_text_and_its_length() {
+        let name = Name::parse("rust-cli").expect("a valid name");
+        assert_eq!(name.as_str(), "rust-cli");
+        assert_eq!(name.len(), 8);
+        assert!(!name.is_empty());
+    }
+}
