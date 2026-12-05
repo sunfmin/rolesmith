@@ -1,0 +1,22 @@
+{
+  "tree": "a4cb63b9cd476e320b9f7e2e76a12c7aab5e1439+d1fba762150c532c",
+  "picker": "codex:01a24811-0162-7af2-a866-981778b69f60:default",
+  "author": "claude-code:4521ff62-6153-5730-948f-a7d4829157e7:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/project.rs:379:9: replace <impl std::fmt::Display for SourceUser>::fmt -> std::fmt::Result with Ok(Default::default())",
+        "why": "A test may assert that removal is refused while missing that every project and role entry in the diagnostic is blank.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/project.rs:394:34: replace == with != in recorded_by",
+        "why": "A test with only one source installed may miss wrong-source attribution when a project records roles from two sources and removal is refused either way.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 31
+}
