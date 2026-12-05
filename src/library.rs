@@ -26,8 +26,8 @@ pub const MAX_ROLE_DESCRIPTION: usize = 200;
 pub const MAX_CORE: usize = 8_000;
 /// At most this many characters in a skill's `description`.
 pub const MAX_SKILL_DESCRIPTION: usize = 1_024;
-/// A role or skill name is 2 to this many characters.
-pub const MAX_NAME: usize = 48;
+/// The name rule, decided in the Flux-checked core crate.
+pub use rolesmith_core::{MAX_NAME, valid_name};
 
 /// A library that passed every check.
 #[derive(Debug)]
@@ -343,18 +343,6 @@ impl Library {
         }
         found
     }
-}
-
-/// Whether `name` is a valid role or skill name: lowercase ASCII letters, digits and single
-/// hyphens, neither first nor last, 2 to [`MAX_NAME`] characters.
-pub fn valid_name(name: &str) -> bool {
-    (2..=MAX_NAME).contains(&name.len())
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-        && !name.starts_with('-')
-        && !name.ends_with('-')
-        && !name.contains("--")
 }
 
 /// Whether `name` is a role of the library at `root`.

@@ -9,7 +9,8 @@ in `truefit.toml` too.
 
 ## Working here
 
-- `./gate.sh` must pass before anything lands: formatting, clippy with warnings as errors, the tests.
+- `./gate.sh` must pass before anything lands: formatting, Flux on the pure crates under `crates/`
+  (`./verify.sh`, every function checked, none trusted), clippy with warnings as errors, the tests.
 - Tests run the built binary against temporary git repositories, with stand-ins for `gh` and
   `optokens` on `PATH`; no test reaches the network or 1Password.
 - rolesmith never calls a model (ADR 0001) and never writes a secret (ADR 0007). A change that
