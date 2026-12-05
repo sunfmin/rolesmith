@@ -194,6 +194,15 @@
       "function": "extract (closure)",
       "hash": "778c721d5acf3737",
       "reason": "tar's failure after git archive succeeded: extract spawns the real git and tar, so only a slow test with a broken host tar could reach it; a fast test could not assert what it decides"
+    },
+    {
+      "suite": "rust",
+      "file": "src/sources.rs",
+      "start": 488,
+      "end": 492,
+      "function": "extract (closure)",
+      "hash": "778c721d5acf3737",
+      "reason": "extract's report when tar fails on the archive git archive just wrote into the same directory: reached only when the real host tar fails (disk full, a broken tar), after spawning git and tar; no fast test (no process spawns) can reach it, and a slow one could only provoke a host fault, not assert more than the message text."
     }
   ],
   "kept_levels": [
