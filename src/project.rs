@@ -318,7 +318,7 @@ pub fn named_position(place: &Place, record: &Record, name: &str) -> Result<usiz
 }
 
 /// `$XDG_DATA_HOME/rolesmith/projects.toml`: each project directory rolesmith has installed into,
-/// so `source remove` can see which record a source.
+/// so [`recorded_by`] can see which record a source.
 pub fn projects_file() -> Result<PathBuf, Failure> {
     Ok(sources::data_dir()?.join("projects.toml"))
 }
@@ -331,7 +331,7 @@ struct Projects {
 }
 
 /// The project directories rolesmith has installed into.
-pub fn known_projects() -> Result<BTreeSet<PathBuf>, Failure> {
+fn known_projects() -> Result<BTreeSet<PathBuf>, Failure> {
     let file = projects_file()?;
     match std::fs::read_to_string(&file) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeSet::new()),
@@ -365,6 +365,43 @@ fn remember(dir: &Path) -> Result<(), Failure> {
         write_if_changed(&projects_file()?, text.as_bytes(), false)?;
     }
     Ok(())
+}
+
+/// A project whose `rolesmith.toml`, or the global installs whose `global.toml` (`project: None`),
+/// records roles of a source.
+pub struct SourceUser {
+    pub project: Option<String>,
+    pub roles: Vec<String>,
+}
+
+impl std::fmt::Display for SourceUser {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let place = self.project.as_deref().unwrap_or("--global");
+        write!(f, "{place}: {}", self.roles.join(", "))
+    }
+}
+
+/// What `source remove` refuses over: the projects rolesmith has installed into whose record still
+/// names the source `name`, then the global installs when they do; a project that is gone, or no
+/// longer records it, is not one.
+pub fn recorded_by(name: &str) -> Result<Vec<SourceUser>, Failure> {
+    let projects = known_projects()?.into_iter().filter(|dir| dir.is_dir());
+    let mut users = Vec::new();
+    for place in projects.map(Place::project).chain([Place::global()?]) {
+        let roles: Vec<String> = Record::load(&place)?
+            .role
+            .into_iter()
+            .filter(|r| r.source == name)
+            .map(|r| r.name)
+            .collect();
+        if !roles.is_empty() {
+            users.push(SourceUser {
+                project: place.project_name(),
+                roles,
+            });
+        }
+    }
+    Ok(users)
 }
 
 /// Delete the file at `path` if there is one: whether it was there.

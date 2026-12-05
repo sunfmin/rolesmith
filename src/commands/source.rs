@@ -197,51 +197,10 @@ fn update(only: Option<&str>) -> Result<Output, Failure> {
     })
 }
 
-/// A project whose `rolesmith.toml`, or the global installs whose `global.toml` (`project: None`),
-/// records roles of a source.
-struct User {
-    project: Option<String>,
-    roles: Vec<String>,
-}
-
-impl std::fmt::Display for User {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let place = self.project.as_deref().unwrap_or("--global");
-        write!(f, "{place}: {}", self.roles.join(", "))
-    }
-}
-
-/// The projects rolesmith has installed into whose record still names the source `name`, then the
-/// global installs when they do; a project that is gone, or no longer records it, is not one.
-fn recorded_by(name: &str) -> Result<Vec<User>, Failure> {
-    let projects = project::known_projects()?
-        .into_iter()
-        .filter(|dir| dir.is_dir());
-    let mut users = Vec::new();
-    for place in projects
-        .map(project::Place::project)
-        .chain([project::Place::global()?])
-    {
-        let roles: Vec<String> = project::Record::load(&place)?
-            .role
-            .into_iter()
-            .filter(|r| r.source == name)
-            .map(|r| r.name)
-            .collect();
-        if !roles.is_empty() {
-            users.push(User {
-                project: place.project_name(),
-                roles,
-            });
-        }
-    }
-    Ok(users)
-}
-
 fn remove(name: &str) -> Result<Output, Failure> {
     let mut record = Sources::load()?;
     record.get(name)?;
-    let users = recorded_by(name)?;
+    let users = project::recorded_by(name)?;
     if !users.is_empty() {
         return Err(Failure::listing(
             format!(
