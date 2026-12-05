@@ -13,8 +13,21 @@ globset = "0.4.21"
 ignore = "0.4.34"
 libc = "0.2.191"
 regex = "1.13.2"
+rolesmith-core = { path = "crates/rolesmith-core" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 tempfile = "3.27.0"
 toml = "1.2.2"
 yaml-rust2 = "0.13.2"
+
+# The binary at the root, and its pure crates under crates/, each checked by Flux (./verify.sh).
+[workspace]
+members = ["crates/rolesmith-core"]
+
+# Flux, at the revision ./verify.sh's Flux, Homebrew's sunfmin/tap/flux-toolchain, was built
+# from: `brew info sunfmin/tap/flux-toolchain` names it. Spec crates from another revision fail in
+# ways that look like the crate's own bug. All three are empty under a plain `cargo build`.
+[workspace.dependencies]
+flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
+flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
+flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
