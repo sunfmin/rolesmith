@@ -5,6 +5,7 @@ ignore = ["src/**", "tests/**"]
 "CLAUDE.md" = "agent"
 "GLOSSARY.md" = "glossary"
 "README.md" = "readme"
+"skills/rolesmith/SKILL.md" = "skill"
 "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md" = "adr"
 "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md" = "adr"
 "docs/adr/0003-a-role-names-the-roles-it-builds-on-in-its-role-toml.md" = "adr"
