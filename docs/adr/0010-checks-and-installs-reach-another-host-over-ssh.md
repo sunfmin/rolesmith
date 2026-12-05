@@ -1,6 +1,6 @@
 # 0010. Checks and installs reach another host over ssh
 
-Status: accepted, 2026-12-06 (rolesmith#138 worker, for Felix).
+Status: accepted, 2026-12-06 (a factorium worker, for Felix, on `agent-cli doctor`'s `remote_shell` finding at `src/host.rs:52`).
 
 ## Context
 
