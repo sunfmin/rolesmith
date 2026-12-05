@@ -3,3 +3,8 @@
 name = "rolesmith"
 with = []
 release = true
+
+# --host checks and installs on a host that has no rolesmith, over ssh (ADR 0010).
+[[departure]]
+rule = "remote_shell"
+adr = "docs/adr/0010-checks-and-installs-reach-another-host-over-ssh.md"
