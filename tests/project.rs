@@ -393,12 +393,27 @@ fn a_record_naming_a_source_this_machine_lacks_is_served_by_the_source_with_its_
         "{human}"
     );
 
-    // A new commit: update moves the rev through felix, use reaches the role by its bare name.
+    // A new commit: use reaches the role by its bare name through felix and keeps its rev; update
+    // moves the rev through felix.
     lib.write("roles/rust-cli/core.md", "# Core\n\nSecond rule.\n");
     let second = m.publish(&lib, "second");
     m.json(&["source", "update"]);
-    m.json(&["update", "--project", p]);
     m.json(&["use", "rust-cli", "--into", "codex", "--project", p]);
+    let kept = std::fs::read_to_string(project.join("rolesmith.toml")).unwrap();
+    assert!(
+        kept.contains(&rev) && kept.contains("source = \"lore\""),
+        "{kept}"
+    );
+    m.json(&["update", "--project", p]);
+    // The same role name from another library is still refused.
+    let (team, _) = published(&m, "team", &["rust-cli"]);
+    m.json(&["source", "add", "team", team.url()]);
+    let o = m.rolesmith(&["use", "team/rust-cli", "--into", "codex", "--project", p]);
+    assert!(
+        stderr(&o).contains("already records rust-cli from source lore"),
+        "{}",
+        stderr(&o)
+    );
     // doctor reads the role through felix too; what it finds missing (the stand-in tool) is not
     // the source.
     let doctor = m.rolesmith(&["doctor", "--project", p]);
@@ -416,7 +431,8 @@ fn a_record_naming_a_source_this_machine_lacks_is_served_by_the_source_with_its_
     );
     // No source of the recorded name was added.
     let sources = m.json(&["source", "list"]);
-    assert_eq!(sources["sources"].as_array().unwrap().len(), 1);
+    assert_eq!(sources["sources"].as_array().unwrap().len(), 2);
+    assert!(!m.path("data/rolesmith/sources/lore").exists());
 
     // A record whose url no source here has: update and use refuse, naming its source.
     let elsewhere = record.replace(lib.url(), "/no/such/library.git");
