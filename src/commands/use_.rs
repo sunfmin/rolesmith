@@ -87,27 +87,28 @@ impl Command for Args {
         for address in &roles {
             let name = address.rsplit('/').next().unwrap_or(address);
             let recorded = record.role.iter().position(|r| r.name == name);
-            // The source here that serves the recorded role: the one it names, or the one with
-            // its url (`project::serving`).
+            // A recorded role keeps its rev; a bare name reaches it in the source here that
+            // serves it: the one it names, or the one with its url (`project::serving`).
             let served = match recorded {
-                Some(i) => project::serving(&place, &known, &record.role[i])?
-                    .unwrap_or_else(|| record.role[i].source.clone()),
-                None => String::new(),
+                Some(i) => Some(format!(
+                    "{}/{name}",
+                    project::serving(&place, &known, &record.role[i])?
+                        .unwrap_or_else(|| record.role[i].source.clone())
+                )),
+                None => None,
             };
-            // A recorded role keeps its rev; a bare name reaches it in its recorded source.
-            let address = match (recorded, address.contains('/')) {
-                (Some(_), false) => format!("{served}/{name}"),
+            let address = match (&served, address.contains('/')) {
+                (Some(served), false) => served.clone(),
                 _ => address.clone(),
             };
             let rev = self.rev.as_deref().or_else(|| {
                 recorded
-                    .filter(|_| address == format!("{served}/{name}"))
+                    .filter(|_| served.as_ref() == Some(&address))
                     .map(|i| record.role[i].rev.as_str())
             });
             let found = sources::resolve(&known, &address, rev)?;
-            let url = known.get(&found.source)?.url.clone();
             let entry = match recorded {
-                Some(i) if served != found.source => {
+                Some(i) if served != Some(found.qualified()) => {
                     return Err(Failure::new(format!(
                         "{} already records {name} from source {}; a role name is installed once",
                         place.record_name(),
@@ -115,16 +116,15 @@ impl Command for Args {
                     )));
                 }
                 Some(i) => {
-                    let entry = &mut record.role[i];
-                    // Its url is the serving source's already (`project::serving`): kept as written.
-                    entry.rev = found.rev;
-                    entry
+                    // Its url is the serving source's already: kept as written.
+                    record.role[i].rev = found.rev;
+                    &mut record.role[i]
                 }
                 None => {
                     record.role.push(RoleEntry {
+                        url: known.get(&found.source)?.url.clone(),
                         name: found.name,
                         source: found.source,
-                        url,
                         rev: found.rev,
                         into: Vec::new(),
                     });

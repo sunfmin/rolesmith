@@ -125,21 +125,11 @@ impl Sources {
         }
     }
 
-    /// The first source, by name, whose URL is `url` ([`same_url`]).
-    pub fn with_url(&self, url: &str) -> Option<&str> {
-        self.source
-            .iter()
-            .find(|(_, e)| same_url(&e.url, url))
+    /// The sources whose URL is `url` ([`same_url`]), by name, in order.
+    pub fn with_url<'a>(&'a self, url: &'a str) -> impl Iterator<Item = &'a str> {
+        (self.source.iter())
+            .filter(move |(_, e)| same_url(&e.url, url))
             .map(|(name, _)| name.as_str())
-    }
-
-    /// The sources other than `name` whose URL is `url` ([`same_url`]), by name.
-    pub fn sharing_url(&self, name: &str, url: &str) -> Vec<&str> {
-        self.source
-            .iter()
-            .filter(|(other, e)| *other != name && same_url(&e.url, url))
-            .map(|(other, _)| other.as_str())
-            .collect()
     }
 
     fn names_or_none(&self) -> String {
@@ -179,7 +169,7 @@ pub fn add(record: &mut Sources, name: &str, url: &str) -> Result<(), Failure> {
             existing.url
         )));
     }
-    if let Some(other) = record.with_url(url) {
+    if let Some(other) = record.with_url(url).next() {
         return Err(Failure::new(format!(
             "{url} is already the source {other}; use that name"
         )));

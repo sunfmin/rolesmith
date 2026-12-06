@@ -78,8 +78,8 @@ fn role_status(place: &Place, entry: &RoleEntry) -> Result<(Value, String), Fail
     let project::Drift {
         files: drift,
         requires,
+        served_by,
     } = project::drift(place, entry)?;
-    let (_, served_by) = project::source_of(place, entry)?;
     let clone = sources::clone_dir(&served_by)?;
     let main = sources::main_commit(&clone);
     let (mut ahead, mut behind) = (None, None);

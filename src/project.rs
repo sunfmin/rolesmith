@@ -247,13 +247,15 @@ pub struct Drift {
     pub files: Vec<String>,
     /// The roles it requires, transitively.
     pub requires: Vec<String>,
+    /// The source on this machine it was read from ([`serving`]).
+    pub served_by: String,
 }
 
 /// The drift of `entry` at `place`.
 pub fn drift(place: &Place, entry: &RoleEntry) -> Result<Drift, Failure> {
     let dir = &place.root;
     let mut generated = Generated::new();
-    let requires = generate(place, entry, &mut generated)?;
+    let (served_by, requires) = generate(place, entry, &mut generated)?;
     let files = generated
         .into_iter()
         .filter(|(rel, (bytes, exec))| {
@@ -262,7 +264,11 @@ pub fn drift(place: &Place, entry: &RoleEntry) -> Result<Drift, Failure> {
         })
         .map(|(rel, _)| rel)
         .collect();
-    Ok(Drift { files, requires })
+    Ok(Drift {
+        files,
+        requires,
+        served_by,
+    })
 }
 
 /// A role installed only because roles of the record require it: from the source and at
@@ -281,7 +287,7 @@ fn plan(place: &Place, record: &Record) -> Result<(Generated, Vec<Required>), Fa
     let mut generated = Generated::new();
     let mut required: Vec<Required> = Vec::new();
     for entry in &record.role {
-        for name in generate(place, entry, &mut generated)? {
+        for name in generate(place, entry, &mut generated)?.1 {
             if record.role.iter().any(|r| r.name == name) {
                 continue;
             }
@@ -393,7 +399,7 @@ pub fn recorded_by(name: &str) -> Result<Vec<SourceUser>, Failure> {
         let roles: Vec<String> = Record::load(&place)?
             .role
             .into_iter()
-            .filter(|r| r.source == name && known.sharing_url(name, &r.url).is_empty())
+            .filter(|r| r.source == name && known.with_url(&r.url).all(|n| n == name))
             .map(|r| r.name)
             .collect();
         if !roles.is_empty() {
@@ -515,13 +521,13 @@ pub fn sync(place: &Place, record: &Record) -> Result<Synced, Failure> {
 }
 
 /// Every file `entry` installs at `place`, for its role and each role it requires, added to
-/// `into`; answers the roles it requires, transitively. A path already in `into` with other
+/// `into`; answers the source here it was read from and the roles it requires, transitively. A path already in `into` with other
 /// content is refused: two roles of one name, or one role required at two revs.
 fn generate(
     place: &Place,
     entry: &RoleEntry,
     into: &mut Generated,
-) -> Result<Vec<String>, Failure> {
+) -> Result<(String, Vec<String>), Failure> {
     let found = locate(place, entry)?;
     let (lib, _tree) = sources::read_role(&found)?;
     // Loaded for one role, the library holds it first and then every role it requires.
@@ -553,7 +559,8 @@ fn generate(
             }
         }
     }
-    Ok(required.iter().map(|r| r.name.clone()).collect())
+    let names = required.iter().map(|r| r.name.clone()).collect();
+    Ok((found.source, names))
 }
 
 /// The files of `role`, read from `lib` (the source and rev of `found`), by their path in a
@@ -650,28 +657,21 @@ pub fn serving(
             named.url
         ))),
         Some(_) => Ok(Some(entry.source.clone())),
-        None => Ok(known.with_url(&entry.url).map(str::to_owned)),
+        None => Ok(known.with_url(&entry.url).next().map(str::to_owned)),
     }
 }
 
-/// The machine's sources and the name of the one that serves `entry` ([`serving`]), adding the
-/// source from the record's `url` when none does.
-pub fn source_of(place: &Place, entry: &RoleEntry) -> Result<(Sources, String), Failure> {
+/// The role of `entry` at its rev in the source that serves it ([`serving`]), adding the source
+/// from the record's `url` when none does, and fetching it when it lacks the rev.
+pub fn locate(place: &Place, entry: &RoleEntry) -> Result<Found, Failure> {
     let mut known = Sources::load()?;
-    let name = match serving(place, &known, entry)? {
+    let source = match serving(place, &known, entry)? {
         Some(name) => name,
         None => {
             sources::add(&mut known, &entry.source, &entry.url)?;
             entry.source.clone()
         }
     };
-    Ok((known, name))
-}
-
-/// The role of `entry` at its rev in the source that serves it ([`source_of`]), adding that source
-/// when the machine has none, and fetching it when it lacks the rev.
-pub fn locate(place: &Place, entry: &RoleEntry) -> Result<Found, Failure> {
-    let (known, source) = source_of(place, entry)?;
     let clone = sources::clone_dir(&source)?;
     if sources::commit(&clone, &entry.rev).is_none() {
         sources::git(Some(&clone), &["fetch", "--quiet", "origin"])?;

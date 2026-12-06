@@ -115,7 +115,7 @@ fn describe(record: &Sources, name: &str, entry: &Entry) -> Result<Value, Failur
     let roles = main
         .as_deref()
         .map_or(0, |sha| sources::roles_at(&clone, sha).len());
-    let shares = record.sharing_url(name, &entry.url);
+    let shares: Vec<&str> = record.with_url(&entry.url).filter(|n| *n != name).collect();
     Ok(
         json!({ "name": name, "url": entry.url, "main": main, "roles": roles, "shares_url_with": shares }),
     )
