@@ -126,7 +126,7 @@ fn global_status_and_update_follow_the_source_and_leave_the_project_alone() {
     let out = m.json_in(Some(&project), &["status", "--global"]);
     assert_eq!(
         out,
-        json!({ "project": null, "roles": [{ "name": "app-store-releaser", "source": "felix",
+        json!({ "project": null, "roles": [{ "name": "app-store-releaser", "source": "felix", "served_by": "felix",
                  "rev": first, "main": first, "behind": 0, "ahead": 0, "requires": [], "drift": [] }] })
     );
 

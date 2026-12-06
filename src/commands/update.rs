@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::{Command, Failure, Output, sync};
 use crate::project::{self, Record};
-use crate::sources::{self, MAIN};
+use crate::sources::{self, MAIN, Sources};
 
 /// Move recorded roles (default: every role) to their source's local `main`, rewrite their `rev` in the record, and sync.
 ///
@@ -35,12 +35,18 @@ impl Command for Args {
             .as_deref()
             .map(|r| project::named_position(&place, &record, r))
             .transpose()?;
+        let known = Sources::load()?;
         for (i, entry) in record.role.iter_mut().enumerate() {
             if only.is_some_and(|o| o != i) {
                 continue;
             }
-            let clone = sources::clone_dir(&entry.source)?;
-            entry.rev = sources::main_commit(&clone).ok_or_else(|| {
+            // The source that serves the record: the one it names, or the one with its url.
+            let source = project::serving(&place, &known, entry)?;
+            let main = source
+                .map(|s| sources::clone_dir(&s))
+                .transpose()?
+                .and_then(|clone| sources::main_commit(&clone));
+            entry.rev = main.ok_or_else(|| {
                 Failure::new(format!(
                     "source {} has no {MAIN} on this machine; run `rolesmith sync` or `rolesmith source add`",
                     entry.source

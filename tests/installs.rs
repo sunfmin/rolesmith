@@ -65,7 +65,7 @@ fn status_shows_behind_ahead_and_a_hand_edited_file_as_drift() {
     let out = m.json(&["status", "--project", p]);
     assert_eq!(
         out["roles"],
-        json!([{ "name": "app-store-releaser", "source": "felix", "rev": first, "main": first,
+        json!([{ "name": "app-store-releaser", "source": "felix", "served_by": "felix", "rev": first, "main": first,
                  "behind": 0, "ahead": 0, "requires": [], "drift": [] }])
     );
     let human = String::from_utf8(m.rolesmith(&["status", "--project", p]).stdout).unwrap();

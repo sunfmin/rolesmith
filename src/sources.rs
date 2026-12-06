@@ -125,6 +125,26 @@ impl Sources {
         }
     }
 
+    /// The first source, by name, whose URL is `url` ([`same_url`]).
+    pub fn with_url(&self, url: &str) -> Option<&str> {
+        self.source
+            .iter()
+            .find(|(_, e)| same_url(&e.url, url))
+            .map(|(name, _)| name.as_str())
+    }
+
+    /// The other sources recorded with the URL of the source `name`, by name.
+    pub fn sharing_url(&self, name: &str) -> Vec<&str> {
+        let Some(url) = self.source.get(name).map(|e| &e.url) else {
+            return Vec::new();
+        };
+        self.source
+            .iter()
+            .filter(|(other, e)| *other != name && same_url(&e.url, url))
+            .map(|(other, _)| other.as_str())
+            .collect()
+    }
+
     fn names_or_none(&self) -> String {
         if self.source.is_empty() {
             "none; add one with `rolesmith source add <name> <git-url>`".to_owned()
@@ -134,8 +154,21 @@ impl Sources {
     }
 }
 
+/// Whether two git URLs name one repository: equal once a trailing `/` and a trailing `.git` are
+/// dropped from each, which git does not do itself.
+pub fn same_url(a: &str, b: &str) -> bool {
+    fn bare(url: &str) -> &str {
+        let url = url.trim_end_matches('/');
+        url.strip_suffix(".git")
+            .unwrap_or(url)
+            .trim_end_matches('/')
+    }
+    bare(a) == bare(b)
+}
+
 /// Clone the library at `url` as the source `name` and record it in `record` (saved); refuse a
-/// name in use or a repository whose `main` has no `library.toml`.
+/// name in use, a URL another source already has ([`same_url`]: one library is one source on a
+/// machine) or a repository whose `main` has no `library.toml`.
 pub fn add(record: &mut Sources, name: &str, url: &str) -> Result<(), Failure> {
     if !library::valid_name(name) {
         return Err(Failure::new(format!(
@@ -147,6 +180,11 @@ pub fn add(record: &mut Sources, name: &str, url: &str) -> Result<(), Failure> {
         return Err(Failure::new(format!(
             "a source named {name} is already recorded ({}); remove it first or pick another name",
             existing.url
+        )));
+    }
+    if let Some(other) = record.with_url(url) {
+        return Err(Failure::new(format!(
+            "{url} is already the source {other}; use that name"
         )));
     }
     let clone = clone_dir(name)?;

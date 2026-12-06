@@ -87,20 +87,27 @@ impl Command for Args {
         for address in &roles {
             let name = address.rsplit('/').next().unwrap_or(address);
             let recorded = record.role.iter().position(|r| r.name == name);
+            // The source here that serves the recorded role: the one it names, or the one with
+            // its url (`project::serving`).
+            let served = match recorded {
+                Some(i) => project::serving(&place, &known, &record.role[i])?
+                    .unwrap_or_else(|| record.role[i].source.clone()),
+                None => String::new(),
+            };
             // A recorded role keeps its rev; a bare name reaches it in its recorded source.
             let address = match (recorded, address.contains('/')) {
-                (Some(i), false) => format!("{}/{name}", record.role[i].source),
+                (Some(_), false) => format!("{served}/{name}"),
                 _ => address.clone(),
             };
             let rev = self.rev.as_deref().or_else(|| {
                 recorded
-                    .filter(|&i| address == format!("{}/{name}", record.role[i].source))
+                    .filter(|_| address == format!("{served}/{name}"))
                     .map(|i| record.role[i].rev.as_str())
             });
             let found = sources::resolve(&known, &address, rev)?;
             let url = known.get(&found.source)?.url.clone();
             let entry = match recorded {
-                Some(i) if record.role[i].source != found.source => {
+                Some(i) if served != found.source => {
                     return Err(Failure::new(format!(
                         "{} already records {name} from source {}; a role name is installed once",
                         place.record_name(),
@@ -109,8 +116,8 @@ impl Command for Args {
                 }
                 Some(i) => {
                     let entry = &mut record.role[i];
+                    // Its url is the serving source's already (`project::serving`): kept as written.
                     entry.rev = found.rev;
-                    entry.url = url;
                     entry
                 }
                 None => {

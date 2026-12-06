@@ -363,3 +363,102 @@ fn a_record_that_disagrees_with_the_machine_or_itself_is_refused() {
         "is not a directory",
     );
 }
+
+#[test]
+fn a_record_naming_a_source_this_machine_lacks_is_served_by_the_source_with_its_url() {
+    let m = Machine::new();
+    let (lib, rev) = published(&m, "felix", &["rust-cli"]);
+    m.json(&["source", "add", "felix", lib.url()]);
+    let project = m.path("project");
+    std::fs::create_dir_all(&project).unwrap();
+    let p = project.to_str().unwrap();
+    // Another machine called the library lore when it recorded the role.
+    let committed = format!(
+        "[[role]]\nname = \"rust-cli\"\nsource = \"lore\"\nurl = \"{}\"\nrev = \"{rev}\"\ninto = [\"claude-code\"]\n",
+        lib.url()
+    );
+    std::fs::write(project.join("rolesmith.toml"), &committed).unwrap();
+
+    m.json(&["sync", "--project", p]);
+    // The generated files name the source as the record does: the same bytes on every machine.
+    let core = text(&project, ".claude/skills/rolesmith-rust-cli/SKILL.md");
+    assert!(core.contains("from lore/rust-cli at"), "{core}");
+    let status = m.json(&["status", "--project", p]);
+    assert_eq!(status["roles"][0]["source"], "lore");
+    assert_eq!(status["roles"][0]["served_by"], "felix");
+    assert_eq!(status["roles"][0]["drift"], serde_json::json!([]));
+    let human = String::from_utf8(m.rolesmith(&["status", "--project", p]).stdout).unwrap();
+    assert!(
+        human.contains("lore/rust-cli (served by source felix"),
+        "{human}"
+    );
+
+    // A new commit: update moves the rev through felix, use reaches the role by its bare name.
+    lib.write("roles/rust-cli/core.md", "# Core\n\nSecond rule.\n");
+    let second = m.publish(&lib, "second");
+    m.json(&["source", "update"]);
+    m.json(&["update", "--project", p]);
+    m.json(&["use", "rust-cli", "--into", "codex", "--project", p]);
+    // doctor reads the role through felix too; what it finds missing (the stand-in tool) is not
+    // the source.
+    let doctor = m.rolesmith(&["doctor", "--project", p]);
+    assert!(
+        !stderr(&doctor).contains("no source named"),
+        "{}",
+        stderr(&doctor)
+    );
+    let record = std::fs::read_to_string(project.join("rolesmith.toml")).unwrap();
+    assert_eq!(
+        record,
+        committed
+            .replace(&rev, &second)
+            .replace("[\"claude-code\"]", "[\"claude-code\", \"codex\"]")
+    );
+    // No source of the recorded name was added.
+    let sources = m.json(&["source", "list"]);
+    assert_eq!(sources["sources"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn removing_one_of_two_sources_with_one_url_keeps_its_records_served() {
+    let m = Machine::new();
+    let (lib, rev) = published(&m, "felix", &["rust-cli"]);
+    m.json(&["source", "add", "felix", lib.url()]);
+    let project = m.path("project");
+    std::fs::create_dir_all(&project).unwrap();
+    let p = project.to_str().unwrap();
+    std::fs::write(
+        project.join("rolesmith.toml"),
+        format!(
+            "[[role]]\nname = \"rust-cli\"\nsource = \"felix\"\nurl = \"{}\"\nrev = \"{rev}\"\ninto = [\"claude-code\"]\n",
+            lib.url()
+        ),
+    )
+    .unwrap();
+    m.json(&["sync", "--project", p]);
+
+    // The only source a record is served by is refused, as before.
+    let o = m.rolesmith(&["source", "remove", "felix"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(
+        stderr(&o).contains("recorded by 1 record(s)"),
+        "{}",
+        stderr(&o)
+    );
+
+    // Recorded before `add` refused it: the same library as lore, its clone beside felix's.
+    let sources = m.path("config/rolesmith/sources.toml");
+    let mut text = std::fs::read_to_string(&sources).unwrap();
+    text.push_str(&format!("\n[source.lore]\nurl = \"{}\"\n", lib.url()));
+    std::fs::write(&sources, text).unwrap();
+    m.git(
+        &m.path("data/rolesmith/sources"),
+        &["clone", "--quiet", lib.url(), "lore"],
+    );
+
+    m.json(&["source", "remove", "felix"]);
+    let status = m.json(&["status", "--project", p]);
+    assert_eq!(status["roles"][0]["source"], "felix");
+    assert_eq!(status["roles"][0]["served_by"], "lore");
+    assert_eq!(status["roles"][0]["drift"], serde_json::json!([]));
+}

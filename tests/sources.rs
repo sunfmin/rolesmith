@@ -591,3 +591,60 @@ fn list_and_show_never_read_the_working_tree_and_show_refuses_what_check_refuses
         "show at {broken}"
     );
 }
+
+#[test]
+fn add_refuses_a_url_another_source_has_with_or_without_dot_git() {
+    let m = Machine::new();
+    let (lib, _) = published(&m, "felix", &["rust-cli"]);
+    m.json(&["source", "add", "felix", lib.url()]);
+    let bare = lib.url().strip_suffix(".git").unwrap().to_owned();
+
+    for url in [
+        lib.url().to_owned(),
+        bare.clone(),
+        format!("{}/", lib.url()),
+    ] {
+        let o = m.rolesmith(&["source", "add", "lore", &url]);
+        assert_eq!(o.status.code(), Some(1), "{url}");
+        assert!(
+            stderr(&o).contains(&format!("{url} is already the source felix; use that name")),
+            "{}",
+            stderr(&o)
+        );
+    }
+    assert!(!m.path("data/rolesmith/sources/lore").exists());
+    assert_eq!(
+        m.json(&["source", "list"])["sources"][0]["shares_url_with"],
+        serde_json::json!([])
+    );
+}
+
+#[test]
+fn list_flags_sources_that_share_a_url_each_with_the_fix() {
+    let m = Machine::new();
+    let (lib, _) = published(&m, "felix", &["rust-cli"]);
+    m.json(&["source", "add", "felix", lib.url()]);
+    // Recorded before `add` refused it: the same library under a second name, `.git` dropped.
+    let bare = lib.url().strip_suffix(".git").unwrap();
+    let record = m.path("config/rolesmith/sources.toml");
+    let mut text = std::fs::read_to_string(&record).unwrap();
+    text.push_str(&format!("\n[source.lore]\nurl = \"{bare}\"\n"));
+    std::fs::write(&record, text).unwrap();
+
+    let listed = m.json(&["source", "list"]);
+    assert_eq!(listed["sources"][0]["name"], "felix");
+    assert_eq!(
+        listed["sources"][0]["shares_url_with"],
+        serde_json::json!(["lore"])
+    );
+    assert_eq!(
+        listed["sources"][1]["shares_url_with"],
+        serde_json::json!(["felix"])
+    );
+    let human = String::from_utf8(m.rolesmith(&["source", "list"]).stdout).unwrap();
+    assert!(
+        human.contains("`rolesmith source remove lore`")
+            && human.contains("`rolesmith source remove felix`"),
+        "{human}"
+    );
+}
