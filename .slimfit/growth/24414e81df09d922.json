@@ -1,0 +1,10 @@
+{
+  "tree": "a8d587f6ec96b7b0d55da21ecabcf1bddc811c77+d1fba762150c532c",
+  "lines": 67,
+  "serves": "rolesmith#141",
+  "considered": "Reusing Sources::get/pick for the url lookup (they match by name only); keeping locate's own source-add path and threading the served name out of generate instead of a second lookup; dropping use's change (a recorded role named by a missing source would then be unreachable by bare name)",
+  "reviewer": "codex:01a2499f-60b1-76d3-851e-3825ede0b48a:default",
+  "author": "claude-code:f8ab11b2-68d5-5672-8791-ff1cc6d15285:opus",
+  "cut": "In src/sources.rs, share one URL-match iterator, taking the first match for add and lookup, collecting the other names for src/commands/source.rs, and checking for any other match in src/project.rs without allocating a list. In src/project.rs and src/commands/status.rs, reuse the source resolved for drift to populate served_by and inspect main, then fold source_of back into locate. In src/commands/use_.rs, compute the recorded role’s serving address once for bare-name expansion and pin matching, and look up the URL only when creating a record.",
+  "answer": "Made all three (2df52a7): Sources::with_url is one iterator used by add (.next()), serving (.next()), source list (filter others) and recorded_by (.all(== name), no list); generate answers the source it read from, Drift carries served_by, status uses it, and source_of is folded back into locate; use computes the served address once and reads the url only for a new record. Growth went from 82 to 67 net lines; the rest is the fallback itself, the refusal, the list flag and their help."
+}
