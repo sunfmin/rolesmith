@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 6814,
-      "test_lines": 7183,
-      "tests": 182,
+      "prod_lines": 6920,
+      "test_lines": 7377,
+      "tests": 188,
       "failures": 0,
       "test_seconds": 0.933,
-      "covered_lines": 4800,
+      "covered_lines": 4883,
       "uncovered_lines": 38
     }
   },
@@ -197,26 +197,6 @@
       "reason": "Already deep: its interface is the tool command (Args::run); most of its 204 lines are the command's help (clap doc comments) and its output schema, which by the agent-cli rule live with the command they describe. Its code is three short compositions: show resolves the tool and runs its check (sources, machine), install_all and install_project resolve a role, a tool or a project's roles (sources, needs) and hand the list to install::each, which since rolesmith#77 owns a run of installs and what each did. read_tool is its one helper and has no other caller; moving it to sources beside read_role would only move lines. Nothing else calls into tool.rs and its tests go through the binary. Its 13 commits in 90 days are features (brew, script, --host, --project, stable brew) each adding its help and its fields to this one home, plus the #77 deepening that already moved the install logic out."
     }
   ],
-  "kept_spans": [
-    {
-      "suite": "rust",
-      "file": "src/sources.rs",
-      "start": 431,
-      "end": 435,
-      "function": "extract (closure)",
-      "hash": "778c721d5acf3737",
-      "reason": "tar's failure after git archive succeeded: extract spawns the real git and tar, so only a slow test with a broken host tar could reach it; a fast test could not assert what it decides"
-    },
-    {
-      "suite": "rust",
-      "file": "src/sources.rs",
-      "start": 488,
-      "end": 492,
-      "function": "extract (closure)",
-      "hash": "778c721d5acf3737",
-      "reason": "extract's report when tar fails on the archive git archive just wrote into the same directory: reached only when the real host tar fails (disk full, a broken tar), after spawning git and tar; no fast test (no process spawns) can reach it, and a slow one could only provoke a host fault, not assert more than the message text."
-    }
-  ],
   "kept_levels": [
     {
       "suite": "rust",
@@ -234,8 +214,8 @@
   "mutants_from": "47cffd931da87f3107656a086cd23e445c8b6dbb",
   "measured": {
     "rust": {
-      "uncovered_lines": 114,
-      "test_seconds": 69.06
+      "uncovered_lines": 110,
+      "test_seconds": 65.45
     }
   }
 }

@@ -27,6 +27,7 @@ pub enum Action {
     /// ## Refusals
     ///
     /// - a name that is not lowercase letters, digits and single hyphens, or one already recorded;
+    /// - a URL another source already has, naming that source: one library is one source on a machine. URLs are compared without a trailing `/` or `.git`;
     /// - a URL `git clone` cannot clone;
     /// - a repository without `library.toml` on its `main`.
     #[command(verbatim_doc_comment)]
@@ -39,6 +40,8 @@ pub enum Action {
     /// List each source: its name, URL, local `main` commit and how many roles it has there.
     ///
     /// It reads the clones only; it fetches nothing, so `main` is what the last `source add` or `source update` brought in. No sources is an answer, not a refusal.
+    ///
+    /// Sources that share a URL (recorded before `source add` refused it) are one library under two names: each names the others in `shares_url_with`, with the fix, `rolesmith source remove <the other>`. Removing one loses nothing: a record naming the removed source is read from the kept one, which has its `url`.
     #[command(verbatim_doc_comment)]
     List,
     /// Fetch and fast-forward each source's clone (or only the one named); never force.
@@ -51,7 +54,7 @@ pub enum Action {
     },
     /// Forget a source and delete its clone.
     ///
-    /// It refuses while an install still records the source: a project's `rolesmith.toml` (of every project rolesmith has synced into that still exists) or the user's `global.toml`. The refusal lists each, with `--json` as `error.projects`; run `rolesmith remove` of its roles there first.
+    /// It refuses while an install still records the source: a project's `rolesmith.toml` (of every project rolesmith has synced into that still exists) or the user's `global.toml`; a role recorded with a `url` another source here has is not one, since that source serves it. The refusal lists each, with `--json` as `error.projects`; run `rolesmith remove` of its roles there first.
     #[command(verbatim_doc_comment)]
     Remove {
         /// The source to remove.
@@ -65,10 +68,12 @@ impl Command for Args {
     fn output_shape() -> Value {
         let source = json!({
             "type": "object",
-            "required": ["name", "url", "main", "roles"],
+            "required": ["name", "url", "main", "roles", "shares_url_with"],
             "properties": {
                 "name": { "type": "string" },
                 "url": { "type": "string" },
+                "shares_url_with": { "type": "array", "items": { "type": "string" },
+                                     "description": "the other sources with this URL, one library under two names; the fix is `rolesmith source remove <the other>`" },
                 "main": { "type": ["string", "null"], "description": "full SHA of the clone's local main" },
                 "roles": { "type": "integer", "minimum": 0, "description": "roles on main" }
             }
@@ -103,30 +108,40 @@ impl Command for Args {
     }
 }
 
-/// A source as `list` and `add` print it.
-fn describe(name: &str, entry: &Entry) -> Result<Value, Failure> {
+/// A source of `record` as `list` and `add` print it.
+fn describe(record: &Sources, name: &str, entry: &Entry) -> Result<Value, Failure> {
     let clone = sources::clone_dir(name)?;
     let main = sources::main_commit(&clone);
     let roles = main
         .as_deref()
         .map_or(0, |sha| sources::roles_at(&clone, sha).len());
-    Ok(json!({ "name": name, "url": entry.url, "main": main, "roles": roles }))
+    let shares: Vec<&str> = record.with_url(&entry.url).filter(|n| *n != name).collect();
+    Ok(
+        json!({ "name": name, "url": entry.url, "main": main, "roles": roles, "shares_url_with": shares }),
+    )
 }
 
 fn line(s: &Value) -> String {
-    format!(
+    let mut line = format!(
         "{}\t{}\t{}\t{} role(s)\n",
         s["name"].as_str().unwrap_or_default(),
         s["url"].as_str().unwrap_or_default(),
         s["main"].as_str().unwrap_or("(no main)"),
         s["roles"]
-    )
+    );
+    for other in s["shares_url_with"].as_array().into_iter().flatten() {
+        let other = other.as_str().unwrap_or_default();
+        line.push_str(&format!(
+            "  shares its URL with {other}, one library under two names; keep one: `rolesmith source remove {other}`\n"
+        ));
+    }
+    line
 }
 
 fn add(name: &str, url: &str) -> Result<Output, Failure> {
     let mut record = Sources::load()?;
     sources::add(&mut record, name, url)?;
-    let added = describe(name, &record.source[name])?;
+    let added = describe(&record, name, &record.source[name])?;
     Ok(Output {
         human: format!("added {}", line(&added)),
         json: json!({ "added": added }),
@@ -138,7 +153,7 @@ fn list() -> Result<Output, Failure> {
     let listed = record
         .source
         .iter()
-        .map(|(name, entry)| describe(name, entry))
+        .map(|(name, entry)| describe(&record, name, entry))
         .collect::<Result<Vec<_>, _>>()?;
     let human = if listed.is_empty() {
         "no sources; add one with `rolesmith source add <name> <git-url>`\n".to_owned()

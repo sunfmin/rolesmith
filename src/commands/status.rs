@@ -8,9 +8,9 @@ use super::{Command, Failure, Output, sync};
 use crate::project::{self, Place, Record, RoleEntry};
 use crate::sources;
 
-/// Show, per recorded role: the rev it is pinned at, its source's local `main`, how many commits the rev is behind and ahead of it, the roles it requires, and the generated files that differ from what the record generates (drift).
+/// Show, per recorded role: the rev it is pinned at, the source here that serves it, its source's local `main`, how many commits the rev is behind and ahead of it, the roles it requires, and the generated files that differ from what the record generates (drift).
 ///
-/// Run it to see whether a project's roles are current and intact. Drift is repaired by `rolesmith sync`; a rev behind `main` is moved by `rolesmith update`. It writes no generated file, but adds a source the record names that this machine lacks, as `sync` does.
+/// Run it to see whether a project's roles are current and intact. Drift is repaired by `rolesmith sync`; a rev behind `main` is moved by `rolesmith update`. It writes no generated file, but adds a source the record names that this machine lacks, as `sync` does. A role whose source name this machine lacks, but whose `url` is a source here, is read from that source (`served_by`), as every command reading a record does; the record is not rewritten.
 #[derive(clap::Args)]
 #[command(verbatim_doc_comment)]
 pub struct Args {
@@ -31,10 +31,11 @@ impl Command for Args {
                 "project": { "type": ["string", "null"], "description": "the project's root; null for --global" },
                 "roles": { "type": "array", "items": {
                     "type": "object",
-                    "required": ["name", "source", "rev", "main", "behind", "ahead", "requires", "drift"],
+                    "required": ["name", "source", "served_by", "rev", "main", "behind", "ahead", "requires", "drift"],
                     "properties": {
                         "name": { "type": "string" },
-                        "source": { "type": "string" },
+                        "source": { "type": "string", "description": "the source the record names" },
+                        "served_by": { "type": "string", "description": "the source on this machine it is read from: the one the record names, or the one with its url" },
                         "rev": { "type": "string", "description": "the pinned full SHA" },
                         "main": { "type": ["string", "null"], "description": "full SHA of the source clone's local main" },
                         "behind": count.clone(),
@@ -77,8 +78,9 @@ fn role_status(place: &Place, entry: &RoleEntry) -> Result<(Value, String), Fail
     let project::Drift {
         files: drift,
         requires,
+        served_by,
     } = project::drift(place, entry)?;
-    let clone = sources::clone_dir(&entry.source)?;
+    let clone = sources::clone_dir(&served_by)?;
     let main = sources::main_commit(&clone);
     let (mut ahead, mut behind) = (None, None);
     let at = match &main {
@@ -111,13 +113,19 @@ fn role_status(place: &Place, entry: &RoleEntry) -> Result<(Value, String), Fail
     } else {
         format!("; requires {}", requires.join(", "))
     };
+    let served = if served_by == entry.source {
+        String::new()
+    } else {
+        format!(" (served by source {served_by}, of the same url)")
+    };
     let line = format!(
-        "{}/{} at {}{requiring}; {at}; {files}\n",
+        "{}/{}{served} at {}{requiring}; {at}; {files}\n",
         entry.source, entry.name, entry.rev
     );
     let json = json!({
         "name": entry.name,
         "source": entry.source,
+        "served_by": served_by,
         "rev": entry.rev,
         "main": main,
         "behind": behind,

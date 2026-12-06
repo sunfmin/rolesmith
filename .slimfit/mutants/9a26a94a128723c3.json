@@ -1,0 +1,34 @@
+{
+  "tree": "a8d587f6ec96b7b0d55da21ecabcf1bddc811c77+d1fba762150c532c",
+  "picker": "codex:01a249a9-c8af-7aa0-afa6-dfa38c721e36:default",
+  "author": "claude-code:f8ab11b2-68d5-5672-8791-ff1cc6d15285:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/commands/use_.rs:106:49: replace == with != in <impl Command for Args>::run",
+        "why": "The alias test runs use after update has already pinned the new main, so falling back to main can hide a lost pin.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/use_.rs:111:28: replace match guard served != Some(found.qualified()) with false in <impl Command for Args>::run",
+        "why": "The alias test reuses the correct library, leaving open whether an explicit request for the same role from a different library is refused.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/source.rs:69:9: replace <impl Command for Args>::output_shape -> Value with Default::default()",
+        "why": "The source list tests assert the emitted aliases and removal hints, leaving the advertised shares_url_with schema unchecked.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/status.rs:25:9: replace <impl Command for Args>::output_shape -> Value with Default::default()",
+        "why": "The status tests assert served_by in command output, so the advertised schema could disappear while those assertions still pass.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 115
+}
