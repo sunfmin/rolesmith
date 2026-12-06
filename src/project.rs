@@ -387,19 +387,13 @@ impl std::fmt::Display for SourceUser {
 /// once `name` is gone ([`serving`]).
 pub fn recorded_by(name: &str) -> Result<Vec<SourceUser>, Failure> {
     let known = Sources::load()?;
-    let served_elsewhere = |url: &str| {
-        known
-            .source
-            .iter()
-            .any(|(other, e)| other != name && sources::same_url(&e.url, url))
-    };
     let projects = known_projects()?.into_iter().filter(|dir| dir.is_dir());
     let mut users = Vec::new();
     for place in projects.map(Place::project).chain([Place::global()?]) {
         let roles: Vec<String> = Record::load(&place)?
             .role
             .into_iter()
-            .filter(|r| r.source == name && !served_elsewhere(&r.url))
+            .filter(|r| r.source == name && known.sharing_url(name, &r.url).is_empty())
             .map(|r| r.name)
             .collect();
         if !roles.is_empty() {

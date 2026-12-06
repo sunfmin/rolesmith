@@ -41,11 +41,10 @@ impl Command for Args {
                 continue;
             }
             // The source that serves the record: the one it names, or the one with its url.
-            let source = project::serving(&place, &known, entry)?;
-            let main = source
-                .map(|s| sources::clone_dir(&s))
-                .transpose()?
-                .and_then(|clone| sources::main_commit(&clone));
+            let main = match project::serving(&place, &known, entry)? {
+                Some(source) => sources::main_commit(&sources::clone_dir(&source)?),
+                None => None,
+            };
             entry.rev = main.ok_or_else(|| {
                 Failure::new(format!(
                     "source {} has no {MAIN} on this machine; run `rolesmith sync` or `rolesmith source add`",

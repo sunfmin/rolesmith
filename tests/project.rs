@@ -417,6 +417,22 @@ fn a_record_naming_a_source_this_machine_lacks_is_served_by_the_source_with_its_
     // No source of the recorded name was added.
     let sources = m.json(&["source", "list"]);
     assert_eq!(sources["sources"].as_array().unwrap().len(), 1);
+
+    // A record whose url no source here has: update and use refuse, naming its source.
+    let elsewhere = record.replace(lib.url(), "/no/such/library.git");
+    std::fs::write(project.join("rolesmith.toml"), elsewhere).unwrap();
+    let o = m.rolesmith(&["update", "--project", p]);
+    assert!(
+        stderr(&o).contains("source lore has no main"),
+        "{}",
+        stderr(&o)
+    );
+    let o = m.rolesmith(&["use", "rust-cli", "--into", "codex", "--project", p]);
+    assert!(
+        stderr(&o).contains("no source named lore"),
+        "{}",
+        stderr(&o)
+    );
 }
 
 #[test]

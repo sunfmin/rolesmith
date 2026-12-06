@@ -133,11 +133,8 @@ impl Sources {
             .map(|(name, _)| name.as_str())
     }
 
-    /// The other sources recorded with the URL of the source `name`, by name.
-    pub fn sharing_url(&self, name: &str) -> Vec<&str> {
-        let Some(url) = self.source.get(name).map(|e| &e.url) else {
-            return Vec::new();
-        };
+    /// The sources other than `name` whose URL is `url` ([`same_url`]), by name.
+    pub fn sharing_url(&self, name: &str, url: &str) -> Vec<&str> {
         self.source
             .iter()
             .filter(|(other, e)| *other != name && same_url(&e.url, url))
