@@ -2,7 +2,7 @@
 # capability (`agent-cli help alignment`). Released by the tap's workflow (ADR 0002).
 name = "rolesmith"
 with = []
-release = true
+release = "macos"
 
 # --host checks and installs on a host that has no rolesmith, over ssh (ADR 0010).
 [[departure]]
