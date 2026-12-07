@@ -21,9 +21,11 @@
 #                             cancelled before the tag is taken away);
 #                             publishes nothing from this host
 #   release.sh check-tag <vX.Y.Z>  exit 0 if cut would take the version, 2 if not
-#   release.sh dry            what the gate runs: build at the development form
+#   release.sh check          what the gate runs: build at the development form
 #                             X.Y.Z+<commits>.g<commit>[.dirty], check the
-#                             formula, publish nothing
+#                             formula, publish nothing. rolesmith releases macOS
+#                             alone (ADR 0002), so this build is the whole check
+#                             `agent-cli help release` asks of `check`
 #
 # The formula installs the prebuilt binary and compiles nothing, so it
 # installs on a standard account with Homebrew in ~/homebrew.
@@ -42,7 +44,7 @@ TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
 
 usage() {
-    echo "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z> | dry | check-tag <vX.Y.Z>" >&2
+    echo "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z> | check | check-tag <vX.Y.Z>" >&2
     exit 2
 }
 
@@ -154,7 +156,7 @@ build)
     echo "release: built rolesmith $version, universal, in $3"
     exit 0
     ;;
-dry)
+check)
     [ $# -eq 1 ] || usage
     build "" "$DIST"
     case "$version" in
@@ -166,7 +168,7 @@ dry)
         echo "release: $DIST/rolesmith --version says '$version', not X.Y.Z+<commits>.g<commit>[.dirty]" >&2
         exit 1
     }
-    echo "release: dry ok (rolesmith $version, universal, $DIST)"
+    echo "release: check ok (rolesmith $version, universal, $DIST)"
     exit 0
     ;;
 cut) [ $# -eq 2 ] || usage ;;

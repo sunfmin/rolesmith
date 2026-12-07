@@ -1,6 +1,6 @@
 //! `packaging/release.sh` (ADR 0002), run on a copy of it in a temporary repository with `cargo`,
 //! `rustup`, `lipo` and `gh` faked: nothing is built and nothing is published. The real build is
-//! the gate's `release.sh dry`.
+//! the gate's `release.sh check`.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -167,8 +167,8 @@ fn build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in() {
         "assert_equal \"rolesmith #{version}\", shell_output(\"#{bin}/rolesmith --version\").strip"
     ));
 
-    // dry is the same build at the development form.
-    let out = r.run(&["dry"], "");
+    // check is the same build at the development form.
+    let out = r.run(&["check"], "");
     assert!(out.status.success(), "{}", text(&out.stderr));
     let formula = std::fs::read_to_string(r.repo().join("dist/rolesmith.rb")).unwrap();
     assert!(

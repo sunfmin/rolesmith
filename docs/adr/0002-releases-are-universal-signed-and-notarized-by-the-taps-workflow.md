@@ -24,7 +24,7 @@ signing secret and no release workflow.
 - **rolesmith builds.** `packaging/release.sh build <vX.Y.Z> <outdir>` builds `aarch64-apple-darwin`
   and `x86_64-apple-darwin` with `ROLESMITH_RELEASE` set, checks the binary says the version,
   `lipo -create`s them, and leaves the universal `rolesmith` and `rolesmith.rb` (no
-  `depends_on arch`, `url "@URL@"`, `sha256 "@SHA256@"`) in `<outdir>`. The gate's `dry` and the
+  `depends_on arch`, `url "@URL@"`, `sha256 "@SHA256@"`) in `<outdir>`. The gate's `check` and the
   cut run the same `build`.
 - **The tap signs and publishes**: it checks out rolesmith at the tag, runs `build`, signs with
   hardened runtime, notarizes, verifies, and publishes `rolesmith-v<X.Y.Z>` and
