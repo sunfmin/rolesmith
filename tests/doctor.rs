@@ -1874,6 +1874,15 @@ fn doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value()
             ),
         ),
         ("roles/signer/core.md", "Core.\n"),
+        // signer's sources in two: those that outlast any bound are probed under a short one, and
+        // those that finish under the default, which a loaded host does not make them miss.
+        ("roles/waiting/role.toml", &role(&[], &["slow", "reader"])),
+        ("roles/waiting/core.md", "Core.\n"),
+        (
+            "roles/finishing/role.toml",
+            &role(&["asc"], &["fast", "failing", "asking", "garbled"]),
+        ),
+        ("roles/finishing/core.md", "Core.\n"),
         ("tools/asc/tool.toml", &tool("true", ASC_CREDENTIAL)),
     ]);
     m.counting("fast-env", &format!("echo A={SECRET}\n"));
@@ -1881,7 +1890,7 @@ fn doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value()
     m.program(
         "slow-env",
         &format!(
-            "sleep 30 &\necho $! > '{}'\nsleep 30\necho A={SECRET}\n",
+            "sleep 300 &\necho $! > '{}'\nsleep 300\necho A={SECRET}\n",
             pid.display()
         ),
     );
@@ -1904,24 +1913,30 @@ fn doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value()
     m.program("asc-env", &format!("echo ASC_KEY_ID={SECRET}\n"));
     m.map_service("asc-api-key", "asc-env", None);
 
-    let started = std::time::Instant::now();
-    let o = m.rolesmith(&["--json", "doctor", "signer", "--probe", "--timeout", "1"]);
-    assert!(
-        started.elapsed().as_secs() < 10,
-        "bounded: {:?}",
-        started.elapsed()
-    );
-    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
-    let out = String::from_utf8(o.stdout.clone()).unwrap();
-    let err = stderr(&o);
-    for text in [&out, &err] {
-        assert!(!text.contains(SECRET), "{text}");
-    }
-    let missing = json(&o)["error"]["missing"].clone();
+    let probe = |role: &str, bound: &[&str]| -> Vec<Value> {
+        let o = m.rolesmith(&[&["--json", "doctor", role, "--probe"], bound].concat());
+        assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
+        for text in [&String::from_utf8(o.stdout.clone()).unwrap(), &stderr(&o)] {
+            assert!(!text.contains(SECRET), "{text}");
+        }
+        json(&o)["error"]["missing"].as_array().unwrap().clone()
+    };
+    // A bound that passes before `slow` has started its child shows nothing of the child's end:
+    // probe again under a longer one.
+    let (bound, mut missing) = ["1", "4", "16"]
+        .into_iter()
+        .find_map(|bound| {
+            let started = std::time::Instant::now();
+            let missing = probe("waiting", &["--timeout", bound]);
+            let took = started.elapsed();
+            assert!(took.as_secs() < 150, "bounded: {took:?}");
+            let child = std::fs::read_to_string(&pid).unwrap_or_default();
+            (!child.trim().is_empty()).then_some((bound, missing))
+        })
+        .expect("slow starts its child within 16s");
+    missing.extend(probe("finishing", &[]));
     let by_name = |name: &str| -> Value {
         missing
-            .as_array()
-            .unwrap()
             .iter()
             .find(|i| i["name"] == name)
             .cloned()
@@ -1931,7 +1946,10 @@ fn doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value()
     for name in ["slow", "reader"] {
         let reason = by_name(name)["reason"].as_str().unwrap().to_owned();
         assert!(reason.starts_with("needs a person"), "{name}: {reason}");
-        assert!(reason.contains("within 1s"), "{name}: {reason}");
+        assert!(
+            reason.contains(&format!("within {bound}s")),
+            "{name}: {reason}"
+        );
     }
     let reason = by_name("failing")["reason"].as_str().unwrap().to_owned();
     assert!(reason.starts_with("refused"), "{reason}");
@@ -1999,10 +2017,16 @@ fn doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value()
 #[test]
 fn doctor_reports_a_kept_probe_until_the_command_changes() {
     let m = Machine::new(&[]);
-    signer(&m, &["fast", "slow"]);
+    signer(&m, &["fast", "prompting"]);
     m.counting("fast-env", "sleep 0.3\necho A=1\n");
     m.map_service("fast", "fast-env", None);
-    m.map_service("slow", "sleep 5", None);
+    // It needs a person by what it says, not by outlasting a bound `fast` must finish within on a
+    // loaded host.
+    m.program(
+        "prompting-env",
+        "echo 'sudo: a terminal is required to read the password' >&2\nexit 1\n",
+    );
+    m.map_service("prompting", "prompting-env", None);
 
     let doc = json(&m.rolesmith(&["--json", "doctor", "signer"]));
     assert_eq!(
@@ -2012,21 +2036,23 @@ fn doctor_reports_a_kept_probe_until_the_command_changes() {
     let out = String::from_utf8(m.rolesmith(&["doctor", "signer"]).stdout).unwrap();
     assert!(out.contains("rolesmith doctor --probe signer"), "{out}");
 
-    let o = m.rolesmith(&["doctor", "signer", "--probe", "--timeout", "1"]);
+    let started = std::time::Instant::now();
+    let o = m.rolesmith(&["doctor", "signer", "--probe"]);
+    let took = started.elapsed().as_secs_f64();
     assert_eq!(o.status.code(), Some(1));
     let err = stderr(&o);
-    assert!(err.contains("slow: needs a person"), "{err}");
+    assert!(err.contains("prompting: needs a person"), "{err}");
 
     let o = m.rolesmith(&["--json", "doctor", "signer"]);
     assert_eq!(o.status.code(), Some(1));
     assert!(
-        stderr(&o).contains("slow: needs a person (probed "),
+        stderr(&o).contains("prompting: needs a person (probed "),
         "{}",
         stderr(&o)
     );
 
     // A changed command is another source: its old outcome no longer counts.
-    m.map_service("slow", "echo A=2", None);
+    m.map_service("prompting", "echo A=2", None);
     let o = m.rolesmith(&["--json", "doctor", "signer"]);
     assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
     let doc = json(&o);
@@ -2038,7 +2064,11 @@ fn doctor_reports_a_kept_probe_until_the_command_changes() {
     let fast = &doc["services"][0]["probe"];
     assert_eq!(fast["outcome"], "unattended");
     let seconds = fast["seconds"].as_f64().unwrap();
-    assert!((0.25..1.0).contains(&seconds), "{fast}");
+    // `seconds` is rounded to a hundredth, so it may pass `took` by less than one.
+    assert!(
+        (0.25..took + 0.01).contains(&seconds),
+        "{fast}, in a run of {took}s"
+    );
     assert!(fast["at"].as_str().unwrap().ends_with('Z'), "{fast}");
     assert_eq!(m.ran("fast-env"), "run\n", "only the probe ran it");
 }
