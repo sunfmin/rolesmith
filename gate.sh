@@ -15,4 +15,4 @@ truefit contract
 # Each document in its one home, within its budget, measured against .docfit/baseline.json.
 docfit check
 # The release build, universal, at the development form (ADR 0002): what a cut builds.
-DIST=target/dist packaging/release.sh dry
+DIST=target/dist packaging/release.sh check
