@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Anything only some tasks need belongs in a skill.",
+  "source": "src/help/library.md:46",
+  "why": "what core.md is for and where task-specific rules go: advice to whoever writes a role, not a promise a run of rolesmith could break"
+}

@@ -463,3 +463,10 @@ name = "secret-present-only-under-default"
 says = '''A service is present when a Secret of that `service` is listed under the account `default`, the one `optokens get <service>` reads; a Secret under another account only is missing.'''
 source = "docs/adr/0008-credentials-are-read-from-optokens.md:21"
 check = ["test doctor_counts_only_a_secret_under_the_account_default"]
+
+# tests/project.rs a_record_naming_a_source_this_machine_lacks_is_served_by_the_source_with_its_url
+[[promise]]
+name = "a-record-is-served-by-the-source-with-its-url"
+says = '''A record's role is found by the library it came from, not by the name another machine gave it: when this machine has no source of the recorded name but has one with the recorded `url`, `sync`, `status`, `update`, `use` and `doctor --project` read the role from that source (`status` names it as `served_by`), and the record is not rewritten, so a committed `rolesmith.toml` stays the same on every machine.'''
+source = "src/help/sources.md:18"
+check = ["test a_record_naming_a_source_this_machine_lacks_is_served_by_the_source_with_its_url"]

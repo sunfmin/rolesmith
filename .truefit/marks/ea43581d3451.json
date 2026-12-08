@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`doctor` runs `command` only with `--probe` (§7.4). A mapped service is not looked for in mytokens: its `check` runs on this machine (with `--host` too, as values are read only here); exit 0 is present, anything else is missing (`kind` `service`). One without a `check` is answered `unchecked` and does not make doctor refuse.",
+  "source": "SPEC.md:465"
+}

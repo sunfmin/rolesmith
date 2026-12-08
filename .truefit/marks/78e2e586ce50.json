@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It is the role's standing memory: rules that hold for every task of the role.",
+  "source": "SPEC.md:81",
+  "why": "rationale, history or advice to the reader (what core.md is for, where task-specific rules go, why roles left Guild), not a promise a run of rolesmith could break"
+}

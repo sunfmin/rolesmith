@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The section's text is rolesmith's; changing it changes every project's entry file at its next `sync`, as a diff the project commits.",
+  "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:43"
+}

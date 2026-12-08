@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Before comparing, the formula's own tap (`<user>/<repo>` of `<user>/<repo>/<name>`) is brought up to its remote with `git pull --ff-only` in `brew --repo <tap>`, never `brew update`, and at most once a day: a tap whose `.git/rolesmith-refreshed` was touched within 24 hours is not fetched, and the file is touched after each pull that succeeds.",
+  "source": "SPEC.md:192"
+}

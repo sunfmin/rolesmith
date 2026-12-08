@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Invariant: **a tool counts as installed only when its check shows the version it pins.**",
+  "source": "docs/adr/0005-a-tool-installs-by-brew-or-by-a-pinned-script.md:18",
+  "why": "the ADR's account of a decision whose promise SPEC.md (the contract) states and truefit.toml registers from there: requires (§3.1, §5.1), the managed section (§4), a tool's check and the tap refresh (§3.5), a service's mapping (§7.3); one home per promise"
+}

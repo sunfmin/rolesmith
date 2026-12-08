@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A role is therefore usable only as a Guild instance, on a Mac with guildd, a Forgejo Hub and the tailnet: not in a Claude Code session, not in Orca on a phone, not by someone who runs no Hub.",
+  "source": "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:9",
+  "why": "rationale, history or advice to the reader (what core.md is for, where task-specific rules go, why roles left Guild), not a promise a run of rolesmith could break"
+}

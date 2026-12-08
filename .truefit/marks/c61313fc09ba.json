@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`lesson close` takes `<n>` when the machine has one source and `<source>#<n>` otherwise (as `lesson list` prints them); it closes only an open issue labelled `lesson`, with the reason as its comment.",
+  "source": "SPEC.md:251"
+}

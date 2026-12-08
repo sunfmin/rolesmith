@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A source's clone is of its library's `main`. `list` and `show` read roles from a commit of the clone (its local `main`, or `show --rev`), never from its working tree, so they print what an install at that commit writes.",
+  "source": "SPEC.md:63"
+}

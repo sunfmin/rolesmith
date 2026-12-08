@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A) Map each service to `optokens env <service>` in every host's services.toml. Rejected: each host repeats it, and doctor would run a `check` per service instead of one listing.",
+  "source": "docs/adr/0008-credentials-are-read-from-optokens.md:42",
+  "why": "history and a rejected option of ADR 0008, not a promise a run could break"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "(A service-account-only 1Password mapping was proposed and withdrawn the same day, for this more general one.)",
+  "source": "docs/adr/0006-a-host-maps-a-service-to-a-command-that-prints-its-variables.md:35",
+  "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
+}

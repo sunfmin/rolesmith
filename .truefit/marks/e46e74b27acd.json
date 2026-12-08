@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The contract then let nothing but roles and tools into a library, so they could only be copied in, and a copy drifts from upstream.",
+  "source": "docs/adr/0004-a-role-uses-skills-of-other-repositories-pinned-by-commit.md:9",
+  "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
+}

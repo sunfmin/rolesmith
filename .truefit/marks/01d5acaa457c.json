@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A role and its tools name entries (`services`, `[credential]`), never values.",
+  "source": "docs/adr/0007-rolesmith-never-holds-a-secret.md:18",
+  "why": "an ADR's restatement of a promise truefit.toml registers from the sentence that holds it (record-keeps-only-the-roles-a-person-named, managed-section-same-in-every-project-names-no-role, credential-values-only-to-a-process, a-host-chooses-where-a-service-is-read); one home per promise"
+}

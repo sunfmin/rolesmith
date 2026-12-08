@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`rolesmith agent-context` prints every command, flag and JSON shape as one JSON document, generated from the same definitions the parser uses.",
+  "source": "SPEC.md:225"
+}

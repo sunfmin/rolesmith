@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Every generated `SKILL.md` carries a comment on the first line of its front matter naming the source, role and rev it came from (for an external skill, also its path, URL and rev) and saying it is generated.",
+  "source": "SPEC.md:304"
+}

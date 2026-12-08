@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "It runs only `brew`, as the user, into brew's own prefix: never `sudo`, never a system directory.",
+  "source": "SPEC.md:129"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A project could already use several roles (`rolesmith use A B`, one `[[role]]` each in `rolesmith.toml`), but \"an iOS app coder is also a coder\" had no home: every project, and every factorium role directory, had to list the general coding role (code design, TDD, diagnosing bugs…) again beside the iOS one, and keep the two in step by hand.",
+  "source": "docs/adr/0003-a-role-names-the-roles-it-builds-on-in-its-role-toml.md:7",
+  "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
+}

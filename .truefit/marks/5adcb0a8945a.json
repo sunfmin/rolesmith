@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Everything runs as the user, into the user's own prefix: never `sudo`, never a system directory.",
+  "source": "SPEC.md:213"
+}

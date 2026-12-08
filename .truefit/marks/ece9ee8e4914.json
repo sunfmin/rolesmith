@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`env` exports every variable the command prints, under its own name.",
+  "source": "SPEC.md:458"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A role some projects want and others do not (for example running tests on a real phone) is not required by anything; it is named in `rolesmith use` only for the projects that want it.",
+  "source": "src/help/composing.md:3",
+  "why": "advice to the reader on composing roles (what to require, what to name, when to remove a directory), not a promise a run of rolesmith could break"
+}

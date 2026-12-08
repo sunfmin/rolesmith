@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A record's role is found by the library it came from, not by the name another machine gave it: when this machine has no source of the recorded name but has one with the recorded `url`, `sync`, `status`, `update`, `use` and `doctor --project` read the role from that source (`status` names it as `served_by`), and the record is not rewritten, so a committed `rolesmith.toml` stays the same on every machine.",
+  "source": "src/help/sources.md:18"
+}

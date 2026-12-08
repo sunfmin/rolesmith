@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`rolesmith.toml` and `global.toml` keep only the roles a person named.",
+  "source": "docs/adr/0003-a-role-names-the-roles-it-builds-on-in-its-role-toml.md:21",
+  "why": "the ADR's account of a decision whose promise SPEC.md (the contract) states and truefit.toml registers from there: requires (§3.1, §5.1), the managed section (§4), a tool's check and the tap refresh (§3.5), a service's mapping (§7.3); one home per promise"
+}

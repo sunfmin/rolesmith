@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`rolesmith env <role>` prints `export NAME='value'` lines for every variable of the credentials of the role's `services` and of its programs' `[credential]`, read from mytokens at that moment, for `eval \"$(rolesmith env <role>)\"`. `rolesmith env <role> -- <command> [args]` runs the command with them set instead of printing.",
+  "source": "SPEC.md:208"
+}

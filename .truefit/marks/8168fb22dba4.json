@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`script = \"<shell>\"`: run with `sh -c`, as the user, never with `sudo`. rolesmith cannot see what a script installed, so its check passes only when its stdout shows the `version`, which must be a pin, never `stable`. pixi, mise, `uv tool`, `npm` into `~/.local`, a checked binary and Apple's components are each written as one:",
+  "source": "src/help/library.md:81",
+  "why": "a help page's restatement of a promise truefit.toml registers from the sentence that holds it (non-interactive-json-exit-codes, check-prints-every-problem, doctor-checks-every-program-and-entry-with-its-fix, record-keeps-only-the-roles-a-person-named, tool-counts-installed-only-when-its-check-shows-the-pin); one home per promise"
+}

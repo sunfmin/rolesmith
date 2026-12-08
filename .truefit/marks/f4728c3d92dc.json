@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "(On the file's first line it would hide the front matter: agents read front matter only from a first line `---`.)",
+  "source": "SPEC.md:163",
+  "why": "rationale for where the comment goes (what agents read), not a promise of rolesmith's behaviour"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It forbids `rolesmith update` during a task: a role's rev moves only in a commit of its own, never inside another change.",
+  "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:25",
+  "why": "an ADR's restatement of a promise truefit.toml registers from the sentence that holds it (record-keeps-only-the-roles-a-person-named, managed-section-same-in-every-project-names-no-role, credential-values-only-to-a-process, a-host-chooses-where-a-service-is-read); one home per promise"
+}

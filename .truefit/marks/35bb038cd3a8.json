@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Invariant: **\"X is also a Y\" is written once, in X's role.toml; records name only the roles a person chose.**",
+  "source": "docs/adr/0003-a-role-names-the-roles-it-builds-on-in-its-role-toml.md:15",
+  "why": "an ADR's restatement of a promise truefit.toml registers from the sentence that holds it (record-keeps-only-the-roles-a-person-named, managed-section-same-in-every-project-names-no-role, credential-values-only-to-a-process, a-host-chooses-where-a-service-is-read); one home per promise"
+}

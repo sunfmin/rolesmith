@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A standard (non-admin) Mac account installs by several: its own `~/homebrew`, pixi, mise, `uv tool`, `npm` into `~/.local`, a checked binary, Apple's components through `xcodebuild`. One ADR and one block of code each would grow without end, and each would only run a line of shell.",
+  "source": "docs/adr/0005-a-tool-installs-by-brew-or-by-a-pinned-script.md:8",
+  "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
+}

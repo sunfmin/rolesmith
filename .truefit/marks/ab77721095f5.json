@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A pinned `brew` tool's version is held by its formula, so its check need only pass.",
+  "source": "SPEC.md:197"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Undo: none short of a store of rolesmith's own; every command that reads a credential would change.",
+  "source": "docs/adr/0007-rolesmith-never-holds-a-secret.md:31",
+  "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
+}

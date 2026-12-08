@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The section was chosen because it arrives with the clone, so a new machine needs no setup and every agent that reads an entry file gets it; committing generated skills would give them a second home beside the record.",
+  "source": "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:33",
+  "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
+}

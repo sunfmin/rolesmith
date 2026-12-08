@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A role name is lowercase ASCII letters, digits and single hyphens, 2–48 characters, unique within its library.",
+  "source": "SPEC.md:55"
+}

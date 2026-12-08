@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "rolesmith cannot see what a script installed, so a script's check passes only when its stdout contains `version`. A brew tool's version is held by its formula, so its check need only pass.",
+  "source": "docs/adr/0005-a-tool-installs-by-brew-or-by-a-pinned-script.md:18",
+  "why": "the ADR's account of a decision truefit.toml registers as tool-counts-installed-only-when-its-check-shows-the-pin; one home per promise"
+}

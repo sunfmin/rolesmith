@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A role is drafted when someone runs `rolesmith new`; lessons are distilled when someone runs `rolesmith distill`. Every change to a library lands as a pull request a person merges.",
+  "source": "SPEC.md:21"
+}

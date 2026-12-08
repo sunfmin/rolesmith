@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Measured on mac-studio, optokens 0.1.9: `/usr/bin/time -p optokens list --fresh` took 4.80 s (a Sync); `/usr/bin/time -p optokens list`, within the Copy's Life, 0.00 s (2026-11-27).",
+  "source": "docs/adr/0008-credentials-are-read-from-optokens.md:38",
+  "why": "history, rationale or a measurement of ADR 0006/0007/0008, not a promise a run could break"
+}

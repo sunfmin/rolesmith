@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "An agent on a fresh clone has only `rolesmith.toml`, so the project's **entry file**, which it reads first and which is committed, tells it what to do: `use` and `sync` write one **managed section** into the entry file of each target the record installs into (`claude-code`: `CLAUDE.md`; `codex` and `agents`: `AGENTS.md`, at the project's root; ADR 0009). The section lies between a fixed first line and a fixed last line; rolesmith writes only between them and nothing outside.",
+  "source": "SPEC.md:258"
+}

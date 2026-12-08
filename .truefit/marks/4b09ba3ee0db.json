@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "When ssh cannot reach the host (it exits 255) the command fails (`error.kind` `failed`), naming the host, rather than listing every program as missing.",
+  "source": "SPEC.md:223"
+}

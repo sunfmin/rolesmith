@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Before comparing, the formula's own tap is refreshed with `git pull --ff-only`, at most once a day, never with `brew update`: a host that sets `HOMEBREW_NO_AUTO_UPDATE` would otherwise never see a newer stable.",
+  "source": "docs/adr/0005-a-tool-installs-by-brew-or-by-a-pinned-script.md:30",
+  "why": "the ADR's account of a decision truefit.toml registers as tap-refreshed-at-most-once-a-day-never-by-brew-update; one home per promise"
+}

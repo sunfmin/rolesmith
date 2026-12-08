@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The program rolesmith runs for a service no host maps is **optokens**, and nothing else about how a credential is read changes: a mapped service still runs its command, and doctor still reads presence with one listing and never a value.",
+  "source": "docs/adr/0008-credentials-are-read-from-optokens.md:17"
+}
