@@ -110,11 +110,12 @@ says = '''`rolesmith doctor` reads only whether a Secret exists (`optokens list`
 source = "docs/adr/0007-rolesmith-never-holds-a-secret.md:22"
 check = ["test doctor_reports_a_missing_program_a_failing_check_and_a_missing_entry_each_with_its_fix"]
 
+# tests/check.rs a_planted_key_is_refused_and_never_echoed; tests/lessons.rs a_planted_key_is_refused_without_echo_and_nothing_reaches_gh
 [[promise]]
 name = "secret-patterns-refused-never-echoed"
 says = '''`rolesmith check` and `rolesmith lesson add` refuse text that looks like a secret, by one table of patterns in the code (`src/secrets.rs`), naming the file, line and pattern, never echoing the match.'''
 source = "docs/adr/0007-rolesmith-never-holds-a-secret.md:20"
-kept = '''`rolesmith check` refuses and never echoes a match (tests/check.rs a_planted_key_is_refused_and_never_echoed); `lesson add` is not built yet: its issue adds that test and sets check = ["test"]'''
+check = ["test a_planted_key_is_refused_and_never_echoed, a_planted_key_is_refused_without_echo_and_nothing_reaches_gh"]
 
 # tests/cli.rs version_exits_0_*, an_unknown_flag_is_a_usage_error_exit_2_on_stderr, a_usage_error_with_json_prints_one_error_document, agent_context_without_json_still_prints_the_json_document; src/cli.rs a_failure_exits_1_*
 [[promise]]
