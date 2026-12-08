@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`rolesmith doctor --project <dir>` and `rolesmith tool install --project <dir>` (either with `--host`) do the same for every role the project's `rolesmith.toml` records, each at its recorded rev and never the source's `main`, and for every role each requires, at that same rev (§5.1): one command for what all a project's agents need.",
+  "source": "SPEC.md:226"
+}

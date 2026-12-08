@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 6920,
-      "test_lines": 7377,
-      "tests": 188,
+      "test_lines": 7633,
+      "tests": 190,
       "failures": 0,
       "test_seconds": 0.933,
-      "covered_lines": 4883,
+      "covered_lines": 4901,
       "uncovered_lines": 38
     }
   },
@@ -20,12 +20,6 @@
     }
   ],
   "kept": [
-    {
-      "suite": "rust",
-      "test": "rolesmith::lessons::close_comments_the_reason_and_closes_only_an_open_lesson",
-      "hash": "23ce101687928dff",
-      "reason": "Its assertions check lesson close (the gh issue close call with --comment/--repo, the closed number/url, refusing non-lessons and closed issues, rejecting bad references); agent_context_lists_every_registered_command_with_its_flags_and_output_shape checks only the agent-context listing. No assertion maps, and the setups (a stubbed-gh GitHub source vs a bare run) are unrelated, so a merge would hide which behaviour failed. The overlap is shared CLI dispatch lines."
-    },
     {
       "suite": "rust",
       "test": "rolesmith::doctor::doctor_and_tool_install_refuse_a_project_without_rolesmith_toml",
@@ -79,12 +73,6 @@
       "test": "rolesmith::entry_file::two_targets_of_one_entry_file_write_one_section_and_each_file_gets_its_own",
       "hash": "2984ffcf0df73ccf",
       "reason": "its setups install codex and agents into fresh projects and assert AGENTS.md is written; folding them into the claude-code-only test changes what it checks, that no AGENTS.md is made"
-    },
-    {
-      "suite": "rust",
-      "test": "rolesmith::entry_file::a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role",
-      "hash": "86a2ec1ee68f4283",
-      "reason": "it starts from a missing CLAUDE.md and asserts the file is the section alone, created and deleted; the other test starts from a file with text of its own, so their setups conflict"
     },
     {
       "suite": "rust",
@@ -145,6 +133,48 @@
       "test": "rolesmith::targets::an_unknown_target_is_a_usage_error_naming_the_known_ones",
       "hash": "338fab58da693a9a",
       "reason": "No assertion maps: doctor's test reads doctor --help tables; this one checks 'use --into cursor' exits 2 naming the known targets and writes no rolesmith.toml. Only CLI start-up lines overlap."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::check::library_toml_needs_a_name",
+      "hash": "5c12bc0e568aa96f",
+      "reason": "the only test of a library.toml without a name; check_inside_a_library_checks_the_whole_library breaks a role.toml, never library.toml, and one library cannot be broken both ways without hiding which rule answered"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::check::prohibitions_toml_must_parse",
+      "hash": "0c98ffba161974e5",
+      "reason": "the only test that an unparsable prohibitions.toml is reported at its line (3); check_inside_a_library_checks_the_whole_library breaks no prohibitions.toml, and a merge would save no run of the binary"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::check::check_outside_a_library_names_where_it_started",
+      "hash": "38095cde20d615a6",
+      "reason": "runs outside any library, which the setup of check_inside_a_library_checks_the_whole_library cannot be; the only test that the refusal names the directory it started from"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::help::tests::the_manual_is_whole",
+      "hash": "fcfeabdd33b98a6f",
+      "reason": "checks the whole manual by agent_help::check (every link, placeholder and page); doctor_help_tables_what_each_source_asks_for reads the rows of one page"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::help::tests::keys_lists_nested_and_optional_keys",
+      "hash": "247fadc377082c4a",
+      "reason": "pins the exact text keys() writes for a nested list, an optional key, a nullable type and an enum; the_manual_is_whole asserts no text of it"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::lessons::close_comments_the_reason_and_closes_only_an_open_lesson",
+      "hash": "86591b871f79ee7f",
+      "reason": "checks lesson close alone (gh issue close with --comment and --repo, the number and url closed, a blank reason, a non-lesson, a closed issue and bad references refused); agent_context_lists_every_registered_command_with_its_flags_and_output_shape checks only the listing, on an unrelated setup"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role",
+      "hash": "9fc2ce88022867ec",
+      "reason": "starts from a missing CLAUDE.md and asserts the file is the section alone, created, and deleted by an emptied record and by remove; the other test starts from a file with text of its own, so their setups conflict"
     }
   ],
   "kept_files": [
@@ -195,6 +225,30 @@
       "commits_90d": 13,
       "commits_total": 13,
       "reason": "Already deep: its interface is the tool command (Args::run); most of its 204 lines are the command's help (clap doc comments) and its output schema, which by the agent-cli rule live with the command they describe. Its code is three short compositions: show resolves the tool and runs its check (sources, machine), install_all and install_project resolve a role, a tool or a project's roles (sources, needs) and hand the list to install::each, which since rolesmith#77 owns a run of installs and what each did. read_tool is its one helper and has no other caller; moving it to sources beside read_role would only move lines. Nothing else calls into tool.rs and its tests go through the binary. Its 13 commits in 90 days are features (brew, script, --host, --project, stable brew) each adding its help and its fields to this one home, plus the #77 deepening that already moved the install logic out."
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/source.rs",
+      "prod_lines": 189,
+      "commits_90d": 15,
+      "commits_total": 15,
+      "reason": "already deep enough: four subcommands behind one Args; git, the clones and sources.toml are behind the sources module, the records that use a source behind project::recorded_by, and what is left is each subcommand's help, its JSON shape and its two forms of answer, which change together when the command does"
+    },
+    {
+      "suite": "rust",
+      "file": "src/machine.rs",
+      "prod_lines": 149,
+      "commits_90d": 15,
+      "commits_total": 15,
+      "reason": "already deep enough: six items answer what a machine has of what a role needs; every optokens command line is built here, its listing and its error object are parsed here alone, and no caller knows either format, so its churn was optokens' contract moving in this one file"
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/env.rs",
+      "prod_lines": 193,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "already deep enough: one command that gathers each variable's places, refuses what is unmapped, absent or read from two places, then reads; running a mapped command is behind service_map and optokens behind machine, and splitting the three refusals out would give functions with one caller that share all their state"
     }
   ],
   "kept_levels": [
@@ -214,8 +268,8 @@
   "mutants_from": "47cffd931da87f3107656a086cd23e445c8b6dbb",
   "measured": {
     "rust": {
-      "uncovered_lines": 110,
-      "test_seconds": 65.45
+      "uncovered_lines": 92,
+      "test_seconds": 73.744
     }
   }
 }

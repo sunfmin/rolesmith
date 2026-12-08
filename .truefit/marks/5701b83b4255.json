@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Where a service's values come from is the host's choice, never a library's (ADR 0006). A host keeps it in **`$XDG_CONFIG_HOME/rolesmith/services.toml`** (default `~/.config/rolesmith/`), beside `sources.toml`; a service it does not name is read from mytokens as in §7.1.",
+  "source": "SPEC.md:440"
+}

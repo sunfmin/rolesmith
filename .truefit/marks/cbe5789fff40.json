@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A command's page says when to run it, what it reads and writes, what it refuses, and every key its `--json` prints, rendered from its output shape.",
+  "source": "SPEC.md:520"
+}

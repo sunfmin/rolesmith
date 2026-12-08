@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A brew tool may write `version = \"stable\"`, for a toolchain that publishes daily: it counts as installed only when brew has the formula's stable version installed, and `tool install` upgrades one that is older.",
+  "source": "docs/adr/0005-a-tool-installs-by-brew-or-by-a-pinned-script.md:26",
+  "why": "the ADR's account of a decision truefit.toml registers as tool-counts-installed-only-when-its-check-shows-the-pin; one home per promise"
+}

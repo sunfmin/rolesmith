@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`missing` (`doctor`): every thing the role needs that this machine lacks.",
+  "source": "src/help/errors.md:29",
+  "why": "a help page's restatement of a promise truefit.toml registers from the sentence that holds it (non-interactive-json-exit-codes, check-prints-every-problem, doctor-checks-every-program-and-entry-with-its-fix, record-keeps-only-the-roles-a-person-named, tool-counts-installed-only-when-its-check-shows-the-pin); one home per promise"
+}

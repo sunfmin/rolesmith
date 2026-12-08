@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "An agent started outside any repository (a harness given a directory of roles, such as factorium's `--role <dir>`) gets a directory that holds only `rolesmith.toml` and the installs: `rolesmith use A B --into <target> --project <dir>`. Each combination of roles is its own directory.",
+  "source": "src/help/composing.md:4",
+  "why": "advice to the reader on composing roles (what to require, what to name, when to remove a directory), not a promise a run of rolesmith could break"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A tool's check passes when it exits 0 and, for a `script`, its stdout contains `version`: a check that exits 0 without showing the pinned version is missing, for `doctor` and for `tool install`. For a `brew` tool following `stable`, the check passes only when the versions brew has installed (`brew info --json=v2 <formula>`'s `installed`) include the formula's stable one (or a rebuild of it, `<stable>_<n>`); one installed but older is missing, its reason naming the installed and the stable versions.",
+  "source": "SPEC.md:187"
+}

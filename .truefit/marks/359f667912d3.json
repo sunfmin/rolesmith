@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A role names the credentials it needs by their **mytokens** entry; rolesmith reads a value only to hand it to a process (`rolesmith env`), and never writes one to disk, to a library, to a project or to its own output files.",
+  "source": "SPEC.md:24"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`rolesmith doctor <role> --host <host>` and `rolesmith tool install … --host <host>` do the same on another machine: each `check`, each `brew` command and each script runs there as `ssh -o BatchMode=yes -- <host> sh -c '<command>'` (a password prompt is never waited on), so a `brew` tool goes into that host's own brew and prefix.",
+  "source": "SPEC.md:216"
+}

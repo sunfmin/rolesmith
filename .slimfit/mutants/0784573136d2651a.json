@@ -1,0 +1,49 @@
+{
+  "tree": "5399cd6bcfcd8ba945a7729f4204e285ff7a8923+dffa23e6e4adb253",
+  "picker": "codex:01a2563f-8ed4-75f0-94d2-7c22b0d2ac65:default",
+  "author": "claude-code:3ea68d11-4bf9-50ca-9bf6-9035f2821c1b:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/entry_file.rs:70:23: replace match guard e.kind() == std::io::ErrorKind::NotFound with true in update",
+        "why": "The merged cleanup test covers a missing entry file and may miss a read failure being treated as an absent file.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/sync.rs:157:34: replace && with || in output",
+        "why": "The merged cleanup test checks JSON and disk state, so it may miss misleading human output when sync removes files without writing any.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "src/library.rs:846:18: replace > with >= in check_skill_md",
+        "why": "A skill description of exactly 1,024 characters could be rejected while the merged library check still passes with its shorter description.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "src/commands/check.rs:85:10: replace == with != in plural",
+        "why": "The merged success test checks for 'no problems' and the JSON lists, leaving room for incorrect singular and plural counts in the human output.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "src/help.rs:195:5: replace definition -> &str with \"\"",
+        "why": "The merged help assertions pin the setup command and topic openings, so missing definitions in the output-key documentation could go unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "tests/check.rs:114: a_sound_library_passes",
+      "tests/check.rs:440: the_git_directory_is_not_scanned",
+      "tests/cli.rs:208: help_names_the_library_to_add_first",
+      "tests/global.rs:218: global_takes_the_place_of_project_and_of_auto",
+      "tests/project.rs:276: emptying_the_record_deletes_what_rolesmith_made_and_keeps_the_skill_directory"
+    ]
+  },
+  "added_lines": 0
+}

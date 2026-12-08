@@ -648,3 +648,26 @@ fn list_flags_sources_that_share_a_url_each_with_the_fix() {
         "{human}"
     );
 }
+
+#[test]
+fn a_tree_tar_cannot_extract_is_a_failure_naming_its_rev_never_a_part_of_the_role() {
+    let m = Machine::new();
+    let (lib, rev) = published(&m, "felix", &["app-store-releaser"]);
+    m.json(&["source", "add", "felix", lib.url()]);
+    // This tar extracts the whole tree, then says it could not: only its exit code tells.
+    let tar = m.path("bin/tar");
+    std::fs::write(
+        &tar,
+        "#!/bin/sh\n/usr/bin/tar \"$@\"\necho 'tar: No space left on device' >&2\nexit 1\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&tar, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let o = m.rolesmith(&["show", "app-store-releaser"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(o.stdout.is_empty(), "{:?}", o.stdout);
+    assert!(
+        stderr(&o).contains(&format!(" at {rev}: tar: No space left on device")),
+        "{}",
+        stderr(&o)
+    );
+}

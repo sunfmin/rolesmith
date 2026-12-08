@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`problems` (`check`, `propose`, and every command that reads a role at a commit, such as `show`): every problem found, not only the first.",
+  "source": "src/help/errors.md:27",
+  "why": "a help page's restatement of a promise truefit.toml registers from the sentence that holds it (non-interactive-json-exit-codes, check-prints-every-problem, doctor-checks-every-program-and-entry-with-its-fix, record-keeps-only-the-roles-a-person-named, tool-counts-installed-only-when-its-check-shows-the-pin); one home per promise"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Every command is non-interactive, takes `--json` (one JSON document on stdout; human text otherwise), writes diagnostics to stderr, and exits 0 on success, 1 when it refused or something failed, 2 on a usage error.",
+  "source": "SPEC.md:223"
+}

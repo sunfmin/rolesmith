@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`stable` is for `brew` only.",
+  "source": "docs/adr/0005-a-tool-installs-by-brew-or-by-a-pinned-script.md:34"
+}

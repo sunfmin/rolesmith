@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`rolesmith check` and `rolesmith lesson add` refuse text matching any of the patterns in one table in the code (private key blocks, `ghp_`/`github_pat_`, `sk-`, AWS access keys, JWTs, long base64 or hex runs after `key`/`token`/`secret`/`password`), naming the file, line and pattern, never echoing the match.",
+  "source": "SPEC.md:216"
+}

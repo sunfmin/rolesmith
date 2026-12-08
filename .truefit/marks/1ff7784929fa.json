@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Everything rolesmith writes into a project besides it is **generated** from it: listed in `.rolesmith/manifest.json`, ignored by git (rolesmith adds the lines to `.gitignore`), rewritten identically by `rolesmith sync`. rolesmith deletes only files its manifest lists.",
+  "source": "SPEC.md:131"
+}

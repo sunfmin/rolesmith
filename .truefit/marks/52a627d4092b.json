@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A cut needs only `gh` logged in as a user who may push rolesmith's tags and dispatch the tap's workflow; no tap token or deploy key on the host.",
+  "source": "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:41"
+}

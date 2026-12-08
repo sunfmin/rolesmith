@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Installing a role installs every role it requires, transitively, from the same source at the same rev, each with its own core skill and skills.",
+  "source": "docs/adr/0003-a-role-names-the-roles-it-builds-on-in-its-role-toml.md:18",
+  "why": "the ADR's account of a decision whose promise SPEC.md (the contract) states and truefit.toml registers from there: requires (§3.1, §5.1), the managed section (§4), a tool's check and the tap refresh (§3.5), a service's mapping (§7.3); one home per promise"
+}

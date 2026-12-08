@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Anything that applies only to some tasks belongs in a skill.",
+  "source": "SPEC.md:82",
+  "why": "rationale, history or advice to the reader (what core.md is for, where task-specific rules go, why roles left Guild), not a promise a run of rolesmith could break"
+}

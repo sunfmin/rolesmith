@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Options were `requires` in role.toml, or each project's (and role directory's) `rolesmith.toml` listing every role itself, which already worked.",
+  "source": "docs/adr/0003-a-role-names-the-roles-it-builds-on-in-its-role-toml.md:28",
+  "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
+}

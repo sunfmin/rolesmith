@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A host without optokens fails `doctor` and `env` for every unmapped service with \"cannot run `optokens list`\", as it did with mytokens before; it maps the service in `services.toml` instead.",
+  "source": "docs/adr/0008-credentials-are-read-from-optokens.md:52",
+  "why": "history, rationale or a measurement of ADR 0006/0007/0008, not a promise a run could break"
+}

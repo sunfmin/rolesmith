@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Installing a role installs every role it requires, transitively (§5.1). `rolesmith check` refuses a name that is not a role of the library and a cycle (a role that requires itself, directly or through others), naming it; checking one role checks the roles it requires.",
+  "source": "SPEC.md:102"
+}

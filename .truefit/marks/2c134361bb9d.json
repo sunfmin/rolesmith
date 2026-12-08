@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`use` and `sync` list the roles installed only because others require them as `required` (`name`, `source`, `rev`, `by`: the recorded roles requiring them).",
+  "source": "SPEC.md:301"
+}

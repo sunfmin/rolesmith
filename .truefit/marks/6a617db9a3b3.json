@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`rolesmith update [<role>]` moves a project's role (default: every role) to its source's local `main`, rewrites `rolesmith.toml`'s `rev`, and syncs; it does not fetch, so `rolesmith source update` comes first.",
+  "source": "SPEC.md:344"
+}

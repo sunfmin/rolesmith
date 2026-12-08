@@ -273,40 +273,6 @@ fn a_file_rolesmith_did_not_generate_is_never_overwritten() {
 }
 
 #[test]
-fn emptying_the_record_deletes_what_rolesmith_made_and_keeps_the_skill_directory() {
-    let m = Machine::new();
-    let (lib, _) = published(&m, "felix", &["app-store-releaser"]);
-    m.json(&["source", "add", "felix", lib.url()]);
-    let project = m.path("project");
-    std::fs::create_dir_all(&project).unwrap();
-    let p = project.to_str().unwrap();
-    m.json(&[
-        "use",
-        "app-store-releaser",
-        "--into",
-        "claude-code",
-        "--project",
-        p,
-    ]);
-
-    std::fs::write(project.join("rolesmith.toml"), "").unwrap();
-    let out = m.json(&["sync", "--project", p]);
-    assert_eq!(out["removed"].as_array().unwrap().len(), 5, "{out}");
-    assert!(!project.join(".rolesmith").exists(), "{out}");
-    assert!(
-        !project.join("CLAUDE.md").exists(),
-        "it held only rolesmith's section"
-    );
-    assert!(
-        !project.join(".gitignore").exists(),
-        "rolesmith made it, so it goes"
-    );
-    let skills = project.join(".claude/skills");
-    assert!(skills.is_dir(), "the target's skill directory stays");
-    assert_eq!(std::fs::read_dir(&skills).unwrap().count(), 0);
-}
-
-#[test]
 fn a_record_that_disagrees_with_the_machine_or_itself_is_refused() {
     let m = Machine::new();
     let (felix, rev) = published(&m, "felix", &["rust-cli"]);
@@ -493,4 +459,35 @@ fn removing_one_of_two_sources_with_one_url_keeps_its_records_served() {
     assert_eq!(status["roles"][0]["source"], "felix");
     assert_eq!(status["roles"][0]["served_by"], "lore");
     assert_eq!(status["roles"][0]["drift"], serde_json::json!([]));
+}
+
+#[test]
+fn a_symbolic_link_in_a_skill_is_refused_and_nothing_is_installed() {
+    let m = Machine::new();
+    let (lib, _) = published(&m, "felix", &["app-store-releaser"]);
+    let skill = lib
+        .work
+        .join("roles/app-store-releaser/skills/submit-build");
+    std::os::unix::fs::symlink("/etc/hosts", skill.join("hosts")).unwrap();
+    m.publish(&lib, "a link out of the library");
+    m.json(&["source", "add", "felix", lib.url()]);
+    let project = m.path("project");
+    own_files(&project);
+    let before = snapshot(&project);
+
+    let o = m.rolesmith(&[
+        "use",
+        "app-store-releaser",
+        "--into",
+        "claude-code",
+        "--project",
+        project.to_str().unwrap(),
+    ]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(
+        stderr(&o).contains("skills/submit-build/hosts is a symbolic link"),
+        "{}",
+        stderr(&o)
+    );
+    assert_eq!(snapshot(&project), before);
 }

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "install (§5); record in `rolesmith.toml` or `global.toml`, always with the full SHA `--rev` resolved to; idempotent: a role already recorded keeps its rev unless `--rev` is given (`update` moves it)",
+  "source": "SPEC.md:548"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A command that cannot run or exits non-zero is refused with its exit and its stderr; a statement that is not a variable is refused by its line number, never its text.",
+  "source": "SPEC.md:462"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A service is present when a Secret of that `service` is listed under the account `default`, the one `optokens get <service>` reads; a Secret under another account only is missing.",
+  "source": "docs/adr/0008-credentials-are-read-from-optokens.md:22"
+}

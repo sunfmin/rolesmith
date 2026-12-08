@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Anything rolesmith wrote a value into would be copied to every machine and every reader of that library or project.",
+  "source": "docs/adr/0007-rolesmith-never-holds-a-secret.md:9",
+  "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
+}

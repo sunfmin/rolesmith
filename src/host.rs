@@ -105,4 +105,17 @@ mod tests {
         assert_eq!(Host::Here.flag(), "");
         assert_eq!(Host::Ssh("lap top".into()).flag(), " --host 'lap top'");
     }
+
+    /// A script holding a NUL, which no program can be given, so nothing is spawned.
+    #[test]
+    fn a_script_that_cannot_be_run_says_what_was_to_run_it_and_where() {
+        let refused = |host: Host| host.sh("asc\0").unwrap_err().message;
+        let here = refused(Host::Here);
+        assert!(here.starts_with("cannot run `sh -c asc\0`: "), "{here:?}");
+        let there = refused(Host::Ssh("laptop".into()));
+        assert!(
+            there.starts_with("cannot run `ssh` to reach laptop: "),
+            "{there:?}"
+        );
+    }
 }

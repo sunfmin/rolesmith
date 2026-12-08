@@ -111,22 +111,6 @@ fn has(problems: &[(String, Option<u64>, String)], file: &str, rule: &str) -> bo
 }
 
 #[test]
-fn a_sound_library_passes() {
-    let lib = sound();
-    let o = check(lib.path(), &[]);
-    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
-    assert!(o.stderr.is_empty());
-    assert!(stdout(&o).contains("no problems"));
-
-    let o = check(lib.path(), &["--json"]);
-    assert_eq!(o.status.code(), Some(0));
-    let doc: Value = serde_json::from_str(&stdout(&o)).unwrap();
-    assert_eq!(doc["library"], "felix");
-    assert_eq!(doc["roles"], serde_json::json!(["app-store-releaser"]));
-    assert_eq!(doc["tools"], serde_json::json!(["asc"]));
-}
-
-#[test]
 fn one_role_can_be_checked() {
     let lib = sound();
     write(lib.path(), "roles/broken/role.toml", "nonsense");
@@ -317,6 +301,15 @@ fn a_skill_names_its_directory_and_says_when_to_use_it() {
         skill,
         "skill-description",
     );
+    let lib = sound();
+    let longest = "w".repeat(1_024);
+    write(
+        lib.path(),
+        skill,
+        &format!("---\nname: submit-build\ndescription: {longest}\n---\n"),
+    );
+    let o = check(lib.path(), &[]);
+    assert_eq!(o.status.code(), Some(0), "1,024 fit: {}", stderr(&o));
     broken(
         "roles/app-store-releaser/skills/Bad/SKILL.md",
         "---\nname: Bad\ndescription: d\n---\n",
@@ -437,17 +430,6 @@ fn a_planted_key_is_refused_and_never_echoed() {
 }
 
 #[test]
-fn the_git_directory_is_not_scanned() {
-    let lib = sound();
-    write(
-        lib.path(),
-        ".git/config",
-        &format!("token ghp_{}\n", "a".repeat(36)),
-    );
-    assert_eq!(check(lib.path(), &[]).status.code(), Some(0));
-}
-
-#[test]
 fn a_missing_tool_is_reported_even_when_its_role_is_broken_otherwise() {
     let lib = sound();
     std::fs::remove_file(lib.path().join("roles/app-store-releaser/core.md")).unwrap();
@@ -535,6 +517,12 @@ fn check_in(dir: &Path, extra: &[&str]) -> Output {
 fn check_inside_a_library_checks_the_whole_library() {
     let lib = sound();
     let root = lib.path();
+    // .git is not scanned: the token in it breaks no rule.
+    write(
+        root,
+        ".git/config",
+        &format!("token ghp_{}\n", "a".repeat(36)),
+    );
     let inner = [
         root.join("roles/app-store-releaser"),
         root.join("roles/app-store-releaser/skills/submit-build"),
@@ -542,6 +530,15 @@ fn check_inside_a_library_checks_the_whole_library() {
     for extra in [&[][..], &["--json"][..]] {
         let at_root = check_in(root, extra);
         assert_eq!(at_root.status.code(), Some(0), "{}", stderr(&at_root));
+        assert_eq!(stderr(&at_root), "", "a sound library has no diagnostics");
+        if extra.is_empty() {
+            assert_eq!(stdout(&at_root), "felix: 1 role, 1 tool, no problems\n");
+        } else {
+            let doc: Value = serde_json::from_str(&stdout(&at_root)).unwrap();
+            assert_eq!(doc["library"], "felix");
+            assert_eq!(doc["roles"], serde_json::json!(["app-store-releaser"]));
+            assert_eq!(doc["tools"], serde_json::json!(["asc"]));
+        }
         for dir in &inner {
             let o = check_in(dir, extra);
             assert_eq!(

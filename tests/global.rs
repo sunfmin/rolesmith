@@ -65,6 +65,21 @@ fn a_global_install_goes_to_home_and_is_recorded_in_global_toml_writing_nothing_
     let home = m.path("home");
     let before = snapshot(&project);
 
+    // `--global` takes the place of `--project` and of `--auto`: given with either, a usage error.
+    let p = project.to_str().unwrap();
+    for args in [
+        &["status", "--global", "--project", p][..],
+        &[USE, &["--project", p]].concat(),
+        &["use", "--auto", "--into", "claude-code", "--global"],
+    ] {
+        let o = m.rolesmith(args);
+        assert_eq!(o.status.code(), Some(2), "{args:?}: {}", stderr(&o));
+    }
+    assert!(
+        !m.path("data/rolesmith/global.toml").exists(),
+        "a usage error recorded a role"
+    );
+
     let out = m.json_in(Some(&project), USE);
     assert_eq!(out["project"], Value::Null);
     assert_eq!(
@@ -203,7 +218,7 @@ fn global_remove_leaves_home_as_it_was_and_source_remove_waits_for_it() {
     assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
     let human = String::from_utf8(o.stdout).unwrap();
     assert!(
-        human.starts_with("no roles in global.toml\nremoved "),
+        human.starts_with("no roles in global.toml\nremoved ") && !human.contains("up to date"),
         "{human}"
     );
     assert_eq!(snapshot(&home), home_before);
@@ -212,29 +227,6 @@ fn global_remove_leaves_home_as_it_was_and_source_remove_waits_for_it() {
     assert_eq!(snapshot(&project), project_before);
 
     assert_eq!(m.json(&["source", "remove", "felix"])["removed"], "felix");
-}
-
-#[test]
-fn global_takes_the_place_of_project_and_of_auto() {
-    let (m, _lib, _, project) = setup();
-    let p = project.to_str().unwrap();
-    for args in [
-        &["status", "--global", "--project", p][..],
-        &[
-            "use",
-            "app-store-releaser",
-            "--into",
-            "claude-code",
-            "--global",
-            "--project",
-            p,
-        ],
-        &["use", "--auto", "--into", "claude-code", "--global"],
-    ] {
-        let o = m.rolesmith(args);
-        assert_eq!(o.status.code(), Some(2), "{args:?}: {}", stderr(&o));
-    }
-    assert!(!m.path("data/rolesmith/global.toml").exists());
 }
 
 #[test]

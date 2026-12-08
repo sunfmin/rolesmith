@@ -1,7 +1,6 @@
 # rolesmith's promises (`truefit promise`): each sentence of the help topics, README.md and docs/adr/
-# that a run could break. Those of commands not built yet are `kept` until the issue that builds
-# the command adds its test and turns `kept` into `check = ["test"]`. Candidates that are rationale,
-# history or advice are marked `not` in .truefit/promises.json.
+# that a run could break, with the tests that keep it. Candidates that are rationale, history or
+# advice are marked `not` in .truefit/marks/.
 
 # Where the stand-ins of the programs rolesmith drives (gh, optokens) will live: each one put
 # there needs a [[standin]] contract, or `truefit next` asks for it. None exists yet.
@@ -12,29 +11,33 @@ standins = ["tests/fake-*", "tests/fakes"]
 sources = ["src/help/*.md", "README.md", "docs/adr/*.md"]
 tests = "cargo test --workspace -- --list"
 
+# tests/cli.rs rolesmith_has_no_way_to_call_a_model (no crate that speaks to a network, no socket, and the programs it runs by name)
 [[promise]]
 name = "never-calls-a-model"
 says = '''**It never calls a model.**'''
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:24"
-kept = '''kept by absence: rolesmith has no HTTP client or model SDK among its dependencies (Cargo.toml) and no command that would call one; no test can see a call that is not made'''
+check = ["test rolesmith_has_no_way_to_call_a_model"]
 
+# tests/sources.rs new_branches_from_main_scaffolds_the_role_and_prints_the_brief; tests/distill.rs distill_branches_and_prints_a_brief_with_both_lessons_and_the_role; tests/propose.rs propose_commits_pushes_the_branch_and_opens_the_pull_request (main is not pushed to)
 [[promise]]
 name = "drafting-and-distilling-only-by-a-command"
 says = '''A role is drafted when someone runs `rolesmith new`; lessons are distilled when someone runs `rolesmith distill`. Every change to a library lands as a pull request a person merges.'''
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:22"
-kept = '''not built yet: rolesmith has only its CLI frame (rolesmith#1); the issues that build `new`, `distill` and the library pull requests add their tests and set check = ["test"]'''
+check = ["test new_branches_from_main_scaffolds_the_role_and_prints_the_brief, distill_branches_and_prints_a_brief_with_both_lessons_and_the_role, propose_commits_pushes_the_branch_and_opens_the_pull_request"]
 
+# tests/doctor.rs env_prints_export_lines_that_sh_evals_back_to_each_value (env writes no file), doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value (no file holds a value); tests/check.rs a_planted_key_is_refused_and_never_echoed; tests/lessons.rs a_planted_key_is_refused_without_echo_and_nothing_reaches_gh
 [[promise]]
 name = "never-holds-a-secret"
 says = '''rolesmith never holds a secret.'''
 source = "docs/adr/0007-rolesmith-never-holds-a-secret.md:14"
-kept = '''not built yet: no command reads a credential yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); the issue that builds `env` adds the test that no value reaches disk or output files and sets check = ["test"]'''
+check = ["test env_prints_export_lines_that_sh_evals_back_to_each_value, doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value, a_planted_key_is_refused_and_never_echoed, a_planted_key_is_refused_without_echo_and_nothing_reaches_gh"]
 
+# tests/doctor.rs env_prints_export_lines_that_sh_evals_back_to_each_value (env writes no file), env_runs_a_command_after_the_double_dash_with_the_variables_set, doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value (no file holds a value)
 [[promise]]
 name = "credential-values-only-to-a-process"
 says = '''A role names the credentials it needs by their **optokens** Secret (amended by 0008); rolesmith reads a value only to hand it to a process (`rolesmith env`), and never writes one to disk, to a library, to a project or to its own output files.'''
 source = "docs/adr/0007-rolesmith-never-holds-a-secret.md:15"
-kept = '''not built yet: `rolesmith env` does not exist yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); its issue adds the test against the credential store's stand-in and sets check = ["test"]'''
+check = ["test env_prints_export_lines_that_sh_evals_back_to_each_value, env_runs_a_command_after_the_double_dash_with_the_variables_set, doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value"]
 
 # tests/check.rs a_role_name_follows_the_rule
 [[promise]]
@@ -85,11 +88,12 @@ says = '''Every generated `SKILL.md` carries a comment on the first line of its 
 source = "src/help/library.md:61"
 check = ["test use_writes_exactly_the_generated_files_and_again_changes_nothing, a_required_role_brings_its_external_skill_identically_without_the_network_once_cached"]
 
+# tests/suggest.rs an_ios_project_matches_by_its_xcodeproj_and_a_rust_one_does_not, use_auto_installs_exactly_what_suggest_printed_and_nothing_when_none_match (two roles match, each with its rule)
 [[promise]]
 name = "suggest-lists-every-match"
 says = '''`rolesmith suggest [--dir <dir>]` lists roles of every source whose `[match]` the project meets, with which rule matched.'''
 source = "src/commands/suggest.rs:11"
-kept = '''not built yet: `rolesmith suggest` does not exist yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); its issue adds the test and sets check = ["test"]'''
+check = ["test an_ios_project_matches_by_its_xcodeproj_and_a_rust_one_does_not, use_auto_installs_exactly_what_suggest_printed_and_nothing_when_none_match"]
 
 # tests/doctor.rs env_prints_export_lines_that_sh_evals_back_to_each_value, env_exports_a_profile_service_by_its_own_field_names, env_exports_a_profile_beside_credentials_and_refuses_a_name_from_two_sources, env_refuses_a_service_no_credential_maps_and_a_failing_read
 [[promise]]
@@ -98,17 +102,19 @@ says = '''`rolesmith env <role>` prints `export NAME='value'` lines (values sing
 source = "src/commands/env.rs:20"
 check = ["test env_prints_export_lines_that_sh_evals_back_to_each_value, env_exports_a_profile_service_by_its_own_field_names, env_exports_a_profile_beside_credentials_and_refuses_a_name_from_two_sources, env_refuses_a_service_no_credential_maps_and_a_failing_read"]
 
+# tests/doctor.rs doctor_reports_a_missing_program_a_failing_check_and_a_missing_entry_each_with_its_fix (optokens is asked for `list` alone; the stand-in notes any other call)
 [[promise]]
 name = "doctor-never-reads-a-value"
 says = '''`rolesmith doctor` reads only whether a Secret exists (`optokens list`), never its value.'''
 source = "docs/adr/0007-rolesmith-never-holds-a-secret.md:22"
-kept = '''not built yet: `rolesmith doctor` does not exist yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); its issue adds the test and sets check = ["test"]'''
+check = ["test doctor_reports_a_missing_program_a_failing_check_and_a_missing_entry_each_with_its_fix"]
 
+# tests/check.rs a_planted_key_is_refused_and_never_echoed; tests/lessons.rs a_planted_key_is_refused_without_echo_and_nothing_reaches_gh
 [[promise]]
 name = "secret-patterns-refused-never-echoed"
 says = '''`rolesmith check` and `rolesmith lesson add` refuse text that looks like a secret, by one table of patterns in the code (`src/secrets.rs`), naming the file, line and pattern, never echoing the match.'''
 source = "docs/adr/0007-rolesmith-never-holds-a-secret.md:20"
-kept = '''`rolesmith check` refuses and never echoes a match (tests/check.rs a_planted_key_is_refused_and_never_echoed); `lesson add` is not built yet: its issue adds that test and sets check = ["test"]'''
+check = ["test a_planted_key_is_refused_and_never_echoed, a_planted_key_is_refused_without_echo_and_nothing_reaches_gh"]
 
 # tests/cli.rs version_exits_0_*, an_unknown_flag_is_a_usage_error_exit_2_on_stderr, a_usage_error_with_json_prints_one_error_document, agent_context_without_json_still_prints_the_json_document; src/cli.rs a_failure_exits_1_*
 [[promise]]
@@ -124,11 +130,12 @@ says = '''`rolesmith agent-context` prints every command, flag and JSON shape as
 source = "src/commands/agent_context.rs:12"
 check = ["test agent_context_lists_every_registered_command_with_its_flags_and_output_shape, the_parser_definition_is_consistent"]
 
+# tests/sources.rs update_never_forces_a_main_that_moved_apart
 [[promise]]
 name = "update-never-forces"
 says = '''fetch and fast-forward each source's clone; never force'''
 source = "src/commands/source.rs:44"
-kept = '''not built yet: `rolesmith update` does not exist yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); its issue adds the test and sets check = ["test"]'''
+check = ["test update_never_forces_a_main_that_moved_apart"]
 
 # tests/check.rs several_broken_rules_are_all_reported, a_missing_tool_is_reported_even_when_its_role_is_broken_otherwise, one_role_can_be_checked, check_inside_a_library_checks_the_whole_library, check_outside_a_library_names_where_it_started
 [[promise]]
@@ -143,11 +150,12 @@ says = '''Drafting a role and distilling lessons are started by a person, never 
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:22"
 kept = '''kept by absence: rolesmith is a CLI with no daemon, timer or scheduler; it does only what a person's command asks'''
 
+# tests/propose.rs propose_commits_pushes_the_branch_and_opens_the_pull_request (main is not pushed to), propose_refuses_main_another_branch_a_failing_check_and_nothing_to_propose
 [[promise]]
 name = "library-changes-only-as-merged-prs"
 says = '''Every change to a library is a pull request a person merges.'''
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:25"
-kept = '''not built yet: nothing writes to a library yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); the issue that opens library pull requests adds the test against the gh stand-in and sets check = ["test"]'''
+check = ["test propose_commits_pushes_the_branch_and_opens_the_pull_request, propose_refuses_main_another_branch_a_failing_check_and_nothing_to_propose"]
 
 # tests/sources.rs list_and_show_never_read_the_working_tree_and_show_refuses_what_check_refuses, show_prints_the_role_and_reads_it_at_a_rev
 [[promise]]
@@ -463,3 +471,10 @@ name = "secret-present-only-under-default"
 says = '''A service is present when a Secret of that `service` is listed under the account `default`, the one `optokens get <service>` reads; a Secret under another account only is missing.'''
 source = "docs/adr/0008-credentials-are-read-from-optokens.md:21"
 check = ["test doctor_counts_only_a_secret_under_the_account_default"]
+
+# tests/project.rs a_record_naming_a_source_this_machine_lacks_is_served_by_the_source_with_its_url
+[[promise]]
+name = "a-record-is-served-by-the-source-with-its-url"
+says = '''A record's role is found by the library it came from, not by the name another machine gave it: when this machine has no source of the recorded name but has one with the recorded `url`, `sync`, `status`, `update`, `use` and `doctor --project` read the role from that source (`status` names it as `served_by`), and the record is not rewritten, so a committed `rolesmith.toml` stays the same on every machine.'''
+source = "src/help/sources.md:18"
+check = ["test a_record_naming_a_source_this_machine_lacks_is_served_by_the_source_with_its_url"]

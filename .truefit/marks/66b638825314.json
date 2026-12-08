@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A) Keep mytokens as the default and map each service to `optokens env <service>` in every host's `services.toml`. Rejected: every host repeats the same setting, and doctor would run each mapped `check` instead of one listing.",
+  "source": "docs/adr/0008-credentials-are-read-from-optokens.md:43",
+  "why": "history, rationale or a measurement of ADR 0006/0007/0008, not a promise a run could break"
+}

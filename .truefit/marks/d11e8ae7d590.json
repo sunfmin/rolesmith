@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A command is the clap type of its module in `src/commands/`, and `Registered::run` in `src/commands/mod.rs` is the one function every command runs through, answering an `Output` or a `Failure`. `agent-cli.toml` declares the departure from `handle`, naming this record.",
+  "source": "docs/adr/0012-a-command-is-its-clap-type-not-a-request.md:14",
+  "why": "a decision record's rationale on how the code is laid out, not what a run of rolesmith does"
+}

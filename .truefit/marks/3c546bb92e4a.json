@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A project's record keeps only the roles a person named.",
+  "source": "src/help/library.md:40",
+  "why": "a help page's restatement of a promise truefit.toml registers from the sentence that holds it (non-interactive-json-exit-codes, check-prints-every-problem, doctor-checks-every-program-and-entry-with-its-fix, record-keeps-only-the-roles-a-person-named, tool-counts-installed-only-when-its-check-shows-the-pin); one home per promise"
+}

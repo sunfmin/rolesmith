@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`rolesmith remove <role>` drops the role from `rolesmith.toml` and syncs, so only files its manifest lists are deleted, and a role another remaining role requires keeps its files.",
+  "source": "SPEC.md:352"
+}

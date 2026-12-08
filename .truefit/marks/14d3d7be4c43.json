@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The binary was only ad hoc signed: Intel Macs could not run it, and Gatekeeper rejected a copy downloaded in a browser.",
+  "source": "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:9",
+  "why": "an ADR's context, history, options or rationale (what was, what was weighed, why, how to undo it), not a promise a run of rolesmith could break"
+}

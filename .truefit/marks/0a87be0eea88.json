@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "What is answered and recorded (`rolesmith.toml`, `global.toml`, the manifest, generated headers) is always the full SHA it resolved to, never the name.",
+  "source": "SPEC.md:67"
+}

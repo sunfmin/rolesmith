@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A role that every agent of another role needs (\"an iOS app coder is also a coder\") is named in that role's `requires`, never listed again per project.",
+  "source": "src/help/composing.md:3",
+  "why": "advice to the reader on composing roles (what to require, what to name, when to remove a directory), not a promise a run of rolesmith could break"
+}

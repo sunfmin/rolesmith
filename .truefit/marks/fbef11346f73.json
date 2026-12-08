@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`source update` fetches and fast-forwards the local `main` (on whichever branch the working copy is); a `main` that moved apart from the library's is refused, never forced.",
+  "source": "SPEC.md:64"
+}

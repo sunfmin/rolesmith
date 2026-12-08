@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "mytokens is being removed from the factorium host mac-studio; its credentials are read there through `optokens` instead, a 1Password vault reached through a service account and answered from a sealed local Copy that optokens keeps (5 min Life; `--fresh` syncs first). Without mytokens, `rolesmith doctor` failed on every role with a service, and factorium held their issues.",
+  "source": "docs/adr/0008-credentials-are-read-from-optokens.md:9",
+  "why": "history, rationale or a measurement of ADR 0006/0007/0008, not a promise a run could break"
+}

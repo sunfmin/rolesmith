@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`rolesmith check` refuses the setting in a library (`host-only`): a `services.toml` at its root, or a `[service]` table in `library.toml`, `role.toml` or `tool.toml`.",
+  "source": "docs/adr/0006-a-host-maps-a-service-to-a-command-that-prints-its-variables.md:28",
+  "why": "the ADR's account of a decision whose promise SPEC.md (the contract) states and truefit.toml registers from there: requires (§3.1, §5.1), the managed section (§4), a tool's check and the tap refresh (§3.5), a service's mapping (§7.3); one home per promise"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A role's rev moves only in a commit of its own, made by a person or by an automation the project opts into (its library's cut, for example), never inside another change.",
+  "source": "SPEC.md:347",
+  "why": "how a project moves a role's rev (who commits it, never inside another change), which people and the project's automations keep, not a promise a run of rolesmith could break; the section that tells agents so is checked by src/entry_file.rs's test"
+}

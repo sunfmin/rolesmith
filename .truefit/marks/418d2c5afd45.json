@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A library never holds this setting: `rolesmith check` refuses a `services.toml` at a library's root and a `[service]` table in `library.toml`, `role.toml` or `tool.toml` (`host-only`).",
+  "source": "SPEC.md:471"
+}

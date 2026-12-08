@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Invariant: **an external skill's text has one home, its repository; the library holds only the pin.**",
+  "source": "docs/adr/0004-a-role-uses-skills-of-other-repositories-pinned-by-commit.md:25"
+}

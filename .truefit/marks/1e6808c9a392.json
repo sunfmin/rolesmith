@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The old one is removed (`rolesmith remove`, then the directory) only after every agent started from it has finished.",
+  "source": "src/help/composing.md:7",
+  "why": "advice to the reader on composing roles (what to require, what to name, when to remove a directory), not a promise a run of rolesmith could break"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "validate a library working copy (default: the current directory) or one role (§2, §3, §7.2); prints every problem, not the first, each with its file, line where there is one, and rule; exits 1 if there is any, and with `--json` lists them as `error.problems`",
+  "source": "SPEC.md:245"
+}

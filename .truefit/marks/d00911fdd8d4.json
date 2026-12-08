@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Undo: drop the setting; every service is read from mytokens again (amended by 0008: optokens).",
+  "source": "docs/adr/0006-a-host-maps-a-service-to-a-command-that-prints-its-variables.md:46",
+  "why": "history, rationale or a measurement of ADR 0006/0007/0008, not a promise a run could break"
+}

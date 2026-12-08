@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`rolesmith doctor` reads only whether each entry exists (`mytokens list`), never its value.",
+  "source": "SPEC.md:211"
+}

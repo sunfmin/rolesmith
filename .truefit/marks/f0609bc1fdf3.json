@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`rolesmith doctor --probe <role> | --project <dir> [--timeout <seconds>]` reads each mapped service's command once as `env` does, but in a session of its own (no controlling terminal) with stdin a pipe nothing writes to, for at most the bound (`--timeout`, default 20 s), and never prints or keeps a value.",
+  "source": "SPEC.md:492"
+}
