@@ -241,6 +241,14 @@
       "commits_90d": 15,
       "commits_total": 15,
       "reason": "already deep enough: six items answer what a machine has of what a role needs; every optokens command line is built here, its listing and its error object are parsed here alone, and no caller knows either format, so its churn was optokens' contract moving in this one file"
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/env.rs",
+      "prod_lines": 193,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "already deep enough: one command that gathers each variable's places, refuses what is unmapped, absent or read from two places, then reads; running a mapped command is behind service_map and optokens behind machine, and splitting the three refusals out would give functions with one caller that share all their state"
     }
   ],
   "kept_levels": [
