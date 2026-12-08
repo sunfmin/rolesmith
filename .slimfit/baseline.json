@@ -233,6 +233,14 @@
       "commits_90d": 15,
       "commits_total": 15,
       "reason": "already deep enough: four subcommands behind one Args; git, the clones and sources.toml are behind the sources module, the records that use a source behind project::recorded_by, and what is left is each subcommand's help, its JSON shape and its two forms of answer, which change together when the command does"
+    },
+    {
+      "suite": "rust",
+      "file": "src/machine.rs",
+      "prod_lines": 149,
+      "commits_90d": 15,
+      "commits_total": 15,
+      "reason": "already deep enough: six items answer what a machine has of what a role needs; every optokens command line is built here, its listing and its error object are parsed here alone, and no caller knows either format, so its churn was optokens' contract moving in this one file"
     }
   ],
   "kept_levels": [
