@@ -1,7 +1,6 @@
 # rolesmith's promises (`truefit promise`): each sentence of the help topics, README.md and docs/adr/
-# that a run could break. Those of commands not built yet are `kept` until the issue that builds
-# the command adds its test and turns `kept` into `check = ["test"]`. Candidates that are rationale,
-# history or advice are marked `not` in .truefit/promises.json.
+# that a run could break, with the tests that keep it. Candidates that are rationale, history or
+# advice are marked `not` in .truefit/marks/.
 
 # Where the stand-ins of the programs rolesmith drives (gh, optokens) will live: each one put
 # there needs a [[standin]] contract, or `truefit next` asks for it. None exists yet.
@@ -151,11 +150,12 @@ says = '''Drafting a role and distilling lessons are started by a person, never 
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:22"
 kept = '''kept by absence: rolesmith is a CLI with no daemon, timer or scheduler; it does only what a person's command asks'''
 
+# tests/propose.rs propose_commits_pushes_the_branch_and_opens_the_pull_request (main is not pushed to), propose_refuses_main_another_branch_a_failing_check_and_nothing_to_propose
 [[promise]]
 name = "library-changes-only-as-merged-prs"
 says = '''Every change to a library is a pull request a person merges.'''
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:25"
-kept = '''not built yet: nothing writes to a library yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); the issue that opens library pull requests adds the test against the gh stand-in and sets check = ["test"]'''
+check = ["test propose_commits_pushes_the_branch_and_opens_the_pull_request, propose_refuses_main_another_branch_a_failing_check_and_nothing_to_propose"]
 
 # tests/sources.rs list_and_show_never_read_the_working_tree_and_show_refuses_what_check_refuses, show_prints_the_role_and_reads_it_at_a_rev
 [[promise]]
