@@ -301,6 +301,15 @@ fn a_skill_names_its_directory_and_says_when_to_use_it() {
         skill,
         "skill-description",
     );
+    let lib = sound();
+    let longest = "w".repeat(1_024);
+    write(
+        lib.path(),
+        skill,
+        &format!("---\nname: submit-build\ndescription: {longest}\n---\n"),
+    );
+    let o = check(lib.path(), &[]);
+    assert_eq!(o.status.code(), Some(0), "1,024 fit: {}", stderr(&o));
     broken(
         "roles/app-store-releaser/skills/Bad/SKILL.md",
         "---\nname: Bad\ndescription: d\n---\n",
@@ -523,7 +532,7 @@ fn check_inside_a_library_checks_the_whole_library() {
         assert_eq!(at_root.status.code(), Some(0), "{}", stderr(&at_root));
         assert_eq!(stderr(&at_root), "", "a sound library has no diagnostics");
         if extra.is_empty() {
-            assert!(stdout(&at_root).contains("no problems"));
+            assert_eq!(stdout(&at_root), "felix: 1 role, 1 tool, no problems\n");
         } else {
             let doc: Value = serde_json::from_str(&stdout(&at_root)).unwrap();
             assert_eq!(doc["library"], "felix");

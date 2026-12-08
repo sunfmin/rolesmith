@@ -218,7 +218,7 @@ fn global_remove_leaves_home_as_it_was_and_source_remove_waits_for_it() {
     assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
     let human = String::from_utf8(o.stdout).unwrap();
     assert!(
-        human.starts_with("no roles in global.toml\nremoved "),
+        human.starts_with("no roles in global.toml\nremoved ") && !human.contains("up to date"),
         "{human}"
     );
     assert_eq!(snapshot(&home), home_before);
