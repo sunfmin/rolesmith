@@ -131,11 +131,12 @@ says = '''`rolesmith agent-context` prints every command, flag and JSON shape as
 source = "src/commands/agent_context.rs:12"
 check = ["test agent_context_lists_every_registered_command_with_its_flags_and_output_shape, the_parser_definition_is_consistent"]
 
+# tests/sources.rs update_never_forces_a_main_that_moved_apart
 [[promise]]
 name = "update-never-forces"
 says = '''fetch and fast-forward each source's clone; never force'''
 source = "src/commands/source.rs:44"
-kept = '''not built yet: `rolesmith update` does not exist yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); its issue adds the test and sets check = ["test"]'''
+check = ["test update_never_forces_a_main_that_moved_apart"]
 
 # tests/check.rs several_broken_rules_are_all_reported, a_missing_tool_is_reported_even_when_its_role_is_broken_otherwise, one_role_can_be_checked, check_inside_a_library_checks_the_whole_library, check_outside_a_library_names_where_it_started
 [[promise]]
