@@ -8,3 +8,8 @@ release = "macos"
 [[departure]]
 rule = "remote_shell"
 adr = "docs/adr/0010-checks-and-installs-reach-another-host-over-ssh.md"
+
+# A command is its clap type, run in this process; no server takes a Request (ADR 0012).
+[[departure]]
+rule = "handle"
+adr = "docs/adr/0012-a-command-is-its-clap-type-not-a-request.md"

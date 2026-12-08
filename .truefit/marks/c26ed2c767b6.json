@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "rolesmith has no server and chose no capability: every command reads the machine it runs on, and `rolesmith env <role> -- <command>` replaces the process, so it has no answer to carry.",
+  "source": "docs/adr/0012-a-command-is-its-clap-type-not-a-request.md:9",
+  "why": "a decision record's rationale on how the code is laid out, not what a run of rolesmith does"
+}

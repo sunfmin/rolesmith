@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A) Make the clap types themselves the `Request`, in `crates/rolesmith-core`. Tried and not possible: Flux, which must check every function of a pure crate, crashes on the code `clap::Subcommand` derives and cannot prove what a `default_value_t` of an enum derives.",
+  "source": "docs/adr/0012-a-command-is-its-clap-type-not-a-request.md:20",
+  "why": "a decision record's rationale on how the code is laid out, not what a run of rolesmith does"
+}
