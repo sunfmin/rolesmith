@@ -163,6 +163,18 @@
       "test": "rolesmith::check::check_outside_a_library_names_where_it_started",
       "hash": "38095cde20d615a6",
       "reason": "runs outside any library, which the setup of check_inside_a_library_checks_the_whole_library cannot be; the only test that the refusal names the directory it started from"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::help::tests::the_manual_is_whole",
+      "hash": "fcfeabdd33b98a6f",
+      "reason": "checks the whole manual by agent_help::check (every link, placeholder and page); doctor_help_tables_what_each_source_asks_for reads the rows of one page"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::help::tests::keys_lists_nested_and_optional_keys",
+      "hash": "247fadc377082c4a",
+      "reason": "pins the exact text keys() writes for a nested list, an optional key, a nullable type and an enum; the_manual_is_whole asserts no text of it"
     }
   ],
   "kept_files": [
