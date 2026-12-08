@@ -13,3 +13,8 @@ adr = "docs/adr/0010-checks-and-installs-reach-another-host-over-ssh.md"
 [[departure]]
 rule = "handle"
 adr = "docs/adr/0012-a-command-is-its-clap-type-not-a-request.md"
+
+# The effect code is the root package's library, beside a one-line main (ADR 0011).
+[[departure]]
+rule = "crates"
+adr = "docs/adr/0011-effects-stay-in-the-binarys-package.md"

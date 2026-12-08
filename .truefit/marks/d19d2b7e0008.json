@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "agent-cli's rule `crates` wants a workspace of pure crates, one effect library crate holding `handle`, and a binary crate that only parses, carries and prints.",
+  "source": "docs/adr/0011-effects-stay-in-the-binarys-package.md:7",
+  "why": "a decision record's rationale on how the code is laid out, not what a run of rolesmith does"
+}
