@@ -145,6 +145,12 @@ fn help_prints_the_index_and_the_whole_manual_each_command_and_topic_in_them() {
         index[commands..topics].contains("### Run "),
         "commands are grouped: {index}"
     );
+    let add = "`rolesmith source add felix https://github.com/sunfmin/lore`";
+    let start = index
+        .lines()
+        .find(|l| l.contains("To start on a machine"))
+        .expect("the index says how to start on a machine");
+    assert!(start.contains(add), "{start}");
     let o = rolesmith(&["help", "all"]);
     assert_eq!(o.status.code(), Some(0));
     let manual = stdout(&o);
@@ -172,6 +178,9 @@ fn help_prints_the_index_and_the_whole_manual_each_command_and_topic_in_them() {
             text.starts_with(&format!("# `rolesmith help {topic}`\n")),
             "{text}"
         );
+        if topic == "sources" {
+            assert!(text.contains(add), "the library to add first: {text}");
+        }
         let opening = text.lines().nth(2).expect("a topic opens with a sentence");
         assert!(
             manual.contains(opening),
@@ -202,19 +211,6 @@ fn an_unknown_topic_is_a_usage_error_listing_the_topics() {
     }
     let o = rolesmith(&["--json", "help", "no-such-topic"]);
     assert_eq!(one_json_document(&o)["error"]["kind"], "usage");
-}
-
-#[test]
-fn help_names_the_library_to_add_first() {
-    let add = "`rolesmith source add felix https://github.com/sunfmin/lore`";
-    let index = stdout(&rolesmith(&["--help"])).to_owned();
-    let start = index
-        .lines()
-        .find(|l| l.contains("To start on a machine"))
-        .expect("the index says how to start on a machine");
-    assert!(start.contains(add), "{start}");
-    let sources = stdout(&rolesmith(&["help", "sources"])).to_owned();
-    assert!(sources.contains(add), "{sources}");
 }
 
 #[test]
