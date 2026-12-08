@@ -55,8 +55,9 @@ const DEVELOPER_ID: &str = "# codesign: Authority=Developer ID Application: A Pe
 // `workflow run` makes run <n+1>, which `run view` reports as $RUN_ENDS, after failing the first
 // $VIEW_FAILS times as GitHub's API does now and then. The first $LOST runs are ones GitHub gave no
 // runner: they end in failure, no step run. The other runs' jobs are $JOBS, or one whose step ran.
-// The first read of any jobs fails. `run cancel` records whether the tag is still on origin when it
-// is called.
+// The first read of each run's jobs fails as gh does: the error's body on stdout, --jq not applied,
+// here with a newline after it for an odd run and none for an even one. `run cancel` records whether
+// the tag is still on origin when it is called.
 const FAKE_GH: &str = r#"#!/bin/sh
 s=$FAKE_GH
 for jq; do :; done
@@ -73,9 +74,15 @@ case "$1 $2" in
     fi
     if [ "$3" -le "${LOST:-0}" ]; then echo "completed failure"; else echo "$RUN_ENDS"; fi ;;
 "api repos/sunfmin/homebrew-tap/actions/runs/"*/jobs)
-    [ -f "$s.read" ] || { : >"$s.read"; echo "HTTP 502" >&2; exit 1; }
     run=${2%/jobs}
     run=${run##*/}
+    [ -f "$s.read-$run" ] || {
+        : >"$s.read-$run"
+        printf '{"message":"Server Error","status":"502"}'
+        [ $((run % 2)) = 0 ] || echo
+        echo "gh: Server Error (HTTP 502)" >&2
+        exit 1
+    }
     jobs='{"id": 907, "runner_id": 7, "steps": [{"name": "Build"}]}'
     if [ "$run" -le "${LOST:-0}" ]; then jobs='{"id": 900, "runner_id": 0, "steps": []}'; else jobs=${JOBS-$jobs}; fi
     echo "{\"jobs\": [$jobs]}" | jq -r "$jq" ;;
@@ -366,7 +373,8 @@ fn cut_runs_again_a_run_github_never_gave_a_runner() {
     let out = r.run_with(&["cut", "v1.2.3"], "completed success", &[("LOST", "2")]);
     let err = text(&out.stderr);
     assert!(out.status.success(), "{err}");
-    assert!(err.contains("not acquired by Runner"), "{err}");
+    // Why, of each lost run, though the first read of its jobs failed.
+    assert_eq!(err.matches("not acquired by Runner").count(), 2, "{err}");
     let dispatch =
         "workflow run release.yml -R sunfmin/homebrew-tap -f repo=rolesmith -f tag=v1.2.3\n";
     assert_eq!(r.gh_calls(), dispatch.repeat(3));
