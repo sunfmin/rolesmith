@@ -145,6 +145,24 @@
       "test": "rolesmith::targets::an_unknown_target_is_a_usage_error_naming_the_known_ones",
       "hash": "338fab58da693a9a",
       "reason": "No assertion maps: doctor's test reads doctor --help tables; this one checks 'use --into cursor' exits 2 naming the known targets and writes no rolesmith.toml. Only CLI start-up lines overlap."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::check::library_toml_needs_a_name",
+      "hash": "5c12bc0e568aa96f",
+      "reason": "the only test of a library.toml without a name; check_inside_a_library_checks_the_whole_library breaks a role.toml, never library.toml, and one library cannot be broken both ways without hiding which rule answered"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::check::prohibitions_toml_must_parse",
+      "hash": "0c98ffba161974e5",
+      "reason": "the only test that an unparsable prohibitions.toml is reported at its line (3); check_inside_a_library_checks_the_whole_library breaks no prohibitions.toml, and a merge would save no run of the binary"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::check::check_outside_a_library_names_where_it_started",
+      "hash": "38095cde20d615a6",
+      "reason": "runs outside any library, which the setup of check_inside_a_library_checks_the_whole_library cannot be; the only test that the refusal names the directory it started from"
     }
   ],
   "kept_files": [
