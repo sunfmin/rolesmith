@@ -89,11 +89,12 @@ says = '''Every generated `SKILL.md` carries a comment on the first line of its 
 source = "src/help/library.md:61"
 check = ["test use_writes_exactly_the_generated_files_and_again_changes_nothing, a_required_role_brings_its_external_skill_identically_without_the_network_once_cached"]
 
+# tests/suggest.rs an_ios_project_matches_by_its_xcodeproj_and_a_rust_one_does_not, use_auto_installs_exactly_what_suggest_printed_and_nothing_when_none_match (two roles match, each with its rule)
 [[promise]]
 name = "suggest-lists-every-match"
 says = '''`rolesmith suggest [--dir <dir>]` lists roles of every source whose `[match]` the project meets, with which rule matched.'''
 source = "src/commands/suggest.rs:11"
-kept = '''not built yet: `rolesmith suggest` does not exist yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); its issue adds the test and sets check = ["test"]'''
+check = ["test an_ios_project_matches_by_its_xcodeproj_and_a_rust_one_does_not, use_auto_installs_exactly_what_suggest_printed_and_nothing_when_none_match"]
 
 # tests/doctor.rs env_prints_export_lines_that_sh_evals_back_to_each_value, env_exports_a_profile_service_by_its_own_field_names, env_exports_a_profile_beside_credentials_and_refuses_a_name_from_two_sources, env_refuses_a_service_no_credential_maps_and_a_failing_read
 [[promise]]
