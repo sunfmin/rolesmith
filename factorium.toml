@@ -13,8 +13,9 @@ regenerated = [".slimfit/baseline.json", ".truefit/models/*.json", ".docfit/base
 
 # packaging/release.sh cut builds here (universal), pushes the tag and waits for the tap's
 # release workflow to sign, notarize and publish it (ADR 0002), at most RELEASE_WAIT_LIMIT=2400s
-# from the cut's start. Measured 2026-11-22 (commit 901704a): a cold universal build 17s, a warm one 6s.
-# 2700 covers the build and the wait, and still stops a hung `gh`.
+# from the cut's start, then checks what was published, its download at most about 3 minutes.
+# Measured 2026-11-22 (commit 901704a): a cold universal build 17s, a warm one 6s.
+# 2700 covers the build, the wait and that check, and still stops a hung `gh`.
 [cut]
 steps = ["packaging/release.sh cut $FACTORIUM_VERSION"]
 formula = "sunfmin/tap/rolesmith"

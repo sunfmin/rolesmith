@@ -29,17 +29,19 @@ signing secret and no release workflow.
 - **The tap signs and publishes**: it checks out rolesmith at the tag, runs `build`, signs with
   hardened runtime, notarizes, verifies, and publishes `rolesmith-v<X.Y.Z>` and
   `Formula/rolesmith.rb`.
-- **The cut waits.** `cut` builds here, pushes the tag, runs
-  `gh workflow run release.yml -R sunfmin/homebrew-tap -f repo=rolesmith -f tag=<tag>`, waits for
-  that run bounded by `RELEASE_WAIT_LIMIT` (2400 s), and fails with its `--log-failed` when it
-  fails. A failing `gh run list` or `gh run view` (GitHub answers HTTP 500 now and then) is asked
-  again until that limit. It takes away a tag it pushed when it ends, since factorium
-  tags HEAD itself afterwards, and first cancels a run it dispatched and has not seen finish, which
-  would fail without its tag.
+- **The cut waits.** `cut` refuses a Mac that lacks a tool it runs, builds here, pushes the tag,
+  runs the tap's `release` workflow on it and waits for that run, bounded by `RELEASE_WAIT_LIMIT`
+  (2400 s), asking a failing `gh` again until then. It takes away a tag it pushed when it ends, since
+  factorium tags HEAD itself afterwards, and first cancels a run it has not seen finish, which would
+  fail without its tag.
+- **The cut checks what the tap published.** It fails unless the tap's formula says the version, the
+  archive it names downloads at its sha256, and the binary in it is universal with a valid Developer
+  ID Application signature (`release.sh signed <file>`).
 
 ## Consequences
 
 - The tap's workflow needed nothing new for rolesmith.
-- The gate builds two release targets; `[cut] limit` is 2700 s, the build plus the wait.
+- The gate builds two release targets; `[cut] limit` is 2700 s: the build and the wait, then
+  300 s to check what was published.
 - A cut needs only `gh` logged in as a user who may push rolesmith's tags and dispatch the tap's
   workflow; no tap token or deploy key on the host.

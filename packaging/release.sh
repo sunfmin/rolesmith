@@ -13,13 +13,21 @@
 #                             `rolesmith.rb`, its url and sha256 left as @URL@
 #                             and @SHA256@ for the tap to fill in. Signs
 #                             nothing, needs no secret.
-#   release.sh cut <vX.Y.Z>   build, push the tag to origin, run the tap's
+#   release.sh cut <vX.Y.Z>   refuse when this Mac lacks a tool the cut runs,
+#                             naming the line that installs it; build, push
+#                             the tag to origin, run the tap's
 #                             release.yml on it and wait for that run, bounded
 #                             (RELEASE_WAIT_LIMIT seconds from the cut's start,
 #                             default 2400; a failing gh is asked again until
 #                             then, and a run unfinished at the end is
-#                             cancelled before the tag is taken away);
+#                             cancelled before the tag is taken away); then
+#                             fail unless the tap's formula says the version,
+#                             the archive it names downloads at its sha256,
+#                             and `signed` takes the binary in it;
 #                             publishes nothing from this host
+#   release.sh signed <file>  exit 0 if the file is universal and its signature
+#                             verifies, with Developer ID Application authority
+#                             and a TeamIdentifier; else 1, saying why
 #   release.sh check-tag <vX.Y.Z>  exit 0 if cut would take the version, 2 if not
 #   release.sh check          what the gate runs: build at the development form
 #                             X.Y.Z+<commits>.g<commit>[.dirty], check the
@@ -44,7 +52,7 @@ TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
 
 usage() {
-    echo "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z> | check | check-tag <vX.Y.Z>" >&2
+    echo "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z> | signed <file> | check | check-tag <vX.Y.Z>" >&2
     exit 2
 }
 
@@ -56,6 +64,91 @@ check_tag() {
     *) usage ;;
     esac
     case "$1" in v*.*.*.*) usage ;; esac
+}
+
+# tools: fails, naming each tool the cut runs that this Mac lacks and the line
+# that installs it. Installs nothing.
+tools() {
+    lacks=
+    for tool in rustup cargo lipo codesign git ruby curl gh; do
+        command -v "$tool" >/dev/null && continue
+        case "$tool" in
+        rustup | cargo) fix="curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh" ;;
+        lipo | codesign | git) fix="xcode-select --install" ;;
+        *) fix="brew install $tool" ;;
+        esac
+        printf 'release: %s is not installed:\n    %s\n' "$tool" "$fix" >&2
+        lacks=yes
+    done
+    [ -z "$lacks" ]
+}
+
+# universal <file>: fails, saying why, unless the file holds both slices.
+universal() {
+    archs=$(lipo -archs "$1") || archs=
+    [ "$archs" = "x86_64 arm64" ] || {
+        echo "release: $1 holds '$archs', not 'x86_64 arm64'" >&2
+        return 1
+    }
+}
+
+# signed <file>: fails, saying why, unless the file is universal, its signature
+# verifies, and codesign names a Developer ID Application authority and a team.
+signed() {
+    universal "$1" || return 1
+    codesign --verify --strict "$1" || {
+        echo "release: $1 has no valid signature: codesign --verify --strict fails" >&2
+        return 1
+    }
+    said=$(codesign -dv --verbose=4 "$1" 2>&1) || true
+    if ! echo "$said" | grep -q '^Authority=Developer ID Application: ' ||
+        ! echo "$said" | grep -Eqx 'TeamIdentifier=[A-Z0-9]{10}'; then
+        echo "release: $1 is not signed with Developer ID Application: codesign -dv --verbose=4 says:" >&2
+        echo "$said" | grep -E '^(Authority|TeamIdentifier|Signature)=' >&2 || true
+        return 1
+    fi
+}
+
+# field <name>: the value of the published formula's first line `<name> "…"`.
+field() {
+    sed -n "s/^ *$1 \"\(.*\)\"\$/\1/p" "$work/rolesmith.rb" | head -n1
+}
+
+# published <version>: fails, saying why, unless what Homebrew installs now is
+# <version>: the tap's formula says it, and the archive the formula names is at
+# its sha256 and holds a binary `signed` takes. A failing gh is asked again
+# until the limit; the download ends by itself within 3 minutes or so, inside
+# what factorium.toml's [cut] limit leaves after RELEASE_WAIT_LIMIT.
+published() {
+    until gh api "repos/$TAP/contents/Formula/rolesmith.rb" \
+        -H 'Accept: application/vnd.github.raw' >"$work/rolesmith.rb"; do
+        [ $(($(date +%s) - started)) -lt "$limit" ] || {
+            echo "release: $TAP's Formula/rolesmith.rb could not be read after ${limit}s" >&2
+            return 1
+        }
+        sleep "${RELEASE_POLL:-5}"
+    done
+    says=$(field version)
+    [ "$says" = "$1" ] || {
+        echo "release: $TAP's Formula/rolesmith.rb says version '$says', not '$1'" >&2
+        return 1
+    }
+    url=$(field url)
+    want=$(field sha256)
+    curl -fsSL --retry 2 --max-time 60 -o "$work/rolesmith.tar.gz" "$url" || {
+        echo "release: $url, which the formula names, cannot be downloaded" >&2
+        return 1
+    }
+    sum=$(shasum -a 256 "$work/rolesmith.tar.gz" | cut -d' ' -f1)
+    [ "$sum" = "$want" ] || {
+        echo "release: $url is at sha256 $sum, not the formula's $want" >&2
+        return 1
+    }
+    tar -xzf "$work/rolesmith.tar.gz" -C "$work" rolesmith || {
+        echo "release: $url holds no rolesmith" >&2
+        return 1
+    }
+    signed "$work/rolesmith"
 }
 
 # build <release or empty> <outdir>: the universal binary and the formula in
@@ -75,11 +168,7 @@ build() {
     mkdir -p "$2"
     # shellcheck disable=SC2086 # the slices are paths without spaces
     lipo -create -output "$2/rolesmith" $slices
-    archs=$(lipo -archs "$2/rolesmith")
-    [ "$archs" = "x86_64 arm64" ] || {
-        echo "release: $2/rolesmith holds '$archs', not 'x86_64 arm64'" >&2
-        exit 1
-    }
+    universal "$2/rolesmith" || exit 1
     version=$("$2/rolesmith" --version | sed 's/^rolesmith //')
     [ -z "$1" ] || [ "$version" = "$1" ] || {
         echo "release: $2/rolesmith --version says 'rolesmith $version', not 'rolesmith $1'" >&2
@@ -110,10 +199,13 @@ FORMULA
 
 # end: when the cut ends, however it ends, a run it dispatched and has not
 # seen finish ($unfinished) is cancelled, then a tag it pushed ($pushed) is
-# taken away, in that order: a run left going without its tag fails.
+# taken away, in that order: a run left going without its tag fails. What it
+# downloaded ($work) goes too.
 pushed=
 unfinished=
+work=
 end() {
+    [ -z "$work" ] || rm -rf "$work"
     [ -z "$unfinished" ] || gh run cancel "$unfinished" -R "$TAP" >&2 || true
     [ -z "$pushed" ] || git push --quiet origin ":refs/tags/$pushed"
 }
@@ -156,6 +248,12 @@ build)
     echo "release: built rolesmith $version, universal, in $3"
     exit 0
     ;;
+signed)
+    [ $# -eq 2 ] || usage
+    signed "$2" || exit 1
+    echo "release: $2 is universal and signed with Developer ID Application"
+    exit 0
+    ;;
 check)
     [ $# -eq 1 ] || usage
     build "" "$DIST"
@@ -178,6 +276,8 @@ check_tag "$2"
 tag=$2
 started=$(date +%s)
 limit=${RELEASE_WAIT_LIMIT:-2400}
+tools || exit 1
+work=$(mktemp -d)
 
 # Built here first: a tag goes out only on a commit that builds at its version.
 build "${tag#v}" "$DIST"
@@ -218,4 +318,8 @@ while :; do
     sleep "${RELEASE_POLL:-15}"
 done
 unfinished=
+published "${tag#v}" || {
+    echo "release: run $run of rolesmith $tag succeeded, but what it published is wrong" >&2
+    exit 1
+}
 echo "release: rolesmith $tag is published ($(($(date +%s) - started))s)"
