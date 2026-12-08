@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 6920,
-      "test_lines": 7377,
-      "tests": 188,
+      "test_lines": 7624,
+      "tests": 190,
       "failures": 0,
       "test_seconds": 0.933,
-      "covered_lines": 4883,
+      "covered_lines": 4901,
       "uncovered_lines": 38
     }
   },
@@ -20,12 +20,6 @@
     }
   ],
   "kept": [
-    {
-      "suite": "rust",
-      "test": "rolesmith::lessons::close_comments_the_reason_and_closes_only_an_open_lesson",
-      "hash": "23ce101687928dff",
-      "reason": "Its assertions check lesson close (the gh issue close call with --comment/--repo, the closed number/url, refusing non-lessons and closed issues, rejecting bad references); agent_context_lists_every_registered_command_with_its_flags_and_output_shape checks only the agent-context listing. No assertion maps, and the setups (a stubbed-gh GitHub source vs a bare run) are unrelated, so a merge would hide which behaviour failed. The overlap is shared CLI dispatch lines."
-    },
     {
       "suite": "rust",
       "test": "rolesmith::doctor::doctor_and_tool_install_refuse_a_project_without_rolesmith_toml",
@@ -79,12 +73,6 @@
       "test": "rolesmith::entry_file::two_targets_of_one_entry_file_write_one_section_and_each_file_gets_its_own",
       "hash": "2984ffcf0df73ccf",
       "reason": "its setups install codex and agents into fresh projects and assert AGENTS.md is written; folding them into the claude-code-only test changes what it checks, that no AGENTS.md is made"
-    },
-    {
-      "suite": "rust",
-      "test": "rolesmith::entry_file::a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role",
-      "hash": "86a2ec1ee68f4283",
-      "reason": "it starts from a missing CLAUDE.md and asserts the file is the section alone, created and deleted; the other test starts from a file with text of its own, so their setups conflict"
     },
     {
       "suite": "rust",
@@ -175,6 +163,18 @@
       "test": "rolesmith::help::tests::keys_lists_nested_and_optional_keys",
       "hash": "247fadc377082c4a",
       "reason": "pins the exact text keys() writes for a nested list, an optional key, a nullable type and an enum; the_manual_is_whole asserts no text of it"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::lessons::close_comments_the_reason_and_closes_only_an_open_lesson",
+      "hash": "86591b871f79ee7f",
+      "reason": "checks lesson close alone (gh issue close with --comment and --repo, the number and url closed, a blank reason, a non-lesson, a closed issue and bad references refused); agent_context_lists_every_registered_command_with_its_flags_and_output_shape checks only the listing, on an unrelated setup"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role",
+      "hash": "9fc2ce88022867ec",
+      "reason": "starts from a missing CLAUDE.md and asserts the file is the section alone, created, and deleted by an emptied record and by remove; the other test starts from a file with text of its own, so their setups conflict"
     }
   ],
   "kept_files": [
@@ -268,8 +268,8 @@
   "mutants_from": "47cffd931da87f3107656a086cd23e445c8b6dbb",
   "measured": {
     "rust": {
-      "uncovered_lines": 110,
-      "test_seconds": 65.45
+      "uncovered_lines": 92,
+      "test_seconds": 71.807
     }
   }
 }
