@@ -53,10 +53,13 @@ const DEVELOPER_ID: &str = "# codesign: Authority=Developer ID Application: A Pe
 ";
 
 // `workflow run` makes run <n+1>, which `run view` reports as $RUN_ENDS, after failing the first
-// $VIEW_FAILS times as GitHub's API does now and then. `run cancel` records whether the tag is still
-// on origin when it is called.
+// $VIEW_FAILS times as GitHub's API does now and then. The first $LOST runs are ones GitHub gave no
+// runner: they end in failure, no step run. The other runs' jobs are $JOBS, or one whose step ran.
+// The first read of any jobs fails. `run cancel` records whether the tag is still on origin when it
+// is called.
 const FAKE_GH: &str = r#"#!/bin/sh
 s=$FAKE_GH
+for jq; do :; done
 case "$1 $2" in
 "workflow run") echo "$*" >>"$s.calls"; echo $(( $(cat "$s.n") + 1 )) >"$s.n" ;;
 "run list") n=$(cat "$s.n"); [ "$n" = 0 ] || echo "$n" ;;
@@ -68,7 +71,18 @@ case "$1 $2" in
         echo "HTTP 500: Server Error (https://api.github.com/repos/sunfmin/homebrew-tap/actions/runs/$3)" >&2
         exit 1
     fi
-    echo "$RUN_ENDS" ;;
+    if [ "$3" -le "${LOST:-0}" ]; then echo "completed failure"; else echo "$RUN_ENDS"; fi ;;
+"api repos/sunfmin/homebrew-tap/actions/runs/"*/jobs)
+    [ -f "$s.read" ] || { : >"$s.read"; echo "HTTP 502" >&2; exit 1; }
+    run=${2%/jobs}
+    run=${run##*/}
+    jobs='{"id": 907, "runner_id": 7, "steps": [{"name": "Build"}]}'
+    if [ "$run" -le "${LOST:-0}" ]; then jobs='{"id": 900, "runner_id": 0, "steps": []}'; else jobs=${JOBS-$jobs}; fi
+    echo "{\"jobs\": [$jobs]}" | jq -r "$jq" ;;
+"api repos/sunfmin/homebrew-tap/check-runs/900/annotations")
+    echo '[{"annotation_level": "failure", "message": "The job was not acquired by Runner of type hosted"}]' | jq -r "$jq" ;;
+"api repos/sunfmin/homebrew-tap/check-runs/907/annotations")
+    echo '[{"annotation_level": "failure", "message": "Process completed with exit code 1."}]' | jq -r "$jq" ;;
 "run cancel")
     tag=$(git ls-remote origin "refs/tags/$TAG")
     echo "$1 $2 $3 $4 $5 tag:${tag:+on origin}" >>"$s.calls" ;;
@@ -343,6 +357,89 @@ fn cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed() {
         "{}",
         text(&out.stderr)
     );
+}
+
+#[test]
+fn cut_runs_again_a_run_github_never_gave_a_runner() {
+    let r = Release::new("cut-lost");
+    let repo = cut_repo(&r);
+    let out = r.run_with(&["cut", "v1.2.3"], "completed success", &[("LOST", "2")]);
+    let err = text(&out.stderr);
+    assert!(out.status.success(), "{err}");
+    assert!(err.contains("not acquired by Runner"), "{err}");
+    let dispatch =
+        "workflow run release.yml -R sunfmin/homebrew-tap -f repo=rolesmith -f tag=v1.2.3\n";
+    assert_eq!(r.gh_calls(), dispatch.repeat(3));
+    assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
+}
+
+#[test]
+fn cut_runs_no_other_red_run_again_and_says_why_it_failed() {
+    let unstarted = r#"{"id": 900, "runner_id": 0, "steps": []}"#;
+    let ran = r#"{"id": 907, "runner_id": 7, "steps": [{"name": "Build"}]}"#;
+    let one_ran = format!("{unstarted}, {ran}");
+    for (name, ends, jobs, why) in [
+        ("step", "completed failure", ran, "exit code 1"),
+        ("one-ran", "completed failure", &one_ran, "exit code 1"),
+        ("cancelled", "completed cancelled", unstarted, "cancelled'"),
+        (
+            "no-job",
+            "completed startup_failure",
+            "",
+            "startup_failure'",
+        ),
+        ("no-job-failure", "completed failure", "", "failure'"),
+    ] {
+        let r = Release::new(&format!("cut-red-{name}"));
+        let repo = cut_repo(&r);
+        let out = r.run_with(&["cut", "v1.2.3"], ends, &[("JOBS", jobs)]);
+        let err = text(&out.stderr);
+        assert!(!out.status.success(), "{name} passes the cut");
+        assert!(err.contains(why), "{name}: {why:?} is not in: {err}");
+        assert!(err.contains("the run's failed log"), "{name}: {err}");
+        assert_eq!(r.gh_calls().lines().count(), 1, "{name}: {}", r.gh_calls());
+        assert_eq!(git(&repo, &["ls-remote", "origin"]), "", "{name}");
+    }
+}
+
+#[test]
+fn cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last() {
+    // Time is a file `date` reads and `sleep` moves, so the limit is reached in no time.
+    let r = Release::new("cut-lost-limit");
+    let repo = cut_repo(&r);
+    for (tool, script) in [
+        ("date", "#!/bin/sh\ncat \"$FAKE_GH.clock\"\n"),
+        (
+            "sleep",
+            "#!/bin/sh\necho $(($(cat \"$FAKE_GH.clock\") + $1)) >\"$FAKE_GH.clock\"\n",
+        ),
+    ] {
+        let path = r.dir.join("bin").join(tool);
+        std::fs::write(&path, script).unwrap();
+        Command::new("chmod").arg("+x").arg(&path).status().unwrap();
+    }
+    std::fs::write(r.dir.join("gh.clock"), "1000\n").unwrap();
+    let out = r.run_with(
+        &["cut", "v1.2.3"],
+        "queued ",
+        &[
+            ("LOST", "1"),
+            ("RELEASE_WAIT_LIMIT", "300"),
+            ("RELEASE_POLL", "60"),
+        ],
+    );
+    let err = text(&out.stderr);
+    assert!(!out.status.success(), "a run still queued passes the cut");
+    assert!(err.contains("run 2 of rolesmith v1.2.3 still"), "{err}");
+    assert!(err.contains("GitHub gave no runner to run 1"), "{err}");
+    let calls = r.gh_calls();
+    assert_eq!(calls.matches("workflow run").count(), 2, "{calls}");
+    assert!(
+        calls.ends_with("run cancel 2 -R sunfmin/homebrew-tap tag:on origin\n"),
+        "{calls}"
+    );
+    assert_eq!(calls.matches("run cancel").count(), 1, "{calls}");
+    assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
 }
 
 #[test]

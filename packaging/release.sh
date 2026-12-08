@@ -19,8 +19,10 @@
 #                             release.yml on it and wait for that run, bounded
 #                             (RELEASE_WAIT_LIMIT seconds from the cut's start,
 #                             default 2400; a failing gh is asked again until
-#                             then, and a run unfinished at the end is
-#                             cancelled before the tag is taken away); then
+#                             then, a run GitHub never gave a runner is run
+#                             again, and a run unfinished at the end is
+#                             cancelled before the tag is taken away),
+#                             printing what GitHub says of a red run's jobs; then
 #                             fail unless the tap's formula says the version,
 #                             the archive it names downloads at its sha256,
 #                             and `signed` takes the binary in it;
@@ -109,6 +111,11 @@ signed() {
     fi
 }
 
+# in_time: the cut's limit is not up.
+in_time() {
+    [ $(($(date +%s) - started)) -lt "$limit" ]
+}
+
 # field <name>: the value of the published formula's first line `<name> "…"`.
 field() {
     sed -n "s/^ *$1 \"\(.*\)\"\$/\1/p" "$work/rolesmith.rb" | head -n1
@@ -122,7 +129,7 @@ field() {
 published() {
     until gh api "repos/$TAP/contents/Formula/rolesmith.rb" \
         -H 'Accept: application/vnd.github.raw' >"$work/rolesmith.rb"; do
-        [ $(($(date +%s) - started)) -lt "$limit" ] || {
+        in_time || {
             echo "release: $TAP's Formula/rolesmith.rb could not be read after ${limit}s" >&2
             return 1
         }
@@ -235,6 +242,51 @@ latest_run() {
         --jq "[.[] | select(.displayTitle == \"rolesmith $1\") | .databaseId] | max // empty"
 }
 
+# dispatch: runs the tap's release.yml on $tag; $run is its run, the newest
+# that is not $before. Here and in the wait for its end, a gh that fails
+# (GitHub's API answers HTTP 500 now and then) is asked again until the limit,
+# like a run not there or not done yet.
+dispatch() {
+    gh workflow run release.yml -R "$TAP" -f repo=rolesmith -f "tag=$tag"
+    while :; do
+        run=$(latest_run "$tag") || run=
+        [ -n "$run" ] && [ "$run" != "$before" ] && break
+        in_time || {
+            echo "release: no release.yml run of rolesmith $tag in $TAP after ${limit}s$lost" >&2
+            exit 1
+        }
+        sleep "${RELEASE_POLL:-5}"
+    done
+    unfinished=$run
+    echo "release: waiting for https://github.com/$TAP/actions/runs/$run"
+}
+
+# run_jobs <run>: the run's jobs, a line each: its id, its runner's id (0:
+# GitHub gave it none) and how many steps it ran. Nothing when they cannot be
+# read in 5 tries.
+run_jobs() {
+    for _ in 1 2 3 4 5; do
+        gh api "repos/$TAP/actions/runs/$1/jobs" \
+            --jq '.jobs[] | "\(.id) \(.runner_id // 0) \(.steps | length)"' && return
+        sleep "${RELEASE_POLL:-5}"
+    done
+}
+
+# annotations <jobs>: what GitHub says of each job, a line each: the only
+# reason there is for a job that never ran, which has no log.
+annotations() {
+    echo "$1" | while read -r job _; do
+        [ -z "$job" ] || gh api "repos/$TAP/check-runs/$job/annotations" \
+            --jq '.[] | "release: " + .annotation_level + ": " + .message' </dev/null || true
+    done
+}
+
+# never_started <jobs>: exit 0 if there are jobs, and none of them had a
+# runner or ran a step.
+never_started() {
+    [ -n "$1" ] && ! echo "$1" | grep -qv ' 0 0$'
+}
+
 case "${1:-}" in
 check-tag)
     [ $# -eq 2 ] || usage
@@ -275,7 +327,11 @@ esac
 check_tag "$2"
 tag=$2
 started=$(date +%s)
+# Room for the build, two runs GitHub gives no runner (it gives up on one after
+# about 900s) and a green one (about 200s).
 limit=${RELEASE_WAIT_LIMIT:-2400}
+# What a failing cut adds to its reason: the runs GitHub gave no runner.
+lost=
 tools || exit 1
 work=$(mktemp -d)
 
@@ -283,22 +339,7 @@ work=$(mktemp -d)
 build "${tag#v}" "$DIST"
 before=$(latest_run "$tag")
 push_tag "$tag"
-gh workflow run release.yml -R "$TAP" -f repo=rolesmith -f "tag=$tag"
-
-# In the waits, a gh that fails (GitHub's API answers HTTP 500 now and then)
-# is asked again until the limit, like a run not there or not done yet.
-run=
-while :; do
-    run=$(latest_run "$tag") || run=
-    [ -n "$run" ] && [ "$run" != "$before" ] && break
-    [ $(($(date +%s) - started)) -lt "$limit" ] || {
-        echo "release: no release.yml run of rolesmith $tag in $TAP after ${limit}s" >&2
-        exit 1
-    }
-    sleep "${RELEASE_POLL:-5}"
-done
-unfinished=$run
-echo "release: waiting for https://github.com/$TAP/actions/runs/$run"
+dispatch
 while :; do
     state=$(gh run view "$run" -R "$TAP" --json status,conclusion --jq '.status + " " + .conclusion') ||
         state="unknown (gh run view failed)"
@@ -306,13 +347,26 @@ while :; do
     "completed success") break ;;
     completed*)
         unfinished=
-        echo "release: run $run of rolesmith $tag ended '$state'" >&2
+        jobs=$(run_jobs "$run")
+        annotations "$jobs" >&2
+        # A run GitHub never started ends in failure; one cancelled in the
+        # queue was stopped by someone, and is not run again.
+        if [ "$state" = "completed failure" ] && never_started "$jobs"; then
+            lost="${lost:-; GitHub gave no runner to run} $run"
+            if in_time; then
+                echo "release: run $run of rolesmith $tag was never given a runner: running it again" >&2
+                before=$run
+                dispatch
+                continue
+            fi
+        fi
+        echo "release: run $run of rolesmith $tag ended '$state'$lost" >&2
         gh run view "$run" -R "$TAP" --log-failed >&2 || true
         exit 1
         ;;
     esac
-    [ $(($(date +%s) - started)) -lt "$limit" ] || {
-        echo "release: run $run of rolesmith $tag still '$state' after ${limit}s, cancelled: gh run view $run -R $TAP" >&2
+    in_time || {
+        echo "release: run $run of rolesmith $tag still '$state' after ${limit}s, cancelled: gh run view $run -R $TAP$lost" >&2
         exit 1
     }
     sleep "${RELEASE_POLL:-15}"

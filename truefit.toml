@@ -413,14 +413,21 @@ check = ["test distill_branches_and_prints_a_brief_with_both_lessons_and_the_rol
 [[promise]]
 name = "a-cut-needs-only-gh"
 says = '''A cut needs only `gh` logged in as a user who may push rolesmith's tags and dispatch the tap's workflow; no tap token or deploy key on the host.'''
-source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:41"
+source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:47"
 check = ["test cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed"]
+
+# tests/release.rs cut_runs_again_a_run_github_never_gave_a_runner, cut_runs_no_other_red_run_again_and_says_why_it_failed, cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last
+[[promise]]
+name = "a-cut-repeats-only-a-run-never-started"
+says = '''A failed run none of whose jobs had a runner or ran a step is dispatched again while the limit leaves time; any other red run fails the cut.'''
+source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:37"
+check = ["test cut_runs_again_a_run_github_never_gave_a_runner, cut_runs_no_other_red_run_again_and_says_why_it_failed, cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last"]
 
 # tests/release.rs cut_fails_unless_the_tap_published_the_version_at_its_sha256_universal_and_signed
 [[promise]]
 name = "a-cut-checks-what-the-tap-published"
 says = '''It fails unless the tap's formula says the version, the archive it names downloads at its sha256, and the binary in it is universal with a valid Developer ID Application signature (`release.sh signed <file>`).'''
-source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:37"
+source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:39"
 check = ["test cut_fails_unless_the_tap_published_the_version_at_its_sha256_universal_and_signed, signed_takes_only_a_universal_binary_signed_with_developer_id"]
 
 # tests/external.rs a_required_role_brings_its_external_skill_identically_without_the_network_once_cached, check_refuses_a_short_or_unknown_rev_a_path_without_a_skill_and_a_clash
