@@ -26,17 +26,19 @@ says = '''A role is drafted when someone runs `rolesmith new`; lessons are disti
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:22"
 check = ["test new_branches_from_main_scaffolds_the_role_and_prints_the_brief, distill_branches_and_prints_a_brief_with_both_lessons_and_the_role, propose_commits_pushes_the_branch_and_opens_the_pull_request"]
 
+# tests/doctor.rs env_prints_export_lines_that_sh_evals_back_to_each_value (env writes no file), doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value (no file holds a value); tests/check.rs a_planted_key_is_refused_and_never_echoed; tests/lessons.rs a_planted_key_is_refused_without_echo_and_nothing_reaches_gh
 [[promise]]
 name = "never-holds-a-secret"
 says = '''rolesmith never holds a secret.'''
 source = "docs/adr/0007-rolesmith-never-holds-a-secret.md:14"
-kept = '''not built yet: no command reads a credential yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); the issue that builds `env` adds the test that no value reaches disk or output files and sets check = ["test"]'''
+check = ["test env_prints_export_lines_that_sh_evals_back_to_each_value, doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value, a_planted_key_is_refused_and_never_echoed, a_planted_key_is_refused_without_echo_and_nothing_reaches_gh"]
 
+# tests/doctor.rs env_prints_export_lines_that_sh_evals_back_to_each_value (env writes no file), env_runs_a_command_after_the_double_dash_with_the_variables_set, doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value (no file holds a value)
 [[promise]]
 name = "credential-values-only-to-a-process"
 says = '''A role names the credentials it needs by their **optokens** Secret (amended by 0008); rolesmith reads a value only to hand it to a process (`rolesmith env`), and never writes one to disk, to a library, to a project or to its own output files.'''
 source = "docs/adr/0007-rolesmith-never-holds-a-secret.md:15"
-kept = '''not built yet: `rolesmith env` does not exist yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); its issue adds the test against the credential store's stand-in and sets check = ["test"]'''
+check = ["test env_prints_export_lines_that_sh_evals_back_to_each_value, env_runs_a_command_after_the_double_dash_with_the_variables_set, doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value"]
 
 # tests/check.rs a_role_name_follows_the_rule
 [[promise]]
