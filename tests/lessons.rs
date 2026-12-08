@@ -437,6 +437,17 @@ fn what_gh_fails_or_answers_amiss_is_a_failure_that_says_so() {
         stderr(&o)
     );
 
+    // JSON, but no list: never read as "no open lessons".
+    m.gh_answers("issue list", r#"{"message":"Not Found"}"#);
+    let o = m.rolesmith(&["lesson", "list"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(
+        stderr(&o)
+            .contains(r#"gh issue list answered {"message":"Not Found"}, not a list of issues"#),
+        "{}",
+        stderr(&o)
+    );
+
     m.gh_fails("issue list", "HTTP 401: Bad credentials");
     let o = m.rolesmith(&["lesson", "list"]);
     assert_eq!(o.status.code(), Some(1));
