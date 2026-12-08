@@ -381,6 +381,11 @@ fn close_comments_the_reason_and_closes_only_an_open_lesson() {
     // The same, addressed with its source.
     m.json(&["lesson", "close", "felix#4", "--why", "x"]);
 
+    // A reason of only whitespace is none: the lesson stays open (the count below).
+    let o = m.rolesmith(&["lesson", "close", "4", "--why", "  "]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(stderr(&o).contains("--why is empty"), "{}", stderr(&o));
+
     // An issue that is not a lesson, or one already closed, is not closed.
     m.gh_answers(
         "issue view",
