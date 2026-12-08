@@ -12,11 +12,12 @@ standins = ["tests/fake-*", "tests/fakes"]
 sources = ["src/help/*.md", "README.md", "docs/adr/*.md"]
 tests = "cargo test --workspace -- --list"
 
+# tests/cli.rs rolesmith_has_no_way_to_call_a_model (no crate that speaks to a network, no socket, and the programs it runs by name)
 [[promise]]
 name = "never-calls-a-model"
 says = '''**It never calls a model.**'''
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:24"
-kept = '''kept by absence: rolesmith has no HTTP client or model SDK among its dependencies (Cargo.toml) and no command that would call one; no test can see a call that is not made'''
+check = ["test rolesmith_has_no_way_to_call_a_model"]
 
 [[promise]]
 name = "drafting-and-distilling-only-by-a-command"
