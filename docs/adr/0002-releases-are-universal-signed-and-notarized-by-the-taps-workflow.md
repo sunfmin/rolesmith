@@ -34,13 +34,14 @@ signing secret and no release workflow.
   (2400 s), asking a failing `gh` again until then. It takes away a tag it pushed when it ends, since
   factorium tags HEAD itself afterwards, and first cancels a run it has not seen finish, which would
   fail without its tag.
+- **The cut repeats a run GitHub never started.** A failed run none of whose jobs had a runner
+  or ran a step is dispatched again while the limit leaves time; any other red run fails the cut.
 - **The cut checks what the tap published.** It fails unless the tap's formula says the version, the
   archive it names downloads at its sha256, and the binary in it is universal with a valid Developer
   ID Application signature (`release.sh signed <file>`).
 
 ## Consequences
 
-- The tap's workflow needed nothing new for rolesmith.
 - The gate builds two release targets; `[cut] limit` is 2700 s: the build and the wait, then
   300 s to check what was published.
 - A cut needs only `gh` logged in as a user who may push rolesmith's tags and dispatch the tap's
