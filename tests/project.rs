@@ -494,3 +494,34 @@ fn removing_one_of_two_sources_with_one_url_keeps_its_records_served() {
     assert_eq!(status["roles"][0]["served_by"], "lore");
     assert_eq!(status["roles"][0]["drift"], serde_json::json!([]));
 }
+
+#[test]
+fn a_symbolic_link_in_a_skill_is_refused_and_nothing_is_installed() {
+    let m = Machine::new();
+    let (lib, _) = published(&m, "felix", &["app-store-releaser"]);
+    let skill = lib
+        .work
+        .join("roles/app-store-releaser/skills/submit-build");
+    std::os::unix::fs::symlink("/etc/hosts", skill.join("hosts")).unwrap();
+    m.publish(&lib, "a link out of the library");
+    m.json(&["source", "add", "felix", lib.url()]);
+    let project = m.path("project");
+    own_files(&project);
+    let before = snapshot(&project);
+
+    let o = m.rolesmith(&[
+        "use",
+        "app-store-releaser",
+        "--into",
+        "claude-code",
+        "--project",
+        project.to_str().unwrap(),
+    ]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(
+        stderr(&o).contains("skills/submit-build/hosts is a symbolic link"),
+        "{}",
+        stderr(&o)
+    );
+    assert_eq!(snapshot(&project), before);
+}
