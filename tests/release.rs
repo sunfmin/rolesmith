@@ -1,6 +1,6 @@
 //! `packaging/release.sh` (ADR 0002), run on a copy of it in a temporary repository with `cargo`,
-//! `rustup`, `lipo` and `gh` faked: nothing is built and nothing is published. The real build is
-//! the gate's `release.sh check`.
+//! `rustup`, `lipo`, `codesign`, `curl` and `gh` faked: nothing is built, downloaded or published.
+//! The real build is the gate's `release.sh check`.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -19,9 +19,38 @@ printf '#!/bin/sh\necho "rolesmith %s"\n' "${ROLESMITH_RELEASE-0.1.1+3.gabc1234}
 chmod +x "target/$target/release/rolesmith"
 "#;
 
+// A binary here is a script; what `lipo` and `codesign` say of it are its comments, `# archs:` (a
+// universal binary's when it has none) and `# codesign:`.
 const FAKE_LIPO: &str = r#"#!/bin/sh
-case "$1" in -archs) echo "x86_64 arm64" ;; -create) cp "$4" "$3" ;; esac
+case "$1" in
+-archs) archs=$(sed -n 's/^# archs: //p' "$2"); echo "${archs:-x86_64 arm64}" ;;
+-create) cp "$4" "$3" ;;
+esac
 "#;
+
+const FAKE_CODESIGN: &str = r#"#!/bin/sh
+for file; do :; done
+said=$(sed -n 's/^# codesign: //p' "$file")
+[ -n "$said" ] || { echo "$file: code object is not signed at all" >&2; exit 1; }
+case "$1" in
+--verify) ! grep -q '^# altered' "$file" || { echo "$file: invalid signature (code or signature have been modified)" >&2; exit 1; } ;;
+-dv) echo "$said" >&2 ;;
+*) exit 2 ;;
+esac
+"#;
+
+// Downloads the one archive the tap published.
+const FAKE_CURL: &str = r#"#!/bin/sh
+for a; do case "$prev" in -o) out=$a ;; esac; prev=$a; done
+[ "$a" = "https://tap.test/rolesmith.tar.gz" ] || { echo "curl: (22) 404: $a" >&2; exit 22; }
+cp "$FAKE_GH.archive" "$out"
+"#;
+
+/// What `codesign -dv --verbose=4` says of a binary the tap signed.
+const DEVELOPER_ID: &str = "# codesign: Authority=Developer ID Application: A Person (ABCDE12345)
+# codesign: Authority=Developer ID Certification Authority
+# codesign: TeamIdentifier=ABCDE12345
+";
 
 // `workflow run` makes run <n+1>, which `run view` reports as $RUN_ENDS, after failing the first
 // $VIEW_FAILS times as GitHub's API does now and then. `run cancel` records whether the tag is still
@@ -43,6 +72,7 @@ case "$1 $2" in
 "run cancel")
     tag=$(git ls-remote origin "refs/tags/$TAG")
     echo "$1 $2 $3 $4 $5 tag:${tag:+on origin}" >>"$s.calls" ;;
+"api repos/sunfmin/homebrew-tap/contents/Formula/rolesmith.rb") cat "$s.formula" ;;
 *) exit 1 ;;
 esac
 "#;
@@ -58,6 +88,8 @@ impl Release {
         for (tool, text) in [
             ("cargo", FAKE_CARGO),
             ("lipo", FAKE_LIPO),
+            ("codesign", FAKE_CODESIGN),
+            ("curl", FAKE_CURL),
             ("gh", FAKE_GH),
             ("rustup", "#!/bin/sh\n"),
         ] {
@@ -98,6 +130,36 @@ impl Release {
             .envs(env.iter().copied())
             .output()
             .expect("run release.sh")
+    }
+
+    /// What the tap's run leaves published: an archive of a `rolesmith` holding `binary`, and the
+    /// formula at `version` naming it, at `sha256` or, with none, at the archive's own.
+    fn publish(&self, version: &str, sha256: Option<&str>, binary: &str) {
+        let tree = self.dir.join("tree");
+        std::fs::create_dir_all(&tree).unwrap();
+        std::fs::write(tree.join("rolesmith"), format!("#!/bin/sh\n{binary}")).unwrap();
+        let archive = self.dir.join("gh.archive");
+        let tar = Command::new("tar")
+            .arg("-czf")
+            .arg(&archive)
+            .arg("-C")
+            .arg(&tree)
+            .arg("rolesmith")
+            .status()
+            .unwrap();
+        assert!(tar.success());
+        let sum = Command::new("shasum")
+            .args(["-a", "256"])
+            .arg(&archive)
+            .output()
+            .unwrap();
+        let sum = text(&sum.stdout);
+        let sha256 = sha256.unwrap_or_else(|| sum.split(' ').next().unwrap());
+        let formula = format!(
+            "class Rolesmith < Formula\n  url \"https://tap.test/rolesmith.tar.gz\"\n  \
+             sha256 \"{sha256}\"\n  version \"{version}\"\nend\n"
+        );
+        std::fs::write(self.dir.join("gh.formula"), formula).unwrap();
     }
 
     fn gh_calls(&self) -> String {
@@ -177,8 +239,9 @@ fn build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in() {
     );
 }
 
-/// A cut's repository in `r`, with a bare `origin` beside it.
+/// A cut's repository in `r`, with a bare `origin` beside it, and v1.2.3 as the tap publishes it.
 fn cut_repo(r: &Release) -> PathBuf {
+    r.publish("1.2.3", None, DEVELOPER_ID);
     let repo = r.repo();
     let origin = r.dir.join("origin.git");
     git(&r.dir, &["init", "-q", "--bare", origin.to_str().unwrap()]);
@@ -280,4 +343,92 @@ fn cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed() {
         "{}",
         text(&out.stderr)
     );
+}
+
+#[test]
+fn cut_fails_unless_the_tap_published_the_version_at_its_sha256_universal_and_signed() {
+    let r = Release::new("cut-published");
+    let repo = cut_repo(&r);
+    let zeros = "0".repeat(64);
+    let thin = format!("# archs: arm64\n{DEVELOPER_ID}");
+    let altered = format!("# altered\n{DEVELOPER_ID}");
+    let development = DEVELOPER_ID.replace("Developer ID Application", "Apple Development");
+    for (version, sha256, binary, wrong) in [
+        (
+            "1.2.2",
+            None,
+            DEVELOPER_ID,
+            "says version '1.2.2', not '1.2.3'",
+        ),
+        ("1.2.3", Some(zeros.as_str()), DEVELOPER_ID, zeros.as_str()),
+        ("1.2.3", None, &thin, "holds 'arm64', not 'x86_64 arm64'"),
+        ("1.2.3", None, "", "not signed at all"),
+        ("1.2.3", None, &altered, "invalid signature"),
+        ("1.2.3", None, &development, "Apple Development"),
+    ] {
+        r.publish(version, sha256, binary);
+        let out = r.run(&["cut", "v1.2.3"], "completed success");
+        let err = text(&out.stderr);
+        assert!(!out.status.success(), "passes the cut: {wrong}");
+        assert!(err.contains(wrong), "{wrong:?} is not in: {err}");
+        assert!(!text(&out.stdout).contains("is published"), "{wrong}");
+        assert!(!r.gh_calls().contains("run cancel"), "{}", r.gh_calls());
+        assert_eq!(git(&repo, &["ls-remote", "origin"]), "", "{wrong}");
+    }
+}
+
+#[test]
+fn signed_takes_only_a_universal_binary_signed_with_developer_id() {
+    let r = Release::new("signed");
+    let file = r.dir.join("rolesmith");
+    let file = file.to_str().unwrap();
+    std::fs::write(file, DEVELOPER_ID).unwrap();
+    let out = r.run(&["signed", file], "");
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    std::fs::write(file, "").unwrap();
+    assert_eq!(r.run(&["signed", file], "").status.code(), Some(1));
+    assert_eq!(r.run(&["signed"], "").status.code(), Some(2));
+}
+
+#[test]
+fn cut_on_a_host_without_its_tools_names_what_installs_each_and_builds_nothing() {
+    let r = Release::new("cut-tools");
+    let repo = cut_repo(&r);
+    // A PATH with what the script itself runs and the fakes, but for those missing.
+    let only = r.dir.join("only");
+    std::fs::create_dir(&only).unwrap();
+    for tool in [
+        "/usr/bin/dirname",
+        "/bin/date",
+        "/usr/bin/git",
+        "/usr/bin/ruby",
+    ] {
+        let name = Path::new(tool).file_name().unwrap();
+        std::os::unix::fs::symlink(tool, only.join(name)).unwrap();
+    }
+    for tool in ["cargo", "codesign", "curl"] {
+        std::fs::copy(r.dir.join("bin").join(tool), only.join(tool)).unwrap();
+    }
+    let out = Command::new("/bin/sh")
+        .arg(repo.join("packaging/release.sh"))
+        .args(["cut", "v1.2.3"])
+        .env("PATH", &only)
+        .env("HOME", &r.dir)
+        .env("FAKE_GH", r.dir.join("gh"))
+        .env_remove("DIST")
+        .output()
+        .unwrap();
+    let err = text(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{err}");
+    for line in [
+        "rustup is not installed:\n    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh",
+        "lipo is not installed:\n    xcode-select --install",
+        "gh is not installed:\n    brew install gh",
+    ] {
+        assert!(err.contains(line), "{line:?} is not in: {err}");
+    }
+    assert!(!err.contains("cargo is not installed"), "{err}");
+    assert!(!repo.join("target").exists(), "the cut built");
+    assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
+    assert_eq!(r.gh_calls(), "");
 }
