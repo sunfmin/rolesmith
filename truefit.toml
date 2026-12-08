@@ -103,11 +103,12 @@ says = '''`rolesmith env <role>` prints `export NAME='value'` lines (values sing
 source = "src/commands/env.rs:20"
 check = ["test env_prints_export_lines_that_sh_evals_back_to_each_value, env_exports_a_profile_service_by_its_own_field_names, env_exports_a_profile_beside_credentials_and_refuses_a_name_from_two_sources, env_refuses_a_service_no_credential_maps_and_a_failing_read"]
 
+# tests/doctor.rs doctor_reports_a_missing_program_a_failing_check_and_a_missing_entry_each_with_its_fix (optokens is asked for `list` alone; the stand-in notes any other call)
 [[promise]]
 name = "doctor-never-reads-a-value"
 says = '''`rolesmith doctor` reads only whether a Secret exists (`optokens list`), never its value.'''
 source = "docs/adr/0007-rolesmith-never-holds-a-secret.md:22"
-kept = '''not built yet: `rolesmith doctor` does not exist yet (the CLI's frame (rolesmith#1) and `rolesmith check` (rolesmith#2) are all that is built); its issue adds the test and sets check = ["test"]'''
+check = ["test doctor_reports_a_missing_program_a_failing_check_and_a_missing_entry_each_with_its_fix"]
 
 [[promise]]
 name = "secret-patterns-refused-never-echoed"
