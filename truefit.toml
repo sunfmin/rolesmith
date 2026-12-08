@@ -19,11 +19,12 @@ says = '''**It never calls a model.**'''
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:24"
 check = ["test rolesmith_has_no_way_to_call_a_model"]
 
+# tests/sources.rs new_branches_from_main_scaffolds_the_role_and_prints_the_brief; tests/distill.rs distill_branches_and_prints_a_brief_with_both_lessons_and_the_role; tests/propose.rs propose_commits_pushes_the_branch_and_opens_the_pull_request (main is not pushed to)
 [[promise]]
 name = "drafting-and-distilling-only-by-a-command"
 says = '''A role is drafted when someone runs `rolesmith new`; lessons are distilled when someone runs `rolesmith distill`. Every change to a library lands as a pull request a person merges.'''
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:22"
-kept = '''not built yet: rolesmith has only its CLI frame (rolesmith#1); the issues that build `new`, `distill` and the library pull requests add their tests and set check = ["test"]'''
+check = ["test new_branches_from_main_scaffolds_the_role_and_prints_the_brief, distill_branches_and_prints_a_brief_with_both_lessons_and_the_role, propose_commits_pushes_the_branch_and_opens_the_pull_request"]
 
 [[promise]]
 name = "never-holds-a-secret"
