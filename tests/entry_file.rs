@@ -67,6 +67,26 @@ fn a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_la
     assert_eq!(sync(&m, &project)["written"], serde_json::json!([]));
     assert_eq!(std::fs::read(project.join("CLAUDE.md")).unwrap(), bytes);
 
+    // The record emptied by hand: `sync` deletes all rolesmith made, but the skill directory.
+    std::fs::write(project.join("rolesmith.toml"), "").unwrap();
+    let out = sync(&m, &project);
+    assert_eq!(out["removed"].as_array().unwrap().len(), 5, "{out}");
+    assert!(!project.join(".rolesmith").exists(), "{out}");
+    assert!(
+        !project.join("CLAUDE.md").exists(),
+        "it held only rolesmith's section"
+    );
+    assert!(
+        !project.join(".gitignore").exists(),
+        "rolesmith made it, so it goes"
+    );
+    let skills = project.join(".claude/skills");
+    assert!(skills.is_dir(), "the target's skill directory stays");
+    assert_eq!(std::fs::read_dir(&skills).unwrap().count(), 0);
+
+    // The last role taken out by `remove`.
+    use_into(&m, &project, &["claude-code"]);
+    assert_eq!(read(&project, "CLAUDE.md"), section());
     let out = remove(&m, &project);
     assert!(
         out["removed"]
