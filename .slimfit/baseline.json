@@ -345,6 +345,14 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "already deep enough: one command that gathers each variable's places, refuses what is unmapped, absent or read from two places, then reads; running a mapped command is behind service_map and optokens behind machine, and splitting the three refusals out would give functions with one caller that share all their state"
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/mod.rs",
+      "prod_lines": 111,
+      "commits_90d": 17,
+      "commits_total": 17,
+      "reason": "the registry is the one place commands are registered: parser, dispatch, manual and agent-context are generated from registry!, so its churn is a line per new command, the change it is designed to take; Output, Failure and the Command trait are a small interface every command shares, with nothing passed through"
     }
   ],
   "kept_spans": [
