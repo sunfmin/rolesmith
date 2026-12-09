@@ -361,6 +361,14 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "one command: half its lines are the --json output schema every command declares; run reads a role through sources::read_role and renders it in the human and JSON forms each command answers; its churn came from new role fields (consumer sub-tables, external skills), each one field in each form, with no shallow layer to take out"
+    },
+    {
+      "suite": "rust",
+      "file": "src/service_map.rs",
+      "prod_lines": 200,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "deep already: parse (sh-quoted NAME=value statements with line-numbered refusals that never echo a value), asks_for (the KNOWN table by program) and ServiceMap::load/get sit behind four small functions; its churn was the sh-word reader growing to match how sh reads values"
     }
   ],
   "kept_spans": [
