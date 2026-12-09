@@ -353,6 +353,14 @@
       "commits_90d": 17,
       "commits_total": 17,
       "reason": "the registry is the one place commands are registered: parser, dispatch, manual and agent-context are generated from registry!, so its churn is a line per new command, the change it is designed to take; Output, Failure and the Command trait are a small interface every command shares, with nothing passed through"
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/show.rs",
+      "prod_lines": 158,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "one command: half its lines are the --json output schema every command declares; run reads a role through sources::read_role and renders it in the human and JSON forms each command answers; its churn came from new role fields (consumer sub-tables, external skills), each one field in each form, with no shallow layer to take out"
     }
   ],
   "kept_spans": [
