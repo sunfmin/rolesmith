@@ -247,6 +247,30 @@
       "test": "rolesmith::entry_file::tests::a_section_alone_is_a_file_of_nothing_and_text_after_it_is_kept",
       "hash": "5be6f4bad605163b",
       "reason": "its outcomes (an empty file becomes the section alone, removing it leaves the empty string, text after a hand-edited section is kept) are the pure function's; the integration test reaches them only through use/sync/remove in a spawned binary and asserts other files, so folding would move a unit check into a process test"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::a_backslash_is_literal_inside_single_quotes",
+      "hash": "bd1eab89a7a5dab0",
+      "reason": "it checks a backslash just before the closing single quote stays literal; no other test puts one there"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::a_later_name_wins",
+      "hash": "ed125faad1e23566",
+      "reason": "it checks that a repeated name keeps the last value; no other test repeats a name"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::plain_and_exported_lines_with_comments_and_blanks",
+      "hash": "7ac7104ebe847676",
+      "reason": "it checks export, comments, blank lines, double quotes and an empty value; the line-counting test parses none of those"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::what_is_not_a_variable_is_named_by_its_line_alone",
+      "hash": "db5ff203799423cf",
+      "reason": "it checks each refusal reason with its line (no =, unclosed quote, bad name, bare export); the other test parses only valid text, so nothing maps, and folding refusals into one test stops at the first failing reason"
     }
   ],
   "kept_files": [
