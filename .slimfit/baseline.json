@@ -269,6 +269,15 @@
       "function": "probe (closure)",
       "hash": "b08827173ce9e76d",
       "reason": "spawning sh fails only when the host cannot run sh at all; this process's own PATH or a broken host is the only way in, which a fast in-process test cannot set without changing the environment every parallel test shares"
+    },
+    {
+      "suite": "rust",
+      "file": "src/project.rs",
+      "start": 101,
+      "end": 103,
+      "function": "Place::global",
+      "hash": "3ba5c0ac191b13ce",
+      "reason": "reached only when the process's HOME is unset or relative; a fast test would have to change HOME for the whole test process, which every parallel test reads (and set_var is unsafe in edition 2024), so only the real host or a spawned binary reaches it"
     }
   ],
   "kept_levels": [
