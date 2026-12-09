@@ -223,6 +223,30 @@
       "test": "rolesmith::cli::tests::a_failure_without_json_prints_nothing_on_stdout",
       "hash": "d78b0903f5b77468",
       "reason": "it checks that a failure without --json prints nothing on stdout; the entry_file test asserts exit 1 and stderr only, in a spawned process"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::tests::the_section_is_appended_after_a_blank_line_and_taken_out_with_it",
+      "hash": "b2e83cb36b2000dc",
+      "reason": "it checks appending after the owner's text in three endings, idempotence and that removal takes the blank line too; the other test starts from no text, so none of these maps"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::tests::a_first_line_without_an_end_is_refused",
+      "hash": "a3e2ac08d4d19226",
+      "reason": "it checks that a BEGIN with no END is refused (None); no other test gives an unterminated section"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::tests::the_section_names_every_skill_directory_and_no_role",
+      "hash": "f884c80aac78604c",
+      "reason": "it checks the section's text: every target's skill directory and each step it tells the agent; the other test only compares the section with itself"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::tests::a_section_alone_is_a_file_of_nothing_and_text_after_it_is_kept",
+      "hash": "5be6f4bad605163b",
+      "reason": "its outcomes (an empty file becomes the section alone, removing it leaves the empty string, text after a hand-edited section is kept) are the pure function's; the integration test reaches them only through use/sync/remove in a spawned binary and asserts other files, so folding would move a unit check into a process test"
     }
   ],
   "kept_files": [
