@@ -199,6 +199,30 @@
       "test": "rolesmith::secrets::tests::ordinary_role_text_is_not_a_secret",
       "hash": "ed7d8c1fbb7ba9b4",
       "reason": "it checks that ordinary role text raises no false alarm; each_kind_of_secret_is_caught asserts only that secrets are caught, the opposite outcome, so none of its assertions maps"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::tests::json_after_a_double_dash_is_not_the_flag",
+      "hash": "2b2857d828804ff3",
+      "reason": "it checks that --json after -- is the child's argument, not the flag; doctor_help_tables_what_each_source_asks_for only reads help, so nothing maps"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::tests::the_parser_definition_is_consistent",
+      "hash": "fd166e3188d83821",
+      "reason": "clap's debug_assert builds every subcommand and checks the whole definition; agent-context only lists commands and a debug run builds only the subcommands it enters, so a broken definition of another would pass"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::tests::a_failure_exits_1_with_the_reason_on_stderr_and_json_on_stdout",
+      "hash": "67bc91fe0581200a",
+      "reason": "it pins the exact stderr line 'rolesmith: <message>' and error.kind/error.message of the JSON; the lessons test asserts neither (only a substring of stderr and exit 1), in a spawned process with a different setup"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::tests::a_failure_without_json_prints_nothing_on_stdout",
+      "hash": "d78b0903f5b77468",
+      "reason": "it checks that a failure without --json prints nothing on stdout; the entry_file test asserts exit 1 and stderr only, in a spawned process"
     }
   ],
   "kept_files": [
