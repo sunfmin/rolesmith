@@ -251,6 +251,17 @@
       "reason": "already deep enough: one command that gathers each variable's places, refuses what is unmapped, absent or read from two places, then reads; running a mapped command is behind service_map and optokens behind machine, and splitting the three refusals out would give functions with one caller that share all their state"
     }
   ],
+  "kept_spans": [
+    {
+      "suite": "rust",
+      "file": "src/probe.rs",
+      "start": 100,
+      "end": 102,
+      "function": "probe (closure)",
+      "hash": "a20b8c98230d6fb2",
+      "reason": "the pre_exec closure runs in the forked child before exec (setsid), where coverage records nothing; only a real spawned process reaches it, and what it decides (no controlling terminal) shows only against a real source that asks for one"
+    }
+  ],
   "kept_levels": [
     {
       "suite": "rust",
