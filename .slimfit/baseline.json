@@ -175,6 +175,12 @@
       "test": "rolesmith::entry_file::a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role",
       "hash": "9fc2ce88022867ec",
       "reason": "starts from a missing CLAUDE.md and asserts the file is the section alone, created, and deleted by an emptied record and by remove; the other test starts from a file with text of its own, so their setups conflict"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::global::a_global_install_goes_to_home_and_is_recorded_in_global_toml_writing_nothing_into_the_project",
+      "hash": "0255be8e54ed7e91",
+      "reason": "it asserts the global install (files under HOME, global.toml and its manifest, nothing in the project, idempotence, usage errors of --global); doctor_help_tables_what_each_source_asks_for only reads doctor's help, so no assertion maps and the setups share nothing to fold"
     }
   ],
   "kept_files": [
