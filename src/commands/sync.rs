@@ -168,3 +168,14 @@ pub fn output(place: &Place, record: &Record, synced: &Synced) -> Output {
         human,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn without_project_the_project_is_the_current_directory() {
+        let here = std::env::current_dir().unwrap();
+        assert_eq!(project_dir(None).ok(), Some(here));
+    }
+}
