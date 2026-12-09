@@ -1062,6 +1062,23 @@ mod tests {
     }
 
     #[test]
+    fn a_file_that_is_there_but_cannot_be_read_is_not_called_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let role = root.join("roles/ab");
+        std::fs::create_dir_all(role.join("core.md")).unwrap();
+        std::fs::write(root.join("library.toml"), "name = \"felix\"\n").unwrap();
+        std::fs::write(role.join("role.toml"), "description = \"d\"\n").unwrap();
+        let found = load(root, None).err().unwrap_or_default();
+        assert!(
+            found.iter().any(|p| p.file == "roles/ab/core.md"
+                && p.rule == Rule::Core
+                && p.reason.starts_with("cannot be read: ")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
     fn line_of_counts_from_one() {
         assert_eq!(line_of("a\nb\nc", 0), 1);
         assert_eq!(line_of("a\nb\nc", 2), 2);

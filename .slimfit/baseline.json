@@ -175,6 +175,102 @@
       "test": "rolesmith::entry_file::a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role",
       "hash": "9fc2ce88022867ec",
       "reason": "starts from a missing CLAUDE.md and asserts the file is the section alone, created, and deleted by an emptied record and by remove; the other test starts from a file with text of its own, so their setups conflict"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::global::a_global_install_goes_to_home_and_is_recorded_in_global_toml_writing_nothing_into_the_project",
+      "hash": "0255be8e54ed7e91",
+      "reason": "it asserts the global install (files under HOME, global.toml and its manifest, nothing in the project, idempotence, usage errors of --global); doctor_help_tables_what_each_source_asks_for only reads doctor's help, so no assertion maps and the setups share nothing to fold"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::secrets::tests::each_kind_of_secret_is_caught",
+      "hash": "45e40dbe74909fd6",
+      "reason": "it checks that each of the nine kinds of secret is caught; scan_names_the_line checks only ghp_ and the line, so eight kinds map nowhere; folded, the first kind missed would hide the rest"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::secrets::tests::scan_names_the_line",
+      "hash": "e130952c26551502",
+      "reason": "it checks scan's exact (line, label) pair; check's planted-key test asserts the line but not the label, lessons asserts only 'GitHub token', and those are process-level tests with a different setup"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::secrets::tests::ordinary_role_text_is_not_a_secret",
+      "hash": "ed7d8c1fbb7ba9b4",
+      "reason": "it checks that ordinary role text raises no false alarm; each_kind_of_secret_is_caught asserts only that secrets are caught, the opposite outcome, so none of its assertions maps"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::tests::json_after_a_double_dash_is_not_the_flag",
+      "hash": "2b2857d828804ff3",
+      "reason": "it checks that --json after -- is the child's argument, not the flag; doctor_help_tables_what_each_source_asks_for only reads help, so nothing maps"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::tests::the_parser_definition_is_consistent",
+      "hash": "fd166e3188d83821",
+      "reason": "clap's debug_assert builds every subcommand and checks the whole definition; agent-context only lists commands and a debug run builds only the subcommands it enters, so a broken definition of another would pass"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::tests::a_failure_exits_1_with_the_reason_on_stderr_and_json_on_stdout",
+      "hash": "67bc91fe0581200a",
+      "reason": "it pins the exact stderr line 'rolesmith: <message>' and error.kind/error.message of the JSON; the lessons test asserts neither (only a substring of stderr and exit 1), in a spawned process with a different setup"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::cli::tests::a_failure_without_json_prints_nothing_on_stdout",
+      "hash": "d78b0903f5b77468",
+      "reason": "it checks that a failure without --json prints nothing on stdout; the entry_file test asserts exit 1 and stderr only, in a spawned process"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::tests::the_section_is_appended_after_a_blank_line_and_taken_out_with_it",
+      "hash": "b2e83cb36b2000dc",
+      "reason": "it checks appending after the owner's text in three endings, idempotence and that removal takes the blank line too; the other test starts from no text, so none of these maps"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::tests::a_first_line_without_an_end_is_refused",
+      "hash": "a3e2ac08d4d19226",
+      "reason": "it checks that a BEGIN with no END is refused (None); no other test gives an unterminated section"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::tests::the_section_names_every_skill_directory_and_no_role",
+      "hash": "f884c80aac78604c",
+      "reason": "it checks the section's text: every target's skill directory and each step it tells the agent; the other test only compares the section with itself"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::entry_file::tests::a_section_alone_is_a_file_of_nothing_and_text_after_it_is_kept",
+      "hash": "5be6f4bad605163b",
+      "reason": "its outcomes (an empty file becomes the section alone, removing it leaves the empty string, text after a hand-edited section is kept) are the pure function's; the integration test reaches them only through use/sync/remove in a spawned binary and asserts other files, so folding would move a unit check into a process test"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::a_backslash_is_literal_inside_single_quotes",
+      "hash": "bd1eab89a7a5dab0",
+      "reason": "it checks a backslash just before the closing single quote stays literal; no other test puts one there"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::a_later_name_wins",
+      "hash": "ed125faad1e23566",
+      "reason": "it checks that a repeated name keeps the last value; no other test repeats a name"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::plain_and_exported_lines_with_comments_and_blanks",
+      "hash": "7ac7104ebe847676",
+      "reason": "it checks export, comments, blank lines, double quotes and an empty value; the line-counting test parses none of those"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::what_is_not_a_variable_is_named_by_its_line_alone",
+      "hash": "db5ff203799423cf",
+      "reason": "it checks each refusal reason with its line (no =, unclosed quote, bad name, bare export); the other test parses only valid text, so nothing maps, and folding refusals into one test stops at the first failing reason"
     }
   ],
   "kept_files": [
@@ -249,6 +345,59 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "already deep enough: one command that gathers each variable's places, refuses what is unmapped, absent or read from two places, then reads; running a mapped command is behind service_map and optokens behind machine, and splitting the three refusals out would give functions with one caller that share all their state"
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/mod.rs",
+      "prod_lines": 111,
+      "commits_90d": 17,
+      "commits_total": 17,
+      "reason": "the registry is the one place commands are registered: parser, dispatch, manual and agent-context are generated from registry!, so its churn is a line per new command, the change it is designed to take; Output, Failure and the Command trait are a small interface every command shares, with nothing passed through"
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/show.rs",
+      "prod_lines": 158,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "one command: half its lines are the --json output schema every command declares; run reads a role through sources::read_role and renders it in the human and JSON forms each command answers; its churn came from new role fields (consumer sub-tables, external skills), each one field in each form, with no shallow layer to take out"
+    },
+    {
+      "suite": "rust",
+      "file": "src/service_map.rs",
+      "prod_lines": 200,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "deep already: parse (sh-quoted NAME=value statements with line-numbered refusals that never echo a value), asks_for (the KNOWN table by program) and ServiceMap::load/get sit behind four small functions; its churn was the sh-word reader growing to match how sh reads values"
+    }
+  ],
+  "kept_spans": [
+    {
+      "suite": "rust",
+      "file": "src/probe.rs",
+      "start": 100,
+      "end": 102,
+      "function": "probe (closure)",
+      "hash": "a20b8c98230d6fb2",
+      "reason": "the pre_exec closure runs in the forked child before exec (setsid), where coverage records nothing; only a real spawned process reaches it, and what it decides (no controlling terminal) shows only against a real source that asks for one"
+    },
+    {
+      "suite": "rust",
+      "file": "src/probe.rs",
+      "start": 107,
+      "end": 109,
+      "function": "probe (closure)",
+      "hash": "b08827173ce9e76d",
+      "reason": "spawning sh fails only when the host cannot run sh at all; this process's own PATH or a broken host is the only way in, which a fast in-process test cannot set without changing the environment every parallel test shares"
+    },
+    {
+      "suite": "rust",
+      "file": "src/project.rs",
+      "start": 101,
+      "end": 103,
+      "function": "Place::global",
+      "hash": "3ba5c0ac191b13ce",
+      "reason": "reached only when the process's HOME is unset or relative; a fast test would have to change HOME for the whole test process, which every parallel test reads (and set_var is unsafe in edition 2024), so only the real host or a spawned binary reaches it"
     }
   ],
   "kept_levels": [

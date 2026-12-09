@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**The cut repeats a run GitHub never started.**",
+  "source": "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:37",
+  "why": "the bold lead of the ADR's bullet; its promise is the next sentence, registered as a-cut-repeats-only-a-run-never-started (checked by tests/release.rs)"
+}
