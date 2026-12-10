@@ -301,6 +301,18 @@
       "test": "rolesmith::brew::tests::only_a_formula_named_with_its_tap_has_one",
       "hash": "e81ee06868f9d150",
       "reason": "It pins tap_of on each shape of name: a three-part name has its tap, a bare name and a two-part name have none; the doctor test only ever names sunfmin/tap/flux, so the no-tap cases map to no assertion there."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::machine::tests::an_error_object_gives_each_fault_and_fix",
+      "hash": "0ce0a2e69d34068d",
+      "reason": "It pins faults(): several faults joined with their fixes in order, an answer that is not JSON and an empty error list both give none; the env test sees one fault of one optokens answer and asserts none of the other cases."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::machine::tests::put_joins_the_fields_in_one_argument",
+      "hash": "5e5e1e3061d3abdb",
+      "reason": "It pins put_command: no fields gives the bare put, several fields with spaces go in one quoted --fields argument; the doctor test sees one put command and asserts neither the no-field form nor the joining of several."
     }
   ],
   "kept_files": [
