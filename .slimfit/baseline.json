@@ -289,6 +289,18 @@
       "test": "rolesmith::library::tests::line_of_counts_from_one",
       "hash": "168e85072f7a6232",
       "reason": "It pins line_of's boundaries on a tiny input (offset 0 is line 1, the last line); the check test reaches it only through one toml span on line 3 and states neither boundary."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::brew::tests::info_gives_the_stable_and_the_installed_versions",
+      "hash": "c89771438acc2a64",
+      "reason": "It pins parse_info's edges: a rebuild suffix (7.0.0_1) counts as the stable version, 7.0.1 is not at stable 7.0.10 (no prefix match), and an answer that is not JSON gives no stable and nothing installed; the doctor test only installs or upgrades plain versions 1.0 and 2.0 and asserts none of these."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::brew::tests::only_a_formula_named_with_its_tap_has_one",
+      "hash": "e81ee06868f9d150",
+      "reason": "It pins tap_of on each shape of name: a three-part name has its tap, a bare name and a two-part name have none; the doctor test only ever names sunfmin/tap/flux, so the no-tap cases map to no assertion there."
     }
   ],
   "kept_files": [
