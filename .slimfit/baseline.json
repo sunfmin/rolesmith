@@ -271,6 +271,24 @@
       "test": "rolesmith::service_map::tests::what_is_not_a_variable_is_named_by_its_line_alone",
       "hash": "db5ff203799423cf",
       "reason": "it checks each refusal reason with its line (no =, unclosed quote, bad name, bare export); the other test parses only valid text, so nothing maps, and folding refusals into one test stops at the first failing reason"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::library::tests::a_role_description_must_be_one_line",
+      "hash": "2879861889cba719",
+      "reason": "It checks the one-line description rule (a valid one-line description gives no problem, a multi-line one is refused under role-description); the other test builds an unreadable core.md, whose problems would break this test's is_empty assertion, so the setups conflict and none of its assertions map."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::library::tests::role_names_follow_the_rule",
+      "hash": "e3224f873ea0b045",
+      "reason": "It pins every edge of the role-name rule (48 vs 49 characters, leading/trailing/double hyphen, uppercase, underscore, space); the check test reports one bad name among several broken rules and asserts none of these edges."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::library::tests::line_of_counts_from_one",
+      "hash": "168e85072f7a6232",
+      "reason": "It pins line_of's boundaries on a tiny input (offset 0 is line 1, the last line); the check test reaches it only through one toml span on line 3 and states neither boundary."
     }
   ],
   "kept_files": [
