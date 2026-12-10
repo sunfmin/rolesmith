@@ -433,6 +433,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "The frame every command runs in: one entry (main/run) hides parsing, help from the manual, --json, stderr and exit codes behind a single call; report and usage are the two ends of a run, each tested through run's streams. Its churn is the help text in its doc comment and the frame's rules evolving, not a leaky interface; splitting it would spread one concept over modules."
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/status.rs",
+      "prod_lines": 122,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "One command: half its lines are the --json output schema every command declares; run maps role_status over the record, and role_status builds a role's JSON and its human line from the same values read through project::drift and sources. Its churn came from new status fields (requires, served_by, global), each one field in each form; no pass-through or shallow layer to take out."
     }
   ],
   "kept_spans": [
