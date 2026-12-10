@@ -313,6 +313,12 @@
       "test": "rolesmith::machine::tests::put_joins_the_fields_in_one_argument",
       "hash": "5e5e1e3061d3abdb",
       "reason": "It pins put_command: no fields gives the bare put, several fields with spaces go in one quoted --fields argument; the doctor test sees one put command and asserts neither the no-field form nor the joining of several."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::probe::tests::a_moment_is_written_in_utc",
+      "hash": "74bf1c5ecfb59bc5",
+      "reason": "It pins rfc3339 on fixed instants (the epoch, a leap day, the last second of a year), worked by date -u; the doctor probe test writes the current time, so it can assert no date's digits and none of these edges."
     }
   ],
   "kept_files": [
