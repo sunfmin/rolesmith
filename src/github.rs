@@ -101,33 +101,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn github_urls_name_their_repository() {
-        for url in [
-            "https://github.com/sunfminforge/lore",
-            "https://github.com/sunfminforge/lore.git",
-            "https://github.com/sunfminforge/lore/",
-            "git@github.com:sunfminforge/lore.git",
-            "ssh://git@github.com/sunfminforge/lore",
+    fn github_urls_name_their_repository_and_other_urls_are_not_github() {
+        let lore = Some("sunfminforge/lore");
+        for (url, repo) in [
+            ("https://github.com/sunfminforge/lore", lore),
+            ("https://github.com/sunfminforge/lore.git", lore),
+            ("https://github.com/sunfminforge/lore/", lore),
+            ("git@github.com:sunfminforge/lore.git", lore),
+            ("ssh://git@github.com/sunfminforge/lore", lore),
+            ("/tmp/lore.git", None),
+            ("https://gitlab.com/a/b", None),
+            ("https://github.com/only-owner", None),
+            ("https://github.com/a/b/c", None),
+            ("https://github.com.evil.example/a/b", None),
+            ("file:///tmp/a/b", None),
         ] {
-            assert_eq!(
-                Repo::from_url(url),
-                Some(Repo("sunfminforge/lore".into())),
-                "{url}"
-            );
-        }
-    }
-
-    #[test]
-    fn other_urls_are_not_github() {
-        for url in [
-            "/tmp/lore.git",
-            "https://gitlab.com/a/b",
-            "https://github.com/only-owner",
-            "https://github.com/a/b/c",
-            "https://github.com.evil.example/a/b",
-            "file:///tmp/a/b",
-        ] {
-            assert_eq!(Repo::from_url(url), None, "{url}");
+            assert_eq!(Repo::from_url(url), repo.map(|r| Repo(r.into())), "{url}");
         }
     }
 }
