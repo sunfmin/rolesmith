@@ -1,0 +1,13 @@
+{
+  "tree": "6b7bb1c8b3e7521d0a7eefe6e99601d678359310+d1fba762150c532c",
+  "picker": "codex:01a26086-534f-7aa2-86c2-0f3c532845d8:default",
+  "author": "claude-code:b841731e-80ff-542a-a9dd-8b7e1181b0e7:opus",
+  "none": "The merged test preserves all eleven URL inputs and their expected results, including every rejection case.",
+  "removed_tests": {
+    "rust": [
+      "src/github.rs:104: github_urls_name_their_repository",
+      "src/github.rs:121: other_urls_are_not_github"
+    ]
+  },
+  "added_lines": 0
+}

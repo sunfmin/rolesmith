@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 6920,
-      "test_lines": 7633,
-      "tests": 190,
+      "test_lines": 7755,
+      "tests": 194,
       "failures": 0,
       "test_seconds": 0.933,
-      "covered_lines": 4901,
+      "covered_lines": 4906,
       "uncovered_lines": 38
     }
   },
@@ -271,6 +271,54 @@
       "test": "rolesmith::service_map::tests::what_is_not_a_variable_is_named_by_its_line_alone",
       "hash": "db5ff203799423cf",
       "reason": "it checks each refusal reason with its line (no =, unclosed quote, bad name, bare export); the other test parses only valid text, so nothing maps, and folding refusals into one test stops at the first failing reason"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::library::tests::a_role_description_must_be_one_line",
+      "hash": "2879861889cba719",
+      "reason": "It checks the one-line description rule (a valid one-line description gives no problem, a multi-line one is refused under role-description); the other test builds an unreadable core.md, whose problems would break this test's is_empty assertion, so the setups conflict and none of its assertions map."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::library::tests::role_names_follow_the_rule",
+      "hash": "e3224f873ea0b045",
+      "reason": "It pins every edge of the role-name rule (48 vs 49 characters, leading/trailing/double hyphen, uppercase, underscore, space); the check test reports one bad name among several broken rules and asserts none of these edges."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::library::tests::line_of_counts_from_one",
+      "hash": "168e85072f7a6232",
+      "reason": "It pins line_of's boundaries on a tiny input (offset 0 is line 1, the last line); the check test reaches it only through one toml span on line 3 and states neither boundary."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::brew::tests::info_gives_the_stable_and_the_installed_versions",
+      "hash": "c89771438acc2a64",
+      "reason": "It pins parse_info's edges: a rebuild suffix (7.0.0_1) counts as the stable version, 7.0.1 is not at stable 7.0.10 (no prefix match), and an answer that is not JSON gives no stable and nothing installed; the doctor test only installs or upgrades plain versions 1.0 and 2.0 and asserts none of these."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::brew::tests::only_a_formula_named_with_its_tap_has_one",
+      "hash": "e81ee06868f9d150",
+      "reason": "It pins tap_of on each shape of name: a three-part name has its tap, a bare name and a two-part name have none; the doctor test only ever names sunfmin/tap/flux, so the no-tap cases map to no assertion there."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::machine::tests::an_error_object_gives_each_fault_and_fix",
+      "hash": "0ce0a2e69d34068d",
+      "reason": "It pins faults(): several faults joined with their fixes in order, an answer that is not JSON and an empty error list both give none; the env test sees one fault of one optokens answer and asserts none of the other cases."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::machine::tests::put_joins_the_fields_in_one_argument",
+      "hash": "5e5e1e3061d3abdb",
+      "reason": "It pins put_command: no fields gives the bare put, several fields with spaces go in one quoted --fields argument; the doctor test sees one put command and asserts neither the no-field form nor the joining of several."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::probe::tests::a_moment_is_written_in_utc",
+      "hash": "74bf1c5ecfb59bc5",
+      "reason": "It pins rfc3339 on fixed instants (the epoch, a leap day, the last second of a year), worked by date -u; the doctor probe test writes the current time, so it can assert no date's digits and none of these edges."
     }
   ],
   "kept_files": [
@@ -369,6 +417,30 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "deep already: parse (sh-quoted NAME=value statements with line-numbered refusals that never echo a value), asks_for (the KNOWN table by program) and ServiceMap::load/get sit behind four small functions; its churn was the sh-word reader growing to match how sh reads values"
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/sync.rs",
+      "prod_lines": 136,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "A thin command adapter: run is three calls into project (Place, Record::load, project::sync); the rest is its help, its --json output schema and the human/JSON rendering shared by use, update and remove (output, install), plus Where, the --project/--global flags those commands flatten. Its churn is features added to the commands (global installs, requires, served_by, entry files), each landing as one field or one line here; no shallow layer or pass-through is left to remove."
+    },
+    {
+      "suite": "rust",
+      "file": "src/cli.rs",
+      "prod_lines": 145,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "The frame every command runs in: one entry (main/run) hides parsing, help from the manual, --json, stderr and exit codes behind a single call; report and usage are the two ends of a run, each tested through run's streams. Its churn is the help text in its doc comment and the frame's rules evolving, not a leaky interface; splitting it would spread one concept over modules."
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/status.rs",
+      "prod_lines": 122,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "One command: half its lines are the --json output schema every command declares; run maps role_status over the record, and role_status builds a role's JSON and its human line from the same values read through project::drift and sources. Its churn came from new status fields (requires, served_by, global), each one field in each form; no pass-through or shallow layer to take out."
     }
   ],
   "kept_spans": [
@@ -417,8 +489,8 @@
   "mutants_from": "47cffd931da87f3107656a086cd23e445c8b6dbb",
   "measured": {
     "rust": {
-      "uncovered_lines": 92,
-      "test_seconds": 73.744
+      "uncovered_lines": 87,
+      "test_seconds": 76.248
     }
   }
 }
