@@ -417,6 +417,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "deep already: parse (sh-quoted NAME=value statements with line-numbered refusals that never echo a value), asks_for (the KNOWN table by program) and ServiceMap::load/get sit behind four small functions; its churn was the sh-word reader growing to match how sh reads values"
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/sync.rs",
+      "prod_lines": 136,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "A thin command adapter: run is three calls into project (Place, Record::load, project::sync); the rest is its help, its --json output schema and the human/JSON rendering shared by use, update and remove (output, install), plus Where, the --project/--global flags those commands flatten. Its churn is features added to the commands (global installs, requires, served_by, entry files), each landing as one field or one line here; no shallow layer or pass-through is left to remove."
     }
   ],
   "kept_spans": [
