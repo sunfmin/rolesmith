@@ -1062,18 +1062,28 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_is_there_but_cannot_be_read_is_not_called_missing() {
+    fn a_file_that_is_there_but_cannot_be_read_or_is_not_text_is_not_called_missing() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let role = root.join("roles/ab");
         std::fs::create_dir_all(role.join("core.md")).unwrap();
         std::fs::write(root.join("library.toml"), "name = \"felix\"\n").unwrap();
         std::fs::write(role.join("role.toml"), "description = \"d\"\n").unwrap();
+        let binary = root.join("roles/cd");
+        std::fs::create_dir_all(&binary).unwrap();
+        std::fs::write(binary.join("core.md"), [0xff, 0xfe, 0x00]).unwrap();
+        std::fs::write(binary.join("role.toml"), "description = \"d\"\n").unwrap();
         let found = load(root, None).err().unwrap_or_default();
         assert!(
             found.iter().any(|p| p.file == "roles/ab/core.md"
                 && p.rule == Rule::Core
                 && p.reason.starts_with("cannot be read: ")),
+            "{found:?}"
+        );
+        assert!(
+            found.iter().any(|p| p.file == "roles/cd/core.md"
+                && p.rule == Rule::Core
+                && p.reason == "is not UTF-8 text"),
             "{found:?}"
         );
     }
