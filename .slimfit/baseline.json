@@ -425,6 +425,14 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "A thin command adapter: run is three calls into project (Place, Record::load, project::sync); the rest is its help, its --json output schema and the human/JSON rendering shared by use, update and remove (output, install), plus Where, the --project/--global flags those commands flatten. Its churn is features added to the commands (global installs, requires, served_by, entry files), each landing as one field or one line here; no shallow layer or pass-through is left to remove."
+    },
+    {
+      "suite": "rust",
+      "file": "src/cli.rs",
+      "prod_lines": 145,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "The frame every command runs in: one entry (main/run) hides parsing, help from the manual, --json, stderr and exit codes behind a single call; report and usage are the two ends of a run, each tested through run's streams. Its churn is the help text in its doc comment and the frame's rules evolving, not a leaky interface; splitting it would spread one concept over modules."
     }
   ],
   "kept_spans": [
