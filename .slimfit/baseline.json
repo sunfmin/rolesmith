@@ -325,6 +325,12 @@
       "test": "rolesmith::library::tests::a_file_that_is_there_but_cannot_be_read_or_is_not_text_is_not_called_missing",
       "hash": "a51d9fb50832208e",
       "reason": "its assertions (core.md a directory: 'cannot be read'; core.md not UTF-8: 'is not UTF-8 text') map to none in a_role_description_must_be_one_line, and folding their broken roles into that library breaks its 'one line description loads clean' is_empty() assertion: the setups conflict"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::host::tests::a_word_is_quoted_only_when_sh_would_change_it",
+      "hash": "3e06f2eb76d40dde",
+      "reason": "it pins quote/quote_word/Host::flag on exact words (an embedded quote, a space, a bare user@host, an empty flag for here); the doctor brew test only passes through quote_word on 'laptop' and asserts none of these outputs, and folding a pure unit check into that 60-line brew scenario would hide which behaviour failed"
     }
   ],
   "kept_files": [
