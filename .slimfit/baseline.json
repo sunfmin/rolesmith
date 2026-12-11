@@ -453,6 +453,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "One command: half its lines are the --json output schema every command declares; run maps role_status over the record, and role_status builds a role's JSON and its human line from the same values read through project::drift and sources. Its churn came from new status fields (requires, served_by, global), each one field in each form; no pass-through or shallow layer to take out."
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/agent_context.rs",
+      "prod_lines": 167,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "already deep: one call, document(), hides the clap walk, the manual's pages and the registry's output shapes behind the one JSON document agent-context prints; its schema is checked against that document by the tests, and the 6 commits were commands added elsewhere that it picks up, not churn in its own interface"
     }
   ],
   "kept_spans": [
