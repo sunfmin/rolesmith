@@ -148,7 +148,8 @@ check = ["test several_broken_rules_are_all_reported, a_missing_tool_is_reported
 name = "no-timer-starts-drafting"
 says = '''Drafting a role and distilling lessons are started by a person, never by a timer or a scheduler.'''
 source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:22"
-kept = '''kept by absence: rolesmith is a CLI with no daemon, timer or scheduler; it does only what a person's command asks'''
+kept = '''kept by absence: rolesmith is a CLI with no daemon, timer or scheduler; it does only what a person's command asks. A run cannot show that nothing else starts it, so it holds while no file that would schedule it exists: a launchd plist, a systemd unit or timer, a daemon, scheduler, cron or timer module'''
+kept_while_absent = ["**/*.plist", "**/*.service", "**/*.timer", "src/**/*daemon*.rs", "src/**/*schedul*.rs", "src/**/*cron*.rs", "src/**/*timer*.rs", "crates/**/*daemon*.rs", "crates/**/*schedul*.rs", "crates/**/*cron*.rs", "crates/**/*timer*.rs"]
 
 # tests/propose.rs propose_commits_pushes_the_branch_and_opens_the_pull_request (main is not pushed to), propose_refuses_main_another_branch_a_failing_check_and_nothing_to_propose
 [[promise]]
