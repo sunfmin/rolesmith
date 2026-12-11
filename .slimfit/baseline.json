@@ -469,6 +469,14 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "already deep: manual() is the one entry, assembling the parser tree, each command's --json answer rendered from its output shape, the topics, tables and constants; the schema-to-Markdown renderer (keys, kind, plural) stays private behind keys(), and the churn was help content and SPEC.md's rehoming, not its interface"
+    },
+    {
+      "suite": "rust",
+      "file": "src/install.rs",
+      "prod_lines": 135,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "already deepened by rolesmith#77: its interface is each() and Done's json() and line(); the brew stable/pinned choice, the script's failure text and the rollback message stay private, and tool.rs reads nothing of how a tool was installed"
     }
   ],
   "kept_spans": [
