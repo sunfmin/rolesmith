@@ -319,6 +319,12 @@
       "test": "rolesmith::probe::tests::a_moment_is_written_in_utc",
       "hash": "74bf1c5ecfb59bc5",
       "reason": "It pins rfc3339 on fixed instants (the epoch, a leap day, the last second of a year), worked by date -u; the doctor probe test writes the current time, so it can assert no date's digits and none of these edges."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::library::tests::a_file_that_is_there_but_cannot_be_read_or_is_not_text_is_not_called_missing",
+      "hash": "a51d9fb50832208e",
+      "reason": "its assertions (core.md a directory: 'cannot be read'; core.md not UTF-8: 'is not UTF-8 text') map to none in a_role_description_must_be_one_line, and folding their broken roles into that library breaks its 'one line description loads clean' is_empty() assertion: the setups conflict"
     }
   ],
   "kept_files": [
