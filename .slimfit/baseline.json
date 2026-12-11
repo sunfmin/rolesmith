@@ -461,6 +461,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "already deep: one call, document(), hides the clap walk, the manual's pages and the registry's output shapes behind the one JSON document agent-context prints; its schema is checked against that document by the tests, and the 6 commits were commands added elsewhere that it picks up, not churn in its own interface"
+    },
+    {
+      "suite": "rust",
+      "file": "src/help.rs",
+      "prod_lines": 198,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "already deep: manual() is the one entry, assembling the parser tree, each command's --json answer rendered from its output shape, the topics, tables and constants; the schema-to-Markdown renderer (keys, kind, plural) stays private behind keys(), and the churn was help content and SPEC.md's rehoming, not its interface"
     }
   ],
   "kept_spans": [
