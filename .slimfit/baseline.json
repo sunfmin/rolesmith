@@ -331,6 +331,12 @@
       "test": "rolesmith::host::tests::a_word_is_quoted_only_when_sh_would_change_it",
       "hash": "3e06f2eb76d40dde",
       "reason": "it pins quote/quote_word/Host::flag on exact words (an embedded quote, a space, a bare user@host, an empty flag for here); the doctor brew test only passes through quote_word on 'laptop' and asserts none of these outputs, and folding a pure unit check into that 60-line brew scenario would hide which behaviour failed"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::a_value_reads_back_as_sh_quoted_it",
+      "hash": "243477c06366134b",
+      "reason": "No assertion maps to plain_and_exported_lines_with_comments_and_blanks: it checks the round trip through host::quote (quotes, newline, $, backtick, backslash), the error for two words after =, and backslash escapes inside double quotes and outside quotes, none of which the other test parses; a merge would save 0.004s and hide which behaviour failed."
     }
   ],
   "kept_files": [
