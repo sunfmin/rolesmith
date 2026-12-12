@@ -491,6 +491,14 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "Already deep: one entry (run) behind clap Args, with the lesson-body reading and the brief's rendering (from the reviewed template briefs/distill.md) private to it. Its 5 commits in 90 days are repo-wide moves (help rewrite, SPEC rehome, the role label moving to lesson.rs), not churn in this module. The lesson body format (Evidence:/Handed in by:) that lesson add writes and this reads is pinned on both sides by tests/lessons.rs and tests/distill.rs."
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/propose.rs",
+      "prod_lines": 167,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "Already deep: one entry (run) behind clap Args; changes, title, body and gh_pr_create are private helpers of it, each with one caller. gh runs in the clone, not through github::Repo::gh, because propose needs no GitHub source URL and its refusal says the branch is already pushed; folding it into Repo would change both. Its 5 commits in 90 days are its creation and repo-wide moves (help rewrite, growth cuts, SPEC rehome)."
     }
   ],
   "kept_spans": [
