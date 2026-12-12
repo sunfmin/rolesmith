@@ -499,6 +499,14 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "Already deep: one entry (run) behind clap Args; changes, title, body and gh_pr_create are private helpers of it, each with one caller. gh runs in the clone, not through github::Repo::gh, because propose needs no GitHub source URL and its refusal says the branch is already pushed; folding it into Repo would change both. Its 5 commits in 90 days are its creation and repo-wide moves (help rewrite, growth cuts, SPEC rehome)."
+    },
+    {
+      "suite": "rust",
+      "file": "src/entry_file.rs",
+      "prod_lines": 129,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Already deep: the project calls one function, update, which hides the managed section's text, where it goes (an entry file importing or linking the other, a symlink being one file), and putting it in and taking it out byte-exactly; section, BEGIN and END are public only for the tests that check the text. Its 6 commits in 90 days are the feature's creation and refinements plus repo-wide moves (truefit marks, SPEC rehome, optokens rename)."
     }
   ],
   "kept_spans": [
