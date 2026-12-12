@@ -331,6 +331,12 @@
       "test": "rolesmith::host::tests::a_word_is_quoted_only_when_sh_would_change_it",
       "hash": "3e06f2eb76d40dde",
       "reason": "it pins quote/quote_word/Host::flag on exact words (an embedded quote, a space, a bare user@host, an empty flag for here); the doctor brew test only passes through quote_word on 'laptop' and asserts none of these outputs, and folding a pure unit check into that 60-line brew scenario would hide which behaviour failed"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::a_value_reads_back_as_sh_quoted_it",
+      "hash": "243477c06366134b",
+      "reason": "No assertion maps to plain_and_exported_lines_with_comments_and_blanks: it checks the round trip through host::quote (quotes, newline, $, backtick, backslash), the error for two words after =, and backslash escapes inside double quotes and outside quotes, none of which the other test parses; a merge would save 0.004s and hide which behaviour failed."
     }
   ],
   "kept_files": [
@@ -477,6 +483,30 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "already deepened by rolesmith#77: its interface is each() and Done's json() and line(); the brew stable/pinned choice, the script's failure text and the rollback message stay private, and tool.rs reads nothing of how a tool was installed"
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/distill.rs",
+      "prod_lines": 181,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "Already deep: one entry (run) behind clap Args, with the lesson-body reading and the brief's rendering (from the reviewed template briefs/distill.md) private to it. Its 5 commits in 90 days are repo-wide moves (help rewrite, SPEC rehome, the role label moving to lesson.rs), not churn in this module. The lesson body format (Evidence:/Handed in by:) that lesson add writes and this reads is pinned on both sides by tests/lessons.rs and tests/distill.rs."
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/propose.rs",
+      "prod_lines": 167,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "Already deep: one entry (run) behind clap Args; changes, title, body and gh_pr_create are private helpers of it, each with one caller. gh runs in the clone, not through github::Repo::gh, because propose needs no GitHub source URL and its refusal says the branch is already pushed; folding it into Repo would change both. Its 5 commits in 90 days are its creation and repo-wide moves (help rewrite, growth cuts, SPEC rehome)."
+    },
+    {
+      "suite": "rust",
+      "file": "src/entry_file.rs",
+      "prod_lines": 129,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Already deep: the project calls one function, update, which hides the managed section's text, where it goes (an entry file importing or linking the other, a symlink being one file), and putting it in and taking it out byte-exactly; section, BEGIN and END are public only for the tests that check the text. Its 6 commits in 90 days are the feature's creation and refinements plus repo-wide moves (truefit marks, SPEC rehome, optokens rename)."
     }
   ],
   "kept_spans": [
