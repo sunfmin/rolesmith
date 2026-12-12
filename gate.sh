@@ -10,8 +10,17 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --quiet -- -D warnings
 # The tests, measured against .slimfit/baseline.json (in place of `cargo test`).
 slimfit check
-# Each stand-in answers every case of its contract (truefit.toml).
-truefit contract
+# Every tie truefit judges without the real system, in one run (`truefit check --help`): each
+# stand-in found declared and answering its cases, each promise kept by its test. A truefit older
+# than 0.1.44, the first with `check`, is refused naming the upgrade, never run in an older step's
+# place (agent-cli's ADR 0038).
+truefit_said=$(truefit --version 2>&1) || truefit_said="no truefit: $truefit_said"
+truefit_has=$(printf '%s\n' "$truefit_said" | sed -n 's/^truefit \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p')
+if [ "$(printf '%s\n' 0.1.44 "$truefit_has" | sort -t. -k1,1n -k2,2n -k3,3n | sed -n 1p)" != 0.1.44 ]; then
+    echo "gate: \`truefit check\` needs truefit 0.1.44 or newer, and this is: $truefit_said. Upgrade it: brew upgrade sunfmin/tap/truefit" >&2
+    exit 1
+fi
+truefit check
 # Each document in its one home, within its budget, measured against .docfit/baseline.json.
 docfit check
 # The release build, universal, at the development form (ADR 0002): what a cut builds.

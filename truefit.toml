@@ -1,11 +1,10 @@
-# rolesmith's promises (`truefit promise`): each sentence of the help topics, README.md and docs/adr/
+# rolesmith's promises (`truefit check` judges them): each sentence of the help topics, README.md and docs/adr/
 # that a run could break, with the tests that keep it. Candidates that are rationale, history or
 # advice are marked `not` in .truefit/marks/.
 
-# Where the stand-ins of the programs rolesmith drives (gh, optokens) will live: each one put
-# there needs a [[standin]] contract, or `truefit next` asks for it. None exists yet.
-[contract]
-standins = ["tests/fake-*", "tests/fakes"]
+# No [contract] standins: a stand-in of a program rolesmith drives (gh, optokens) goes in
+# tests/standins/, where `truefit check` looks unasked, and needs a [[standin]] contract there.
+# None exists yet.
 
 [promises]
 sources = ["src/help/*.md", "README.md", "docs/adr/*.md"]
