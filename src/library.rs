@@ -284,7 +284,6 @@ fn read(root: &Path, only: Option<&str>, working_copy: bool) -> Result<Library, 
         problems: Vec::new(),
         programs: BTreeSet::new(),
         requires: BTreeMap::new(),
-        declared: BTreeMap::new(),
     };
     let toml = c.library_toml();
     // One role asked for brings every role it requires, transitively, in the order first reached.
@@ -305,7 +304,7 @@ fn read(root: &Path, only: Option<&str>, working_copy: bool) -> Result<Library, 
     }
     c.check_requires();
     if working_copy {
-        c.check_undeclared(&names);
+        c.check_undeclared(&roles);
     }
 
     let named = std::mem::take(&mut c.programs);
@@ -344,21 +343,27 @@ impl Library {
     /// The roles `name` requires, transitively, each once, in the order first reached; not `name`
     /// itself. Every one is among [`Library::roles`] when the library was loaded for `name`.
     pub fn requires(&self, name: &str) -> Vec<&Role> {
-        let mut found: Vec<&Role> = Vec::new();
-        let mut pending = vec![name];
-        let mut next = 0;
-        while let Some(at) = pending.get(next).copied() {
-            next += 1;
-            let role = self.roles.iter().find(|r| r.name == at);
-            for req in role.into_iter().flat_map(|r| &r.toml.requires) {
-                if req != name && !pending.contains(&req.as_str()) {
-                    pending.push(req);
-                    found.extend(self.roles.iter().find(|r| &r.name == req));
-                }
+        requires_in(&self.roles, name)
+    }
+}
+
+/// The roles among `roles` that `name` requires, transitively, each once, in the order first
+/// reached; not `name` itself.
+fn requires_in<'a>(roles: &'a [Role], name: &str) -> Vec<&'a Role> {
+    let mut found: Vec<&Role> = Vec::new();
+    let mut pending = vec![name];
+    let mut next = 0;
+    while let Some(at) = pending.get(next).copied() {
+        next += 1;
+        let role = roles.iter().find(|r| r.name == at);
+        for req in role.into_iter().flat_map(|r| &r.toml.requires) {
+            if req != name && !pending.contains(&req.as_str()) {
+                pending.push(req);
+                found.extend(roles.iter().find(|r| &r.name == req));
             }
         }
-        found
     }
+    found
 }
 
 /// Whether `name` is a role of the library at `root`.
@@ -373,8 +378,6 @@ struct Checker<'a> {
     programs: BTreeSet<String>,
     /// What each checked role's `role.toml` requires.
     requires: BTreeMap<String, Requires>,
-    /// The programs each checked role's `role.toml` declares.
-    declared: BTreeMap<String, Vec<String>>,
 }
 
 /// A role's `requires`, and the line of `role.toml` it is on.
@@ -576,12 +579,14 @@ impl Checker<'_> {
     /// Each tool of the library (a directory under `tools/`) that the text of a role among
     /// `roles` runs and that neither it nor a role it requires, transitively, declares: a problem
     /// at the first backticked command that runs it.
-    fn check_undeclared(&mut self, roles: &[String]) {
-        let tools: BTreeSet<String> = subdirectories(&self.root.join("tools"))
-            .into_iter()
-            .collect();
-        for role in roles {
-            let declared = self.declares(role);
+    fn check_undeclared(&mut self, roles: &[Role]) {
+        let tools = subdirectories(&self.root.join("tools"));
+        for at in roles {
+            let role = &at.name;
+            let declared: Vec<&String> = std::iter::once(at)
+                .chain(requires_in(roles, role))
+                .flat_map(|r| &r.toml.programs)
+                .collect();
             let dir = self.root.join("roles").join(role);
             let files = [dir.join("core.md"), dir.join("prohibitions.toml")]
                 .into_iter()
@@ -594,8 +599,8 @@ impl Checker<'_> {
                 };
                 for (line, command) in commands(&text) {
                     let tool = command.split_whitespace().next().unwrap_or_default();
-                    if !tools.contains(tool)
-                        || declared.contains(tool)
+                    if tools.binary_search_by(|t| t.as_str().cmp(tool)).is_err()
+                        || declared.iter().any(|p| *p == tool)
                         || !seen.insert(tool.to_owned())
                     {
                         continue;
@@ -608,25 +613,6 @@ impl Checker<'_> {
                 }
             }
         }
-    }
-
-    /// The programs `role` and every role it requires, transitively, declare.
-    fn declares(&self, role: &str) -> BTreeSet<String> {
-        let mut seen = BTreeSet::new();
-        let mut pending = vec![role.to_owned()];
-        let mut programs = BTreeSet::new();
-        while let Some(at) = pending.pop() {
-            if seen.insert(at.clone()) {
-                programs.extend(self.declared.get(&at).into_iter().flatten().cloned());
-                pending.extend(
-                    self.requires
-                        .get(&at)
-                        .into_iter()
-                        .flat_map(|r| r.names.clone()),
-                );
-            }
-        }
-        programs
     }
 
     /// Walk what `role` requires depth first, reporting a cycle back onto `path`.
@@ -746,7 +732,6 @@ impl Checker<'_> {
                 line,
             },
         );
-        self.declared.insert(name.to_owned(), raw.programs.clone());
         for program in &raw.programs {
             self.programs.insert(program.clone());
             if !self
@@ -1207,14 +1192,15 @@ mod tests {
 
     #[test]
     fn commands_are_inline_code_spans_and_fenced_lines_never_prose() {
-        let text = "Run `foo check` and ``bar `x` y``, not foo itself.\nAn open ` tick\n```sh\nbaz --help\n\n```\n`` `q` ``\n";
+        let text = "Run `foo check` and ``bar `x` y``, not foo itself.\nAn open ` tick\n```sh\nbaz --help\n\n```\n`` `q` ``\n`a ``b`` c`\n";
         assert_eq!(
             commands(text),
             [
                 (1, "foo check"),
                 (1, "bar `x` y"),
                 (4, "baz --help"),
-                (7, "`q`")
+                (7, "`q`"),
+                (8, "a ``b`` c")
             ]
         );
     }

@@ -679,11 +679,13 @@ fn a_tool_a_roles_text_runs_is_declared_by_it_or_a_role_it_requires() {
         "roles/writer/skills/ship/SKILL.md",
         "---\nname: ship\ndescription: Use when shipping.\n---\n\n```sh\nfoo ship\n```\n",
     );
-    assert!(has(
-        &problems_of(root, "writer"),
-        "roles/writer/skills/ship/SKILL.md",
-        "tool-undeclared"
-    ));
+    let o = check(root, &["--json", "writer"]);
+    let doc: Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(
+        doc["error"]["problems"][0]["file"],
+        "roles/writer/skills/ship/SKILL.md"
+    );
+    assert_eq!(doc["error"]["problems"][0]["line"], 7);
 
     // Declared by the role it requires, it passes.
     write(
@@ -695,22 +697,4 @@ fn a_tool_a_roles_text_runs_is_declared_by_it_or_a_role_it_requires() {
     assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
     let o = check(root, &[]);
     assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
-}
-
-fn problems_of(root: &Path, role: &str) -> Vec<(String, Option<u64>, String)> {
-    let o = check(root, &["--json", role]);
-    assert_eq!(o.status.code(), Some(1), "refused: {}", stderr(&o));
-    let doc: Value = serde_json::from_str(&stdout(&o)).unwrap();
-    doc["error"]["problems"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|p| {
-            (
-                p["file"].as_str().unwrap().to_owned(),
-                p["line"].as_u64(),
-                p["rule"].as_str().unwrap().to_owned(),
-            )
-        })
-        .collect()
 }
