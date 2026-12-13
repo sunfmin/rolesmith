@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Every brew command rolesmith runs gets 120 seconds (`ROLESMITH_BREW_TIMEOUT=<seconds>` sets another limit for a run); past it, its process group is killed with SIGKILL and the command is refused, naming the limit.",
+  "source": "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:17"
+}

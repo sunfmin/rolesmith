@@ -128,7 +128,15 @@ fn install(host: &Host, name: &str, tool: &ToolToml) -> Result<Done, Failure> {
             } else {
                 ("install", pinned_formula(host, formula, version)?)
             };
-            brew::change(host, verb, &target)?;
+            if let Err(mut f) = brew::change(host, verb, &target) {
+                // Whether the tool is still runnable after brew failed and was relinked.
+                let after = machine::check_tool(host, tool)?;
+                f.message.push_str(&format!(
+                    "; tool {name}'s check `{}` {}",
+                    tool.check, after.reason
+                ));
+                return Err(f);
+            }
             let after = machine::check_tool(host, tool)?;
             if !after.passes {
                 return Err(Failure::new(format!(

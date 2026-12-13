@@ -2112,8 +2112,9 @@ impl Machine {
     /// Installing or upgrading copies that version into `d/cellar` (what brew has installed) and
     /// puts `rolesmith-test-flux` on `d/bin`; while `d/locked` exists, the next one fails as brew
     /// does when another brew holds the formula's lock, and removes it; while `d/broken` exists, each
-    /// fails as a broken install does; while `d/unknown` exists, brew knows no such formula. Calls
-    /// go to `d/brew-calls`.
+    /// fails as a broken install does; while `d/unknown` exists, brew knows no such formula; while
+    /// `d/hangs` exists, each pours the new version, unlinks the program and hangs, as brew was seen
+    /// to. `link --overwrite flux` puts the program back on `d/bin`, or fails with nothing installed. Calls go to `d/brew-calls`.
     fn stable_brew(&self, d: &Path, stable: &str) {
         let tap = d.join("Taps/sunfmin/homebrew-tap");
         let (bare, work) = (d.join("tap.git"), d.join("tap-work"));
@@ -2142,7 +2143,11 @@ case "$1" in
   install|upgrade) [ "$2" = sunfmin/tap/flux ] || exit 1
     if [ -f '@D/broken' ]; then echo "Error: $2: no bottle" >&2; exit 1; fi
     if [ -f '@D/locked' ]; then rm '@D/locked'; echo "Error: A \`brew $1 $2\` process has already locked @D/flux.formula.lock." >&2; exit 1; fi
+    if [ -f '@D/hangs' ]; then cp "$T/flux.stable" '@D/cellar'; rm -f '@D/bin/rolesmith-test-flux'; sleep 600; fi
     cp "$T/flux.stable" '@D/cellar'; printf '#!/bin/sh\nexit 0\n' > '@D/bin/rolesmith-test-flux'; chmod +x '@D/bin/rolesmith-test-flux' ;;
+  link) [ "$2 $3" = "--overwrite flux" ] || exit 1
+    [ -f '@D/cellar' ] || { echo "Error: No such keg: @D/Cellar/flux" >&2; exit 1; }
+    printf '#!/bin/sh\nexit 0\n' > '@D/bin/rolesmith-test-flux'; chmod +x '@D/bin/rolesmith-test-flux' ;;
   *) exit 1 ;;
 esac
 "#;
@@ -2264,6 +2269,53 @@ fn a_brew_tool_following_stable_is_missing_while_older_and_tool_install_upgrades
 }
 
 #[test]
+fn a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked() {
+    let m = Machine::new(&[]);
+    let d = m.path("");
+    m.stable_brew(&d, "2.0");
+    m.flux_installed(&d, "1.0");
+    flux_library(&m);
+    std::fs::write(d.join("hangs"), "").unwrap();
+
+    let start = std::time::Instant::now();
+    let o = m.rolesmith_with(
+        &["--json", "tool", "install", "fluxed"],
+        &[("ROLESMITH_BREW_TIMEOUT", Some("1"))],
+    );
+    assert!(start.elapsed().as_secs() < 30, "{:?}", start.elapsed());
+    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
+    assert_eq!(
+        json(&o)["error"]["message"],
+        "`brew upgrade sunfmin/tap/flux` did not finish within 1 s (ROLESMITH_BREW_TIMEOUT), so it \
+         was killed; relinked it with `brew link --overwrite flux`; tool flux's check \
+         `rolesmith-test-flux --version` passes"
+    );
+    assert!(
+        m.brew_calls()
+            .contains("\nupgrade sunfmin/tap/flux\nlink --overwrite flux\n"),
+        "{}",
+        m.brew_calls()
+    );
+    // The tool is on the PATH, at the version brew poured.
+    std::fs::remove_file(d.join("hangs")).unwrap();
+    let o = m.rolesmith(&["doctor", "fluxed"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+
+    // A limit that is not a whole number of seconds is refused, never read as none.
+    let o = m.rolesmith_with(
+        &["tool", "install", "fluxed"],
+        &[("ROLESMITH_BREW_TIMEOUT", Some("2m"))],
+    );
+    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
+    assert!(
+        stderr(&o)
+            .contains("ROLESMITH_BREW_TIMEOUT is \"2m\", not a whole number of seconds above 0"),
+        "{}",
+        stderr(&o)
+    );
+}
+
+#[test]
 fn a_stable_brew_tool_is_installed_by_its_formula_alone_and_upgraded_on_another_host_there() {
     let m = Machine::new(&[]);
     let d = m.path("");
@@ -2313,9 +2365,17 @@ fn a_stable_brew_tool_is_installed_by_its_formula_alone_and_upgraded_on_another_
     // A failing install is refused at once, not tried again as a held lock is.
     std::fs::write(d.join("broken"), "").unwrap();
     let o = m.rolesmith(&["--json", "tool", "install", "fluxed"]);
-    assert_eq!(
-        json(&o)["error"]["message"],
-        "`brew install sunfmin/tap/flux` failed: Error: sunfmin/tap/flux: no bottle"
+    // Then relinked, which fails with no keg, and the tool's check is answered after it.
+    let message = json(&o)["error"]["message"].as_str().unwrap().to_owned();
+    assert!(
+        message.starts_with(
+            "`brew install sunfmin/tap/flux` failed: Error: sunfmin/tap/flux: no bottle; \
+             `brew link --overwrite flux` failed too: Error: No such keg: "
+        ) && message.ends_with(
+            "/Cellar/flux; tool flux's check `rolesmith-test-flux --version` passes, but brew \
+             has no sunfmin/tap/flux installed, not its stable 2.0"
+        ),
+        "{message}"
     );
     assert_eq!(m.brew_calls().matches("\ninstall ").count(), 1);
     std::fs::remove_file(d.join("broken")).unwrap();

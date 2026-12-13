@@ -1,7 +1,9 @@
 //! The Homebrew a `brew` tool is installed by, on the host asked for (ADR 0005):
 //! what it offers and has installed of a formula, refreshing a formula's own tap, and installing or
 //! upgrading a formula while another brew may hold its lock. Every command runs on the host, so
-//! its prefix, taps and formulae are the host's own brew's.
+//! its prefix, taps and formulae are the host's own brew's. Every command is bounded in time
+//! ([`limit`]): brew can hang (seen after it had unlinked the old version, leaving the tool off
+//! the `PATH`), so none is waited on forever, and a failed install or upgrade relinks the formula.
 
 use std::time::{Duration, Instant};
 
@@ -26,13 +28,48 @@ const LOCKED: &str = "has already locked";
 const LOCK_WAIT: Duration = Duration::from_secs(30 * 60);
 const LOCK_POLL: Duration = Duration::from_secs(1);
 
-/// Run `brew <args>` on `host` with no input, keeping its output; a host without brew is refused.
+/// How long one brew command may run before it is killed, in seconds, unless the environment
+/// variable [`LIMIT_VAR`] says otherwise.
+const LIMIT_SECS: u64 = 120;
+
+/// The environment variable that sets [`LIMIT_SECS`] for a run.
+const LIMIT_VAR: &str = "ROLESMITH_BREW_TIMEOUT";
+
+/// How long one brew command may run: [`LIMIT_VAR`]'s whole seconds, else [`LIMIT_SECS`].
+fn limit() -> Result<Duration, Failure> {
+    match std::env::var(LIMIT_VAR) {
+        Err(_) => Ok(Duration::from_secs(LIMIT_SECS)),
+        Ok(v) => match v.parse::<u64>() {
+            Ok(secs) if secs > 0 => Ok(Duration::from_secs(secs)),
+            _ => Err(Failure::new(format!(
+                "{LIMIT_VAR} is {v:?}, not a whole number of seconds above 0"
+            ))),
+        },
+    }
+}
+
+/// `script` run on `host` within [`limit`]; one that outlives it is killed, and refused saying
+/// `what` did not finish.
+fn bounded(host: &Host, script: &str, what: &str) -> Result<std::process::Output, Failure> {
+    let limit = limit()?;
+    host.sh_within(script, limit)?.ok_or_else(|| {
+        Failure::new(format!(
+            "{what}{} did not finish within {} s ({LIMIT_VAR}), so it was killed",
+            host.on(),
+            limit.as_secs()
+        ))
+    })
+}
+
+/// Run `brew <args>` on `host` with no input, within [`limit`], keeping its output; a host without
+/// brew is refused, and so is a brew that outlives the limit.
 pub fn run(host: &Host, args: &[&str]) -> Result<std::process::Output, Failure> {
     let line: Vec<String> = std::iter::once(BREW)
         .chain(args.iter().copied())
         .map(host::quote)
         .collect();
-    let out = host.sh(&line.join(" "))?;
+    let what = format!("`{BREW} {}`", args.join(" "));
+    let out = bounded(host, &line.join(" "), &what)?;
     if out.status.code() == Some(127) {
         return Err(Failure::new(format!(
             "cannot run `{BREW} {}`{}: {BREW} is not found",
@@ -133,14 +170,19 @@ fn refresh_tap(host: &Host, formula: &str) -> Result<Option<String>, Failure> {
          git -C \"$r\" pull --ff-only --quiet && touch \"$s\"",
         tap = host::quote(tap)
     );
-    let out = host.sh(&script)?;
-    if out.status.success() {
-        return Ok(None);
-    }
-    let stderr = String::from_utf8_lossy(&out.stderr);
+    let why = match bounded(host, &script, "the pull") {
+        Ok(out) if out.status.success() => return Ok(None),
+        Ok(out) => String::from_utf8_lossy(&out.stderr)
+            .trim()
+            .lines()
+            .last()
+            .unwrap_or("git exits non-zero")
+            .to_owned(),
+        Err(f) if f.message.starts_with("the pull") => f.message,
+        Err(f) => return Err(f),
+    };
     Ok(Some(format!(
-        "its tap {tap} could not be refreshed, so its stable is the tap's as it was: {}",
-        stderr.trim().lines().last().unwrap_or("git exits non-zero")
+        "its tap {tap} could not be refreshed, so its stable is the tap's as it was: {why}"
     )))
 }
 
@@ -152,25 +194,49 @@ fn tap_of(formula: &str) -> Option<&str> {
 
 /// `brew <verb> <formula>` on `host` (`install` or `upgrade`). While another brew holds the
 /// formula's lock it waits and tries again, so that two at once do one install between them;
-/// brew answers 0 to the second once the first has installed it. Any other failure is refused.
+/// brew answers 0 to the second once the first has installed it. Any other failure, a time-out
+/// among them, is refused after [`relink`]ing the formula, so that a brew that unlinked the old
+/// version and then failed or hung does not leave the tool off the `PATH`.
 pub fn change(host: &Host, verb: &str, formula: &str) -> Result<(), Failure> {
     let start = Instant::now();
     loop {
-        let out = run(host, &[verb, formula])?;
-        if out.status.success() {
-            return Ok(());
-        }
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        if stderr.contains(LOCKED) && start.elapsed() < LOCK_WAIT {
-            std::thread::sleep(LOCK_POLL);
-            continue;
-        }
-        return Err(Failure::new(format!(
-            "`brew {verb} {formula}` failed{}: {}",
-            host.on(),
-            stderr.trim()
-        )));
+        let failure = match run(host, &[verb, formula]) {
+            Ok(out) if out.status.success() => return Ok(()),
+            Ok(out) => {
+                let stderr = String::from_utf8_lossy(&out.stderr);
+                if stderr.contains(LOCKED) && start.elapsed() < LOCK_WAIT {
+                    std::thread::sleep(LOCK_POLL);
+                    continue;
+                }
+                Failure::new(format!(
+                    "`brew {verb} {formula}` failed{}: {}",
+                    host.on(),
+                    stderr.trim()
+                ))
+            }
+            Err(f) => f,
+        };
+        return Err(relink(host, formula, failure));
     }
+}
+
+/// `failure`, saying what `brew link --overwrite <name>` did after it: brew links the keg its
+/// `opt` points at, the newest complete one, so the tool is on the `PATH` again.
+fn relink(host: &Host, formula: &str, mut failure: Failure) -> Failure {
+    let name = formula.rsplit('/').next().unwrap_or(formula);
+    let said = match run(host, &["link", "--overwrite", name]) {
+        Ok(out) if out.status.success() => {
+            format!("relinked it with `brew link --overwrite {name}`")
+        }
+        Ok(out) => format!(
+            "`brew link --overwrite {name}` failed too: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ),
+        Err(f) => format!("relinking it failed too: {}", f.message),
+    };
+    failure.message.push_str("; ");
+    failure.message.push_str(&said);
+    failure
 }
 
 #[cfg(test)]
@@ -201,6 +267,11 @@ mod tests {
     fn an_install_waits_for_a_held_lock_as_long_as_spec_says() {
         // Tried again each second for up to 30 minutes.
         assert_eq!((LOCK_WAIT.as_secs(), LOCK_POLL.as_secs()), (30 * 60, 1));
+    }
+
+    #[test]
+    fn a_brew_command_is_killed_after_two_minutes() {
+        assert_eq!(LIMIT_SECS, 120);
     }
 
     #[test]
