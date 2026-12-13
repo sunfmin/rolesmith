@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 6920,
-      "test_lines": 7755,
-      "tests": 194,
+      "prod_lines": 7154,
+      "test_lines": 7989,
+      "tests": 199,
       "failures": 0,
       "test_seconds": 0.933,
-      "covered_lines": 4906,
+      "covered_lines": 5096,
       "uncovered_lines": 38
     }
   },
@@ -17,6 +17,13 @@
       "from": 0.0,
       "to": 1.0,
       "reason": "rolesmith#51: the picked survivor src/brew.rs:164 '< to <=' in change is equivalent: start.elapsed() < LOCK_WAIT and <= differ only at exactly 30 minutes elapsed, which no input brings about."
+    },
+    {
+      "suite": "rust",
+      "metric": "survived_mutants",
+      "from": 0.0,
+      "to": 1.0,
+      "reason": "src/brew.rs:201 < vs <= LOCK_WAIT: an elapsed time exactly equal to the 30-minute Duration is unobservable (Instant is nanosecond-grained), so the mutant changes nothing a run can see; the comparison predates rolesmith#211, which only re-indented it"
     }
   ],
   "kept": [
@@ -175,12 +182,6 @@
       "test": "rolesmith::entry_file::a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role",
       "hash": "9fc2ce88022867ec",
       "reason": "starts from a missing CLAUDE.md and asserts the file is the section alone, created, and deleted by an emptied record and by remove; the other test starts from a file with text of its own, so their setups conflict"
-    },
-    {
-      "suite": "rust",
-      "test": "rolesmith::global::a_global_install_goes_to_home_and_is_recorded_in_global_toml_writing_nothing_into_the_project",
-      "hash": "0255be8e54ed7e91",
-      "reason": "it asserts the global install (files under HOME, global.toml and its manifest, nothing in the project, idempotence, usage errors of --global); doctor_help_tables_what_each_source_asks_for only reads doctor's help, so no assertion maps and the setups share nothing to fold"
     },
     {
       "suite": "rust",
@@ -556,7 +557,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 87,
-      "test_seconds": 76.248
+      "test_seconds": 84.133
     }
   }
 }

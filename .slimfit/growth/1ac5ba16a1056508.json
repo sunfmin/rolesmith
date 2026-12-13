@@ -1,0 +1,10 @@
+{
+  "tree": "c5b49e4b8394f708e9836b7b3d24324cd2a84d80+d1fba762150c532c",
+  "lines": 90,
+  "serves": "rolesmith#211: bound every brew call and relink after a failed install/upgrade, so a hung brew never leaves a tool off the PATH",
+  "considered": "reusing Host::sh for brew (unbounded, the bug); a polling sh_within with drain threads (cut to a timer thread over wait_with_output); a --brew-timeout flag on four commands (an env var read in brew.rs instead); sniffing the tap-refresh time-out message (cut: a time-out there is a brew failure)",
+  "reviewer": "codex:01a27021-6b5f-7f92-b546-75ae110a74e4:default",
+  "author": "claude-code:c0f8e8bd-de98-57d9-a94e-3661769eb68d:opus",
+  "cut": "In src/install.rs, save the result of brew::change and reuse the existing post-install check for both success and failure. In src/brew.rs, reuse the formatted command name in the missing-brew refusal. In tests/doctor.rs, share the fake brew fixture’s executable creation between install or upgrade and link, and move the cellar copy before the hang branch so both upgrade paths use it.",
+  "answer": "Made all three: install.rs runs one check after brew::change and uses it on both paths; brew.rs builds the missing-brew refusal from `what`; the stand-in has one put() used by install/upgrade and link, and copies the cellar before the hang branch."
+}
