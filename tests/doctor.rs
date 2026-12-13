@@ -2135,6 +2135,7 @@ impl Machine {
         );
         let body = r#"echo "$*" >> '@D/brew-calls'
 T='@D/Taps/sunfmin/homebrew-tap'
+put() { printf '#!/bin/sh\nexit 0\n' > '@D/bin/rolesmith-test-flux'; chmod +x '@D/bin/rolesmith-test-flux'; }
 case "$1" in
   --repo) [ "$2" = sunfmin/tap ] || exit 1; echo "$T" ;;
   info) [ "$3" = sunfmin/tap/flux ] && [ ! -f '@D/unknown' ] || { echo "No available formula $3" >&2; exit 1; }
@@ -2143,11 +2144,12 @@ case "$1" in
   install|upgrade) [ "$2" = sunfmin/tap/flux ] || exit 1
     if [ -f '@D/broken' ]; then echo "Error: $2: no bottle" >&2; exit 1; fi
     if [ -f '@D/locked' ]; then rm '@D/locked'; echo "Error: A \`brew $1 $2\` process has already locked @D/flux.formula.lock." >&2; exit 1; fi
-    if [ -f '@D/hangs' ]; then cp "$T/flux.stable" '@D/cellar'; rm -f '@D/bin/rolesmith-test-flux'; sleep 600; fi
-    cp "$T/flux.stable" '@D/cellar'; printf '#!/bin/sh\nexit 0\n' > '@D/bin/rolesmith-test-flux'; chmod +x '@D/bin/rolesmith-test-flux' ;;
+    cp "$T/flux.stable" '@D/cellar'
+    if [ -f '@D/hangs' ]; then rm -f '@D/bin/rolesmith-test-flux'; sleep 600; fi
+    put ;;
   link) [ "$2 $3" = "--overwrite flux" ] || exit 1
     [ -f '@D/cellar' ] || { echo "Error: No such keg: @D/Cellar/flux" >&2; exit 1; }
-    printf '#!/bin/sh\nexit 0\n' > '@D/bin/rolesmith-test-flux'; chmod +x '@D/bin/rolesmith-test-flux' ;;
+    put ;;
   *) exit 1 ;;
 esac
 "#;
@@ -2302,17 +2304,16 @@ fn a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked() {
     assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
 
     // A limit that is not a whole number of seconds is refused, never read as none.
-    let o = m.rolesmith_with(
-        &["tool", "install", "fluxed"],
-        &[("ROLESMITH_BREW_TIMEOUT", Some("2m"))],
-    );
-    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
-    assert!(
-        stderr(&o)
-            .contains("ROLESMITH_BREW_TIMEOUT is \"2m\", not a whole number of seconds above 0"),
-        "{}",
-        stderr(&o)
-    );
+    for bad in ["2m", "0"] {
+        let o = m.rolesmith_with(
+            &["tool", "install", "fluxed"],
+            &[("ROLESMITH_BREW_TIMEOUT", Some(bad))],
+        );
+        assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
+        let said =
+            format!("ROLESMITH_BREW_TIMEOUT is \"{bad}\", not a whole number of seconds above 0");
+        assert!(stderr(&o).contains(&said), "{}", stderr(&o));
+    }
 }
 
 #[test]

@@ -72,8 +72,7 @@ pub fn run(host: &Host, args: &[&str]) -> Result<std::process::Output, Failure> 
     let out = bounded(host, &line.join(" "), &what)?;
     if out.status.code() == Some(127) {
         return Err(Failure::new(format!(
-            "cannot run `{BREW} {}`{}: {BREW} is not found",
-            args.join(" "),
+            "cannot run {what}{}: {BREW} is not found",
             host.on()
         )));
     }
