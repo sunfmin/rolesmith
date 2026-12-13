@@ -1,0 +1,22 @@
+{
+  "tree": "0e9b161946b85ab9c29a61bd902fbd8c483f17f3+d1fba762150c532c",
+  "picker": "codex:01a26f7b-e038-7a11-b986-b856c0732495:default",
+  "author": "claude-code:432662cd-16fb-5686-99d3-965879c455f8:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/library.rs:360:28: replace && with || in requires_in",
+        "why": "A dependency reached through two branches can be returned twice, and the shown tests use a single dependency path.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/sync.rs:116:5: replace shape -> Value with Default::default()",
+        "why": "The tool output assertion can still pass if the schema disappears, leaving detection to whether the conformance helper rejects a null schema.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 177
+}
