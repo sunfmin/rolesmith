@@ -126,7 +126,9 @@ fn a_global_install_goes_to_home_and_is_recorded_in_global_toml_writing_nothing_
     let o = m.rolesmith(&["sync", "--global"]);
     assert_eq!(
         String::from_utf8(o.stdout).unwrap(),
-        format!("felix/app-store-releaser at {first} into claude-code\nup to date\n")
+        format!(
+            "felix/app-store-releaser at {first} into claude-code\nup to date\n- asc: its check passes, left alone\n"
+        )
     );
     assert_eq!(snapshot(&project), before);
 }

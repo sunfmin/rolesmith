@@ -15,6 +15,8 @@ use crate::suggestions;
 ///
 /// It records each role in the project's `rolesmith.toml` (or `global.toml`) with its source, URL, the full SHA it installed and its targets, then writes, for each target, the role's core skill `rolesmith-<role>` and a skill `rolesmith-<role>-<skill>` per skill, and the same for every role it requires. Generated files are listed in `.rolesmith/manifest.json` and added to `.gitignore`; commit `rolesmith.toml`, never the generated files. Into the entry file of each target (`CLAUDE.md` for `claude-code`, `AGENTS.md` for `codex` and `agents`; the other one when only it exists and imports or links it) it writes a managed section between two fixed lines, the same in every project, that tells an agent on a fresh clone to install or upgrade rolesmith, run `rolesmith sync`, read each role's core skill and run `rolesmith doctor`; commit it. It never edits anything outside that section, nor the project's code or settings.
 ///
+/// Then it installs each program of the recorded roles, and of every role they require, whose check fails on this machine, as `rolesmith tool install --project` does (its help says how: into your own prefix, never with `sudo`), and lists every program under `tools`, so a role in use has its tools. `--no-install` checks and installs none.
+///
 /// It is idempotent: a role already recorded keeps its rev unless `--rev` is given (`rolesmith update` moves it). `--auto` installs exactly what `rolesmith suggest` lists.
 ///
 /// ## Refusals
@@ -24,7 +26,8 @@ use crate::suggestions;
 /// - a role name the record already has from another source;
 /// - a file in an install directory that the manifest does not list (it is never overwritten);
 /// - two roles requiring one role at two revs;
-/// - `--auto` with nothing to install (and it writes nothing).
+/// - `--auto` with nothing to install (and it writes nothing);
+/// - a program that cannot be installed, with `tool install`'s refusal: it exits 1, the roles kept recorded and written, so running it again installs the rest.
 ///
 /// An unknown `--into` is a usage error naming the targets.
 #[derive(clap::Args)]
@@ -44,6 +47,9 @@ pub struct Args {
 
     #[command(flatten)]
     pub place: sync::Where,
+
+    #[command(flatten)]
+    pub programs: sync::Programs,
 
     /// Install the roles at this commit of their source: any name git resolves in the clone (a
     /// SHA, a branch such as main, a tag, HEAD); the record keeps the full SHA it resolved to,
@@ -137,6 +143,7 @@ impl Command for Args {
                 }
             }
         }
-        sync::install(&place, &record)
+        let written = sync::install(&place, &record)?;
+        self.programs.install(&place, &record, written)
     }
 }

@@ -12,6 +12,7 @@ use crate::commands::Failure;
 use crate::host::Host;
 use crate::library::{Method, STABLE, ToolToml};
 use crate::machine;
+use crate::needs::Needs;
 
 /// What installing one tool did.
 pub struct Done {
@@ -169,4 +170,23 @@ fn stderr_tail(stderr: &[u8]) -> String {
     }
     let tail = &lines[lines.len().saturating_sub(STDERR_TAIL)..];
     format!("the script's stderr ends:\n{}", tail.join("\n"))
+}
+
+/// Install each program of `needs` as [`each`] does, and answer each as `--json` lists it, with
+/// `from`, the roles that name it, and the human lines.
+pub fn programs(host: &Host, needs: &Needs) -> Result<(Vec<Value>, String), Failure> {
+    let done = each(
+        host,
+        needs.programs.iter().map(|p| (p.name.as_str(), &p.toml)),
+    )?;
+    let tools = done
+        .iter()
+        .zip(&needs.programs)
+        .map(|(d, p)| {
+            let mut doc = d.json();
+            doc["from"] = json!(p.from);
+            doc
+        })
+        .collect();
+    Ok((tools, done.iter().map(Done::line).collect()))
 }
