@@ -46,7 +46,7 @@ impl Command for Args {
 
     fn run(self) -> Result<Output, Failure> {
         let root = library::find_root(&self.library);
-        match library::load(&root, self.role.as_deref()) {
+        match library::check(&root, self.role.as_deref()) {
             Ok(lib) => {
                 let roles: Vec<&str> = lib.roles.iter().map(|r| r.name.as_str()).collect();
                 let tools: Vec<&str> = lib.tools.iter().map(|t| t.name.as_str()).collect();

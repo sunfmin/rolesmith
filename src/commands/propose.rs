@@ -78,7 +78,7 @@ impl Command for Args {
             )));
         }
 
-        if let Err(problems) = library::load(&clone, self.role.as_deref()) {
+        if let Err(problems) = library::check(&clone, self.role.as_deref()) {
             let header = format!(
                 "nothing proposed: `rolesmith check` finds {} problem(s) in {}:",
                 problems.len(),

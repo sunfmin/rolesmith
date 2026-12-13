@@ -632,3 +632,85 @@ fn a_hosts_service_setting_is_refused_in_a_library() {
         "reported once, as host-only: {found:?}"
     );
 }
+
+#[test]
+fn a_tool_a_roles_text_runs_is_declared_by_it_or_a_role_it_requires() {
+    let lib = sound();
+    let root = lib.path();
+    write(
+        root,
+        "tools/foo/tool.toml",
+        "description = \"Foo\"\ncheck = \"foo --version\"\n[install]\nbrew = \"foo\"\nversion = \"1.0.0\"\n",
+    );
+    write(
+        root,
+        "roles/writer/role.toml",
+        "description = \"Writes\"\nrequires = [\"base\"]\n",
+    );
+    write(
+        root,
+        "roles/writer/core.md",
+        "# Core\n\nfoo is named here in prose.\n\nThen run `foo check` before you hand in.\n",
+    );
+    write(root, "roles/base/role.toml", "description = \"Base\"\n");
+    write(root, "roles/base/core.md", "# Base\n\nNothing runs here.\n");
+
+    let o = check(root, &["--json", "writer"]);
+    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
+    let doc: Value = serde_json::from_str(&stdout(&o)).unwrap();
+    let problems = doc["error"]["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 1, "{doc}");
+    assert_eq!(problems[0]["rule"], "tool-undeclared");
+    assert_eq!(problems[0]["file"], "roles/writer/core.md");
+    assert_eq!(
+        problems[0]["line"], 5,
+        "the backticked command, not the prose"
+    );
+    let reason = problems[0]["reason"].as_str().unwrap();
+    assert!(
+        reason.contains("`foo check`") && reason.contains("add \"foo\" to programs"),
+        "{reason}"
+    );
+
+    // The same in a skill's file and a prohibition is reported there.
+    write(root, "roles/writer/core.md", "# Core\n\nNo commands.\n");
+    write(
+        root,
+        "roles/writer/skills/ship/SKILL.md",
+        "---\nname: ship\ndescription: Use when shipping.\n---\n\n```sh\nfoo ship\n```\n",
+    );
+    assert!(has(
+        &problems_of(root, "writer"),
+        "roles/writer/skills/ship/SKILL.md",
+        "tool-undeclared"
+    ));
+
+    // Declared by the role it requires, it passes.
+    write(
+        root,
+        "roles/base/role.toml",
+        "description = \"Base\"\nprograms = [\"foo\"]\n",
+    );
+    let o = check(root, &["writer"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let o = check(root, &[]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+}
+
+fn problems_of(root: &Path, role: &str) -> Vec<(String, Option<u64>, String)> {
+    let o = check(root, &["--json", role]);
+    assert_eq!(o.status.code(), Some(1), "refused: {}", stderr(&o));
+    let doc: Value = serde_json::from_str(&stdout(&o)).unwrap();
+    doc["error"]["problems"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| {
+            (
+                p["file"].as_str().unwrap().to_owned(),
+                p["line"].as_u64(),
+                p["rule"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect()
+}

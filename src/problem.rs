@@ -36,6 +36,8 @@ pub enum Rule {
     ExternalSkill,
     /// Every program a role names has `tools/<tool>/tool.toml`.
     ToolMissing,
+    /// Every tool of the library (a directory under `tools/`) that a role's text runs is a program of the role or of a role it requires, transitively: a backticked command in `core.md`, `prohibitions.toml` or a file under `skills/` (an inline code span, or a line of a fenced code block) whose first word is the tool's name. A tool named in plain prose is not run. The problem is at the first command that runs it; the fix is to add the tool to `programs`. Only a working copy is held to it (`check`, `propose`), never a role read at a recorded rev.
+    ToolUndeclared,
     /// `tool.toml` parses.
     ToolToml,
     /// A tool's `[install]` names one method, `brew` or `script`, and a pinned `version`.
