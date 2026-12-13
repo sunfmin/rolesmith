@@ -1,5 +1,5 @@
 //! What the tests that run the built binary share: a machine of its own (HOME, XDG directories,
-//! a stand-in `gh` on PATH) and local bare git repositories as libraries; nothing reaches the
+//! stand-ins `gh` and `asc` on PATH) and local bare git repositories as libraries; nothing reaches the
 //! network.
 
 #![allow(dead_code)] // each test crate uses its own part of this
@@ -37,6 +37,12 @@ impl Machine {
         std::fs::create_dir_all(gh.parent().unwrap()).unwrap();
         std::fs::write(&gh, GH_STANDIN).unwrap();
         std::fs::set_permissions(&gh, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        // The program every fixture role declares passes its check, so `use` and `sync` install
+        // nothing: no test reaches brew.
+        let asc = m.path("bin/asc");
+        std::fs::write(&asc, "#!/bin/sh\nexit 0\n").unwrap();
+        std::fs::set_permissions(&asc, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
         m
     }
 

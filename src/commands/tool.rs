@@ -39,7 +39,7 @@ pub enum Action {
     },
     /// Install each program of a role (or one tool) whose check fails, by its pinned method.
     ///
-    /// Run it when `rolesmith doctor` names a program missing. A tool whose check passes is left alone; a `script` tool's check passes only when its stdout shows the pinned `version`. Everything runs as you, never with `sudo`. A `brew` tool is installed into brew's own prefix: `<formula>@<version>` where brew has it, else `<formula>` when brew's stable version is the pinned one. A `brew` tool with `version = "stable"` follows its formula's stable version instead: it passes only when brew has that version installed (its tap, `<user>/<repo>` of `<user>/<repo>/<formula>`, refreshed first with a `git pull` at most once a day, never `brew update`), and is otherwise installed (`brew install <formula>`) or, when an older one is installed, upgraded (`brew upgrade <formula>`). While another brew holds the formula's lock it waits and tries again. A `script` tool's script is run with `sh -c`. After installing, the tool's check must pass. Tools are installed in order; the first refusal stops it and names what was installed before it.
+    /// Run it when `rolesmith doctor` names a program missing. `rolesmith use` and `rolesmith sync` run the same install for the roles they write, unless given `--no-install`. A tool whose check passes is left alone; a `script` tool's check passes only when its stdout shows the pinned `version`. Everything runs as you, never with `sudo`. A `brew` tool is installed into brew's own prefix: `<formula>@<version>` where brew has it, else `<formula>` when brew's stable version is the pinned one. A `brew` tool with `version = "stable"` follows its formula's stable version instead: it passes only when brew has that version installed (its tap, `<user>/<repo>` of `<user>/<repo>/<formula>`, refreshed first with a `git pull` at most once a day, never `brew update`), and is otherwise installed (`brew install <formula>`) or, when an older one is installed, upgraded (`brew upgrade <formula>`). While another brew holds the formula's lock it waits and tries again. A `script` tool's script is run with `sh -c`. After installing, the tool's check must pass. Tools are installed in order; the first refusal stops it and names what was installed before it.
     ///
     /// ## Refusals
     ///
@@ -233,19 +233,7 @@ fn install_all(role: Option<String>, tool: Option<String>, host: &Host) -> Resul
 /// require, each tool once.
 fn install_project(dir: PathBuf, host: &Host) -> Result<Output, Failure> {
     let (dir, read, needs) = needs::of_project(Some(dir))?;
-    let done = install::each(
-        host,
-        needs.programs.iter().map(|p| (p.name.as_str(), &p.toml)),
-    )?;
-    let tools: Vec<Value> = done
-        .iter()
-        .zip(&needs.programs)
-        .map(|(d, p)| {
-            let mut doc = d.json();
-            doc["from"] = json!(p.from);
-            doc
-        })
-        .collect();
+    let (tools, lines) = install::programs(host, &needs)?;
     let header = format!("the roles of {}{}:\n", dir.display(), host.on());
     Ok(Output {
         json: json!({
@@ -254,6 +242,6 @@ fn install_project(dir: PathBuf, host: &Host) -> Result<Output, Failure> {
             "host": host.name(),
             "tools": tools,
         }),
-        human: header + &done.iter().map(Done::line).collect::<String>(),
+        human: header + &lines,
     })
 }

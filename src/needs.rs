@@ -121,10 +121,17 @@ pub fn of_project(dir: Option<PathBuf>) -> Result<(PathBuf, Vec<Found>, Needs), 
     }
     let place = Place::project(dir.clone());
     let record = project::Record::load(&place)?;
+    let (read, needs) = of_record(&place, &record)?;
+    Ok((dir, read, needs))
+}
+
+/// What the roles `record` at `place` records need, each at its recorded rev, with every role
+/// each requires at that same rev. Answers each role read, each once, in the order first reached.
+pub fn of_record(place: &Place, record: &project::Record) -> Result<(Vec<Found>, Needs), Failure> {
     let mut read: Vec<Found> = Vec::new();
     let mut needs = Needs::default();
     for entry in &record.role {
-        let found = project::locate(&place, entry)?;
+        let found = project::locate(place, entry)?;
         let (lib, _tree) = sources::read_role(&found)?;
         // Loaded for one role, the library holds it first and then every role it requires.
         for role in &lib.roles {
@@ -142,5 +149,5 @@ pub fn of_project(dir: Option<PathBuf>) -> Result<(PathBuf, Vec<Found>, Needs), 
             });
         }
     }
-    Ok((dir, read, needs))
+    Ok((read, needs))
 }

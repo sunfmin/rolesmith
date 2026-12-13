@@ -265,8 +265,20 @@ pub fn find_root(start: &Path) -> PathBuf {
 }
 
 /// Read the library at `root`, or only its role `only` (with `library.toml` and the tools the
-/// role names), and check it.
+/// role names), and check it: what reading a role at a recorded rev needs (`use`, `sync`,
+/// `doctor`). A working copy is checked by [`check`], which holds it to more.
 pub fn load(root: &Path, only: Option<&str>) -> Result<Library, Vec<Problem>> {
+    read(root, only, false)
+}
+
+/// [`load`], and the rules only a working copy is held to, as `rolesmith check` and `propose`
+/// apply them: every tool a role's text runs is declared (`tool-undeclared`). A rev already
+/// recorded is read by [`load`], so a rule new to rolesmith never breaks a project pinned before it.
+pub fn check(root: &Path, only: Option<&str>) -> Result<Library, Vec<Problem>> {
+    read(root, only, true)
+}
+
+fn read(root: &Path, only: Option<&str>, working_copy: bool) -> Result<Library, Vec<Problem>> {
     let mut c = Checker {
         root,
         problems: Vec::new(),
@@ -291,6 +303,9 @@ pub fn load(root: &Path, only: Option<&str>) -> Result<Library, Vec<Problem>> {
         }
     }
     c.check_requires();
+    if working_copy {
+        c.check_undeclared(&roles);
+    }
 
     let named = std::mem::take(&mut c.programs);
     let mut tool_names = named.clone();
@@ -328,21 +343,27 @@ impl Library {
     /// The roles `name` requires, transitively, each once, in the order first reached; not `name`
     /// itself. Every one is among [`Library::roles`] when the library was loaded for `name`.
     pub fn requires(&self, name: &str) -> Vec<&Role> {
-        let mut found: Vec<&Role> = Vec::new();
-        let mut pending = vec![name];
-        let mut next = 0;
-        while let Some(at) = pending.get(next).copied() {
-            next += 1;
-            let role = self.roles.iter().find(|r| r.name == at);
-            for req in role.into_iter().flat_map(|r| &r.toml.requires) {
-                if req != name && !pending.contains(&req.as_str()) {
-                    pending.push(req);
-                    found.extend(self.roles.iter().find(|r| &r.name == req));
-                }
+        requires_in(&self.roles, name)
+    }
+}
+
+/// The roles among `roles` that `name` requires, transitively, each once, in the order first
+/// reached; not `name` itself.
+fn requires_in<'a>(roles: &'a [Role], name: &str) -> Vec<&'a Role> {
+    let mut found: Vec<&Role> = Vec::new();
+    let mut pending = vec![name];
+    let mut next = 0;
+    while let Some(at) = pending.get(next).copied() {
+        next += 1;
+        let role = roles.iter().find(|r| r.name == at);
+        for req in role.into_iter().flat_map(|r| &r.toml.requires) {
+            if req != name && !pending.contains(&req.as_str()) {
+                pending.push(req);
+                found.extend(roles.iter().find(|r| &r.name == req));
             }
         }
-        found
     }
+    found
 }
 
 /// Whether `name` is a role of the library at `root`.
@@ -552,6 +573,45 @@ impl Checker<'_> {
         let starts: Vec<String> = self.requires.keys().cloned().collect();
         for start in starts {
             self.visit(&start, &mut Vec::new(), &mut done);
+        }
+    }
+
+    /// Each tool of the library (a directory under `tools/`) that the text of a role among
+    /// `roles` runs and that neither it nor a role it requires, transitively, declares: a problem
+    /// at the first backticked command that runs it.
+    fn check_undeclared(&mut self, roles: &[Role]) {
+        let tools = subdirectories(&self.root.join("tools"));
+        for at in roles {
+            let role = &at.name;
+            let declared: Vec<&String> = std::iter::once(at)
+                .chain(requires_in(roles, role))
+                .flat_map(|r| &r.toml.programs)
+                .collect();
+            let dir = self.root.join("roles").join(role);
+            let files = [dir.join("core.md"), dir.join("prohibitions.toml")]
+                .into_iter()
+                .chain(files_under(&dir.join("skills")));
+            let mut seen = BTreeSet::new();
+            for file in files {
+                // A file missing or not text is another rule's problem.
+                let Ok(text) = std::fs::read_to_string(&file) else {
+                    continue;
+                };
+                for (line, command) in commands(&text) {
+                    let tool = command.split_whitespace().next().unwrap_or_default();
+                    if tools.binary_search_by(|t| t.as_str().cmp(tool)).is_err()
+                        || declared.iter().any(|p| *p == tool)
+                        || !seen.insert(tool.to_owned())
+                    {
+                        continue;
+                    }
+                    let reason = format!(
+                        "role {role} runs tool {tool} (`{command}`), which neither its programs nor those of a role it requires declare: add \"{tool}\" to programs in roles/{role}/role.toml"
+                    );
+                    let rel = relative(self.root, &file);
+                    self.problem(rel, Some(line), Rule::ToolUndeclared, reason);
+                }
+            }
         }
     }
 
@@ -921,6 +981,48 @@ fn line_of(text: &str, offset: usize) -> usize {
         + 1
 }
 
+/// Each backticked command of the Markdown (or TOML) `text`, trimmed, with its line: the text of
+/// each inline code span, read within its line, and each line of a fenced code block. A run of
+/// backticks with no closing run of the same length opens no span.
+fn commands(text: &str) -> Vec<(usize, &str)> {
+    let mut found = Vec::new();
+    let mut fence: Option<&str> = None;
+    for (i, line) in text.lines().enumerate() {
+        let n = i + 1;
+        let trimmed = line.trim();
+        if let Some(marker) = fence {
+            if trimmed.starts_with(marker) {
+                fence = None;
+            } else if !trimmed.is_empty() {
+                found.push((n, trimmed));
+            }
+            continue;
+        }
+        if let Some(marker) = ["```", "~~~"].into_iter().find(|m| trimmed.starts_with(m)) {
+            fence = Some(marker);
+            continue;
+        }
+        let mut rest = line;
+        while let Some(start) = rest.find('`') {
+            let after = &rest[start..];
+            let body = after.trim_start_matches('`');
+            let run = &after[..after.len() - body.len()];
+            // The closing run: as many backticks, with none beside it.
+            let close = body.match_indices(run).find(|(at, _)| {
+                !body[at + run.len()..].starts_with('`') && !body[..*at].ends_with('`')
+            });
+            match close {
+                Some((at, _)) => {
+                    found.push((n, body[..at].trim()));
+                    rest = &body[at + run.len()..];
+                }
+                None => rest = body,
+            }
+        }
+    }
+    found
+}
+
 /// The names of the visible subdirectories of `dir`, sorted; none if it does not exist.
 fn subdirectories(dir: &Path) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -1085,6 +1187,21 @@ mod tests {
                 && p.rule == Rule::Core
                 && p.reason == "is not UTF-8 text"),
             "{found:?}"
+        );
+    }
+
+    #[test]
+    fn commands_are_inline_code_spans_and_fenced_lines_never_prose() {
+        let text = "Run `foo check` and ``bar `x` y``, not foo itself.\nAn open ` tick\n```sh\nbaz --help\n\n```\n`` `q` ``\n`a ``b`` c`\n";
+        assert_eq!(
+            commands(text),
+            [
+                (1, "foo check"),
+                (1, "bar `x` y"),
+                (4, "baz --help"),
+                (7, "`q`"),
+                (8, "a ``b`` c")
+            ]
         );
     }
 

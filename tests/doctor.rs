@@ -1175,6 +1175,7 @@ fn project_library(m: &Machine) -> PathBuf {
         "web",
         "--into",
         "claude-code",
+        "--no-install",
         "--project",
         dir.to_str().unwrap(),
     ]);
@@ -2328,4 +2329,110 @@ fn a_stable_brew_tool_is_installed_by_its_formula_alone_and_upgraded_on_another_
     );
     assert!(!m.brew_calls().contains('@'), "{}", m.brew_calls());
     assert_eq!(std::fs::read_to_string(d.join("cellar")).unwrap(), "2.0");
+}
+
+#[test]
+fn use_and_sync_install_the_programs_of_the_roles_they_write_unless_told_not_to() {
+    let m = Machine::new(&[]);
+    let swiftlint = brewed(
+        "rolesmith-test-swiftlint --version",
+        "swiftlint",
+        "0.57.0",
+        "",
+    );
+    let old = brewed("rolesmith-test-old --version", "old", "1.0.0", "");
+    let app = format!("{}requires = [\"base\"]\n", role(&["asc"], &[]));
+    m.source(&[
+        ("roles/app/role.toml", &app),
+        // A role read at a recorded rev is not held to tool-undeclared: it installs.
+        ("roles/app/core.md", "Run `xcodegen generate`.\n"),
+        ("roles/base/role.toml", &role(&["swiftlint"], &[])),
+        ("roles/base/core.md", "Core.\n"),
+        ("roles/legacy/role.toml", &role(&["old"], &[])),
+        ("roles/legacy/core.md", "Core.\n"),
+        (
+            "tools/asc/tool.toml",
+            &brewed("asc --version", "asc", "7.0.0", ""),
+        ),
+        ("tools/swiftlint/tool.toml", &swiftlint),
+        ("tools/old/tool.toml", &old),
+        (
+            "tools/xcodegen/tool.toml",
+            &brewed("xcodegen --version", "xcodegen", "2.42.0", ""),
+        ),
+    ]);
+    m.formula("swiftlint@0.57.0", "0.57.0", "rolesmith-test-swiftlint");
+    m.formula("old", "2.0.0", "rolesmith-test-old");
+    let dir = m.path("project");
+    std::fs::create_dir_all(&dir).unwrap();
+    let p = dir.to_str().unwrap();
+
+    // --no-install writes the role and asks brew nothing.
+    let o = m.rolesmith(&[
+        "--json",
+        "use",
+        "app",
+        "--into",
+        "claude-code",
+        "--project",
+        p,
+        "--no-install",
+    ]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    assert_eq!(json(&o)["tools"], serde_json::json!([]));
+    assert_eq!(m.brew_calls(), "");
+
+    // use installs the failing program of the role it requires, and leaves the passing one.
+    let o = m.rolesmith(&[
+        "--json",
+        "use",
+        "app",
+        "--into",
+        "claude-code",
+        "--project",
+        p,
+    ]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let doc = json(&o);
+    conforms(&doc, &shape("use"));
+    assert_eq!(
+        doc["tools"],
+        serde_json::json!([
+            { "name": "asc", "method": null, "formula": null, "from": ["felix/app"] },
+            { "name": "swiftlint", "method": "brew", "formula": "swiftlint@0.57.0", "from": ["felix/base"] },
+        ])
+    );
+    assert!(m.brew_calls().contains("install swiftlint@0.57.0"));
+
+    // sync finds them installed and asks brew nothing more.
+    let before = m.brew_calls();
+    let o = m.rolesmith(&["sync", "--project", p]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let human = String::from_utf8(o.stdout).unwrap();
+    assert!(
+        human.contains("- swiftlint: its check passes, left alone"),
+        "{human}"
+    );
+    assert_eq!(m.brew_calls(), before);
+
+    // A program that cannot be installed fails the command with tool install's refusal, the role
+    // kept recorded and written.
+    let o = m.rolesmith(&["use", "legacy", "--into", "claude-code", "--project", p]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(
+        stderr(&o).contains("brew offers old 2.0.0, not the pinned 1.0.0")
+            && stderr(&o).contains("run it again to install the rest"),
+        "{}",
+        stderr(&o)
+    );
+    let record = std::fs::read_to_string(dir.join("rolesmith.toml")).unwrap();
+    assert!(record.contains("name = \"legacy\""), "{record}");
+    assert!(
+        dir.join(".claude/skills/rolesmith-legacy/SKILL.md")
+            .is_file()
+    );
+    let o = m.rolesmith(&["sync", "--project", p]);
+    assert_eq!(o.status.code(), Some(1), "sync installs it too");
+    let o = m.rolesmith(&["sync", "--project", p, "--no-install"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
 }

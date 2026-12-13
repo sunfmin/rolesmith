@@ -1,0 +1,10 @@
+{
+  "tree": "0e9b161946b85ab9c29a61bd902fbd8c483f17f3+d1fba762150c532c",
+  "lines": 144,
+  "serves": "rolesmith#210",
+  "considered": "Reused tool install --project's needs::of_project (split into of_record) and its tools JSON (moved into install::programs, shared by tool install --project, use and sync); reused files_under, subdirectories, relative and Library::requires (now requires_in) for the scan",
+  "reviewer": "codex:01a26f7a-80d0-7aa1-875e-a3364fde0b22:default",
+  "author": "claude-code:432662cd-16fb-5686-99d3-965879c455f8:opus",
+  "cut": "In src/library.rs, reuse the parsed roles’ program lists and share the existing transitive `requires` expansion with the undeclared-tool check, deleting the cloned `declared` map and the second dependency walk. Search the sorted tool-directory list directly instead of building another set. In tests/check.rs, assert the skill diagnostic directly in the JSON and delete the single-use `problems_of` converter.",
+  "answer": "Made all three: check_undeclared reads each parsed Role and requires_in (Library::requires now calls it), the declared map and declares() are gone; tools binary-searched in subdirectories(); problems_of deleted, the skill problem asserted from the JSON. The rest is the issue: the backtick scanner, the rule, the --no-install flag and install step, help and the use/sync shape."
+}

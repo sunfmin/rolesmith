@@ -6,13 +6,20 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 use super::{Command, Failure, Output};
+use crate::host::Host;
+use crate::install;
+use crate::needs;
 use crate::project::{self, Place, Record, Synced};
 
 /// Make the generated files equal what the record (`rolesmith.toml`, or `global.toml` with `--global`) says.
 ///
 /// Run it after cloning a project, after editing `rolesmith.toml` by hand, or when `rolesmith status` shows drift. It writes only the files that differ and deletes only files the manifest lists that the record no longer generates. A source the record names that this machine lacks is added from the record's `url`. It writes the managed section of each target's entry file again when it differs, and takes it out of an entry file no target names. A record with no roles is an answer that writes nothing.
 ///
+/// Then it installs each program of the recorded roles, and of every role they require, whose check fails on this machine, as `rolesmith tool install --project` does (its help says how), and lists every program under `tools`. `--no-install` checks and installs none.
+///
 /// ## Refusals
+///
+/// - a program that cannot be installed, with `tool install`'s refusal: it exits 1, the files already written and kept, so running it again installs the rest;
 ///
 /// - a `--project` that is not a directory, or a record that does not parse or names an unknown target;
 /// - a file in an install directory that the manifest does not list;
@@ -22,6 +29,46 @@ use crate::project::{self, Place, Record, Synced};
 pub struct Args {
     #[command(flatten)]
     pub place: Where,
+
+    #[command(flatten)]
+    pub programs: Programs,
+}
+
+/// `--no-install`, of `use` and `sync`.
+#[derive(clap::Args)]
+pub struct Programs {
+    /// Leave the roles' programs as they are: check and install none.
+    #[arg(long)]
+    pub no_install: bool,
+}
+
+impl Programs {
+    /// After the roles of `record` at `place` are recorded and written, install each program of
+    /// them, and of every role they require, whose check fails, as `tool install --project` does,
+    /// and add them to `output` under `tools`. A refusal says the roles are kept, so running the
+    /// command again finishes.
+    pub fn install(
+        self,
+        place: &Place,
+        record: &Record,
+        mut output: Output,
+    ) -> Result<Output, Failure> {
+        if self.no_install {
+            output.json["tools"] = json!([]);
+            return Ok(output);
+        }
+        let (_, needs) = needs::of_record(place, record)?;
+        let (tools, lines) = install::programs(&Host::Here, &needs).map_err(|f| {
+            Failure::new(format!(
+                "{}; the roles are recorded in {} and their skills written: run it again to install the rest",
+                f.message,
+                place.record_name()
+            ))
+        })?;
+        output.json["tools"] = json!(tools);
+        output.human.push_str(&lines);
+        Ok(output)
+    }
 }
 
 /// Where `use`, `sync`, `status`, `update` and `remove` work: a project, or the user's global
@@ -59,7 +106,8 @@ impl Command for Args {
         let place = self.place.place()?;
         let record = Record::load(&place)?;
         let synced = project::sync(&place, &record)?;
-        Ok(output(&place, &record, &synced))
+        let written = output(&place, &record, &synced);
+        self.programs.install(&place, &record, written)
     }
 }
 
@@ -97,7 +145,20 @@ pub fn shape() -> Value {
             "written": { "type": "array", "items": { "type": "string" },
                          "description": "files written because they differed, relative to the project (to HOME for --global)" },
             "removed": { "type": "array", "items": { "type": "string" },
-                         "description": "generated files deleted, relative to the project (to HOME for --global)" }
+                         "description": "generated files deleted, relative to the project (to HOME for --global)" },
+            "tools": { "type": "array",
+                       "description": "use and sync: each program of the roles and of the roles they require, checked and installed when its check failed; empty with --no-install",
+                       "items": {
+                "type": "object", "required": ["name", "method", "formula", "from"],
+                "properties": {
+                    "name": { "type": "string" },
+                    "method": { "enum": ["brew", "script", null],
+                                "description": "how it was installed; null when its check already passed" },
+                    "formula": { "type": ["string", "null"], "description": "the formula brew installed; null otherwise" },
+                    "from": { "type": "array", "items": { "type": "string" },
+                              "description": "the roles that name it, as <source>/<role>" }
+                }
+            } }
         }
     })
 }
