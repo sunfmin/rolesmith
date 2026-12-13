@@ -1028,10 +1028,7 @@ fn commands(text: &str) -> Vec<(usize, &str)> {
             });
             match close {
                 Some((at, _)) => {
-                    let span = body[..at].trim();
-                    if !span.is_empty() {
-                        found.push((n, span));
-                    }
+                    found.push((n, body[..at].trim()));
                     rest = &body[at + run.len()..];
                 }
                 None => rest = body,
