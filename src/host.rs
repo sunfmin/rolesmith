@@ -2,7 +2,10 @@
 //! over ssh. This is the one place a shell line is run for a tool, and the only place that builds
 //! the `ssh` command line; the other host needs nothing of rolesmith, only `sh`.
 
+use std::os::unix::process::CommandExt;
 use std::process::{Command, Output, Stdio};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::Duration;
 
 use crate::commands::Failure;
 
@@ -42,7 +45,48 @@ impl Host {
     /// host it runs as `ssh -o BatchMode=yes -- <host> sh -c '<script>'`, so ssh never asks for a
     /// password; ssh failing to reach the host is a failure naming it, never the script's answer.
     pub fn sh(&self, script: &str) -> Result<Output, Failure> {
-        let mut cmd = match self {
+        let out = self
+            .command(script)
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| self.cannot_run(script, &e))?;
+        self.reached(out)
+    }
+
+    /// [`Host::sh`], ended once `limit` has passed: then its whole process group (here `sh` and all
+    /// it started; on another host, `ssh`) is killed with SIGKILL, and the answer is `None`.
+    pub fn sh_within(&self, script: &str, limit: Duration) -> Result<Option<Output>, Failure> {
+        let child = self
+            .command(script)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .process_group(0)
+            .spawn()
+            .map_err(|e| self.cannot_run(script, &e))?;
+        // The group's id is the child's pid (`process_group(0)`); a negative pid names the group.
+        let group = -i32::try_from(child.id()).unwrap_or(i32::MAX);
+        let (finished, timer) = mpsc::channel::<()>();
+        let killer = std::thread::spawn(move || {
+            let late = matches!(timer.recv_timeout(limit), Err(RecvTimeoutError::Timeout));
+            if late {
+                // SAFETY: kill(2) takes no pointers; it signals the group this call started.
+                unsafe { libc::kill(group, libc::SIGKILL) };
+            }
+            late
+        });
+        let out = child.wait_with_output();
+        let _ = finished.send(());
+        if killer.join().unwrap_or(true) {
+            return Ok(None);
+        }
+        self.reached(out.map_err(|e| self.cannot_run(script, &e))?)
+            .map(Some)
+    }
+
+    /// The command that runs `script` with `sh -c` on this host.
+    fn command(&self, script: &str) -> Command {
+        match self {
             Host::Here => {
                 let mut cmd = Command::new("sh");
                 cmd.arg("-c").arg(script);
@@ -55,11 +99,19 @@ impl Host {
                     .arg(quote(script));
                 cmd
             }
-        };
-        let out = cmd.stdin(Stdio::null()).output().map_err(|e| match self {
+        }
+    }
+
+    /// Why `script` could not be started on this host.
+    fn cannot_run(&self, script: &str, e: &std::io::Error) -> Failure {
+        match self {
             Host::Here => Failure::new(format!("cannot run `sh -c {script}`: {e}")),
             Host::Ssh(host) => Failure::new(format!("cannot run `ssh` to reach {host}: {e}")),
-        })?;
+        }
+    }
+
+    /// `out`, unless it is ssh saying it could not reach the host.
+    fn reached(&self, out: Output) -> Result<Output, Failure> {
         if let Host::Ssh(host) = self
             && out.status.code() == Some(SSH_UNREACHABLE)
         {

@@ -485,3 +485,17 @@ name = "a-record-is-served-by-the-source-with-its-url"
 says = '''A record's role is found by the library it came from, not by the name another machine gave it: when this machine has no source of the recorded name but has one with the recorded `url`, `sync`, `status`, `update`, `use` and `doctor --project` read the role from that source (`status` names it as `served_by`), and the record is not rewritten, so a committed `rolesmith.toml` stays the same on every machine.'''
 source = "src/help/sources.md:18"
 check = ["test a_record_naming_a_source_this_machine_lacks_is_served_by_the_source_with_its_url"]
+
+# tests/doctor.rs a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked (a brew stand-in pours, unlinks the program and sleeps; the limit is 1 s)
+[[promise]]
+name = "a-hung-brew-is-killed-and-the-tool-relinked"
+says = '''Installing or upgrading a tool never leaves it off the `PATH` beyond a short bound, and never waits forever on brew.'''
+source = "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:14"
+check = ["test a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked"]
+
+# tests/doctor.rs a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked (limit 1 s; the answer names it, the relink and the check after), a_stable_brew_tool_is_installed_by_its_formula_alone_and_upgraded_on_another_host_there (a failed install relinks, and says the link failed with no keg)
+[[promise]]
+name = "a-brew-command-is-killed-past-its-limit-and-a-failed-install-relinks"
+says = '''Every brew command rolesmith runs gets 120 seconds (`ROLESMITH_BREW_TIMEOUT=<seconds>` sets another limit for a run); past it, its process group is killed with SIGKILL and the command is refused, naming the limit.'''
+source = "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:17"
+check = ["test a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked, a_stable_brew_tool_is_installed_by_its_formula_alone_and_upgraded_on_another_host_there"]

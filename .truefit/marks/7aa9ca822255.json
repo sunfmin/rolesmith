@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "The tool was off the `PATH` for those minutes, and every gate that ran it failed.",
+  "source": "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:8"
+}

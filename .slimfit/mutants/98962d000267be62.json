@@ -1,0 +1,22 @@
+{
+  "tree": "c5b49e4b8394f708e9836b7b3d24324cd2a84d80+d1fba762150c532c",
+  "picker": "codex:01a27021-728b-76a1-a3ff-24b4115f5069:default",
+  "author": "claude-code:c0f8e8bd-de98-57d9-a94e-3661769eb68d:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/brew.rs:43:30: replace > with >= in limit",
+        "why": "The tests pass a one-second limit and reject malformed input, leaving a parsed zero unchecked.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/brew.rs:201:63: replace < with <= in change",
+        "why": "The lock test retries immediately, leaving the retry decision at the exact 30-minute cutoff unchecked.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 113
+}
