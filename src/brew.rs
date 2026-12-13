@@ -170,19 +170,14 @@ fn refresh_tap(host: &Host, formula: &str) -> Result<Option<String>, Failure> {
          git -C \"$r\" pull --ff-only --quiet && touch \"$s\"",
         tap = host::quote(tap)
     );
-    let why = match bounded(host, &script, "the pull") {
-        Ok(out) if out.status.success() => return Ok(None),
-        Ok(out) => String::from_utf8_lossy(&out.stderr)
-            .trim()
-            .lines()
-            .last()
-            .unwrap_or("git exits non-zero")
-            .to_owned(),
-        Err(f) if f.message.starts_with("the pull") => f.message,
-        Err(f) => return Err(f),
-    };
+    let out = bounded(host, &script, &format!("the refresh of the tap {tap}"))?;
+    if out.status.success() {
+        return Ok(None);
+    }
+    let stderr = String::from_utf8_lossy(&out.stderr);
     Ok(Some(format!(
-        "its tap {tap} could not be refreshed, so its stable is the tap's as it was: {why}"
+        "its tap {tap} could not be refreshed, so its stable is the tap's as it was: {}",
+        stderr.trim().lines().last().unwrap_or("git exits non-zero")
     )))
 }
 

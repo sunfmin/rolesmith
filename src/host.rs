@@ -2,10 +2,10 @@
 //! over ssh. This is the one place a shell line is run for a tool, and the only place that builds
 //! the `ssh` command line; the other host needs nothing of rolesmith, only `sh`.
 
-use std::io::Read;
 use std::os::unix::process::CommandExt;
 use std::process::{Command, Output, Stdio};
-use std::time::{Duration, Instant};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::Duration;
 
 use crate::commands::Failure;
 
@@ -56,7 +56,7 @@ impl Host {
     /// [`Host::sh`], ended once `limit` has passed: then its whole process group (here `sh` and all
     /// it started; on another host, `ssh`) is killed with SIGKILL, and the answer is `None`.
     pub fn sh_within(&self, script: &str, limit: Duration) -> Result<Option<Output>, Failure> {
-        let mut child = self
+        let child = self
             .command(script)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -64,38 +64,24 @@ impl Host {
             .process_group(0)
             .spawn()
             .map_err(|e| self.cannot_run(script, &e))?;
-        let drain = |pipe: Option<Box<dyn Read + Send>>| {
-            std::thread::spawn(move || {
-                let mut bytes = Vec::new();
-                if let Some(mut pipe) = pipe {
-                    let _ = pipe.read_to_end(&mut bytes);
-                }
-                bytes
-            })
-        };
-        let stdout = drain(child.stdout.take().map(|p| Box::new(p) as _));
-        let stderr = drain(child.stderr.take().map(|p| Box::new(p) as _));
-        let deadline = Instant::now() + limit;
-        let status = loop {
-            if let Some(status) = child.try_wait().map_err(|e| self.cannot_run(script, &e))? {
-                break status;
-            }
-            if Instant::now() >= deadline {
-                // The group's id is the child's pid (`process_group(0)`); a negative pid names it.
-                let group = -i32::try_from(child.id()).unwrap_or(i32::MAX);
+        // The group's id is the child's pid (`process_group(0)`); a negative pid names the group.
+        let group = -i32::try_from(child.id()).unwrap_or(i32::MAX);
+        let (finished, timer) = mpsc::channel::<()>();
+        let killer = std::thread::spawn(move || {
+            let late = matches!(timer.recv_timeout(limit), Err(RecvTimeoutError::Timeout));
+            if late {
                 // SAFETY: kill(2) takes no pointers; it signals the group this call started.
                 unsafe { libc::kill(group, libc::SIGKILL) };
-                let _ = child.wait();
-                return Ok(None);
             }
-            std::thread::sleep(Duration::from_millis(20));
-        };
-        let out = Output {
-            status,
-            stdout: stdout.join().unwrap_or_default(),
-            stderr: stderr.join().unwrap_or_default(),
-        };
-        self.reached(out).map(Some)
+            late
+        });
+        let out = child.wait_with_output();
+        let _ = finished.send(());
+        if killer.join().unwrap_or(true) {
+            return Ok(None);
+        }
+        self.reached(out.map_err(|e| self.cannot_run(script, &e))?)
+            .map(Some)
     }
 
     /// The command that runs `script` with `sh -c` on this host.
