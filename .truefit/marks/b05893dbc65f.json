@@ -1,5 +1,5 @@
 {
   "mark": "promise",
   "sentence": "The tap is read from brew's clone only: `sync` never runs `brew tap` or fetches it, and a tap not tapped is named in the file and by `doctor --global`.",
-  "source": "docs/adr/0014-the-users-global-file-is-generated-whole-from-the-libraries.md:46"
+  "source": "docs/adr/0015-the-users-global-file-is-generated-whole-from-the-libraries.md:46"
 }

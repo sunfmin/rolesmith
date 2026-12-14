@@ -1,4 +1,4 @@
-# 0014. The user's global file is generated whole, from the libraries
+# 0015. The user's global file is generated whole, from the libraries
 
 Status: accepted, 2026-12-14 (a factorium worker, for Felix; the owner decided it in a grilling
 session that day).

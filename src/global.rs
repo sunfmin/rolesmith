@@ -1,6 +1,6 @@
 //! The user's global file: the one entry file every agent of the user reads first, generated
 //! whole by `rolesmith sync --global` into `$XDG_DATA_HOME/rolesmith/global/AGENTS.md`, and the
-//! links to it from each agent's user entry file (ADR 0014). It holds no hand-written text: what
+//! links to it from each agent's user entry file (ADR 0015). It holds no hand-written text: what
 //! the user wants every agent to read lives in a library's `global.md`.
 //!
 //! Its text is made of what this machine already holds, read offline: each source's `global.md`,

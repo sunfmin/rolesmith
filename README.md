@@ -25,7 +25,7 @@ setup of its own.
 
 `rolesmith sync --global` generates the user's global file, which `~/.claude/CLAUDE.md` and
 `~/.codex/AGENTS.md` link to: each library's global.md, every role, and the agent tools of the
-taps the libraries name. It is never edited by hand ([ADR 0014](docs/adr/0014-the-users-global-file-is-generated-whole-from-the-libraries.md)).
+taps the libraries name. It is never edited by hand ([ADR 0015](docs/adr/0015-the-users-global-file-is-generated-whole-from-the-libraries.md)).
 
 `rolesmith --help` is the manual: what each command is for, grouped by who runs it, and its topics.
 Run `rolesmith <command> --help` before a command's first run; `rolesmith help composing` says how to
