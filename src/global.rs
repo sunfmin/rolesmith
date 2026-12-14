@@ -69,14 +69,7 @@ struct Tap {
 /// Where the global file and its links go, without reading anything: what a refusal before any
 /// write needs.
 pub fn paths() -> Result<(PathBuf, PathBuf), Failure> {
-    let home = match std::env::var_os("HOME") {
-        Some(home) if Path::new(&home).is_absolute() => PathBuf::from(home),
-        _ => {
-            return Err(Failure::new(
-                "HOME is not set; the global file is linked under it",
-            ));
-        }
-    };
+    let home = crate::project::Place::global()?.root;
     Ok((sources::data_dir()?.join(FILE), home))
 }
 
@@ -448,6 +441,23 @@ pub fn drift(plan: &Plan) -> Result<Vec<(String, String)>, Failure> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tap_is_named_as_brew_tap_takes_it() {
+        assert!(crate::library::valid_tap("sunfmin/tap"));
+        for bad in [
+            ".x/tap",
+            "u/.t",
+            "u/t@p",
+            "u@x/t",
+            "u/",
+            "/t",
+            "u/homebrew-t",
+            "ut",
+        ] {
+            assert!(!crate::library::valid_tap(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn a_formula_is_listed_only_when_marked_for_agents_and_not_disabled() {

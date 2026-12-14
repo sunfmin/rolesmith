@@ -271,7 +271,11 @@ fn a_global_install_does_not_overwrite_a_skill_rolesmith_did_not_generate() {
 /// `brew --repository`, with `<machine>/brew`; anything else fails, so a test sees any other use.
 const BREW_STANDIN: &str = r#"#!/bin/sh
 printf '%s\n' "$*" >> "$BREW_STANDIN/calls"
-if [ "$*" = "--repository" ]; then echo "$BREW_STANDIN"; exit 0; fi
+if [ "$*" = "--repository" ]; then
+    echo "$BREW_STANDIN"
+    if [ -e "$BREW_STANDIN/fails" ]; then exit 1; fi
+    exit 0
+fi
 echo "the stand-in brew answers only --repository" >&2
 exit 1
 "#;
@@ -443,6 +447,12 @@ fn a_tap_not_tapped_is_named_never_fetched_and_doctor_global_finds_it() {
         text.contains("`brew tap fake/tap`, then `rolesmith sync --global`"),
         "{text}"
     );
+
+    // A brew that fails is not believed, whatever it printed.
+    std::fs::create_dir_all(m.path("brew/Library/Taps/fake/homebrew-tap/Formula")).unwrap();
+    std::fs::write(m.path("brew/fails"), "").unwrap();
+    let (_, out, _) = offline(&m, &["sync", "--global"]);
+    assert_eq!(out["global"]["untapped"], json!(["fake/tap"]));
 
     let (code, doc, err) = offline(&m, &["doctor", "--global"]);
     assert_eq!(code, Some(1), "{err}");
