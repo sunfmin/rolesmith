@@ -426,6 +426,24 @@ fn sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_of
         human.contains("up to date\n") && !human.contains("wrote"),
         "{human}"
     );
+
+    // A link put back alone is a change, not up to date.
+    std::fs::remove_file(m.path("home/.codex/AGENTS.md")).unwrap();
+    let human = String::from_utf8(offline_human(&m, &["sync", "--global"]).stdout).unwrap();
+    assert!(
+        human.contains("linked ~/.codex/AGENTS.md") && !human.contains("up to date"),
+        "{human}"
+    );
+
+    // A path that cannot be read is refused, never taken to be missing.
+    std::fs::remove_dir_all(m.path("home/.claude")).unwrap();
+    std::fs::write(m.path("home/.claude"), "a file where a directory goes\n").unwrap();
+    let (code, _, err) = offline(&m, &["sync", "--global"]);
+    assert_eq!(code, Some(1), "{err}");
+    assert!(
+        err.contains("cannot read") && err.contains(".claude/CLAUDE.md"),
+        "{err}"
+    );
 }
 
 #[test]
