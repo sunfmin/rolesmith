@@ -72,7 +72,9 @@ impl Machine {
             self.path("bin").display(),
             std::env::var("PATH").unwrap()
         );
+        std::fs::create_dir_all(self.path("tmp")).unwrap();
         cmd.env("HOME", self.path("home"))
+            .env("TMPDIR", self.path("tmp"))
             .env("XDG_CONFIG_HOME", self.path("config"))
             .env("XDG_DATA_HOME", self.path("data"))
             .env("PATH", path)
@@ -1750,7 +1752,19 @@ impl Machine {
                 None => cmd.env_remove(name),
             };
         }
-        cmd.output().expect("the binary runs")
+        let o = cmd.output().expect("the binary runs");
+        self.left_no_temporary(args);
+        o
+    }
+
+    /// Fails the test if the run of `args` left anything in its `TMPDIR`: a run removes what it
+    /// makes there, even one that ends by running another program in its place.
+    fn left_no_temporary(&self, args: &[&str]) {
+        let left: Vec<_> = std::fs::read_dir(self.path("tmp"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert!(left.is_empty(), "{args:?} left {left:?} in TMPDIR");
     }
 
     /// A stand-in `name` on `PATH` that notes each run in `<name>-ran`, reading no stdin, then

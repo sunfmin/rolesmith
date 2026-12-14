@@ -72,7 +72,7 @@ impl Command for Args {
     fn run(self) -> Result<Output, Failure> {
         let record = Sources::load()?;
         let found = sources::resolve(&record, &self.role, None)?;
-        let (lib, _tree) = sources::read_role(&found)?;
+        let (lib, tree) = sources::read_role(&found)?;
         let role = &lib.roles[0];
         let map = ServiceMap::load()?;
         let credentials: Vec<&Credential> = role
@@ -193,6 +193,9 @@ impl Command for Args {
             };
             variables.insert(name.to_string(), value);
         }
+        // The role's tree is removed now: `exec` below replaces this process, and nothing it
+        // holds is dropped then.
+        drop(tree);
         if let Some((program, args)) = self.command.split_first() {
             let e = std::process::Command::new(program)
                 .args(args)

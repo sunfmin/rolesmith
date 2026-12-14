@@ -103,7 +103,15 @@ impl Machine {
             .unwrap()
             .write_all(input.as_bytes())
             .unwrap();
-        child.wait_with_output().unwrap()
+        let o = child.wait_with_output().unwrap();
+        // A run removes what it makes in its TMPDIR, even one that ends by running another
+        // program in its place.
+        let left: Vec<_> = std::fs::read_dir(self.path("tmp"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert!(left.is_empty(), "{args:?} left {left:?} in TMPDIR");
+        o
     }
 
     pub fn env(&self, cmd: &mut Command) {
@@ -112,7 +120,9 @@ impl Machine {
             self.path("bin").display(),
             std::env::var("PATH").unwrap_or_default()
         );
+        std::fs::create_dir_all(self.path("tmp")).unwrap();
         cmd.env("PATH", path)
+            .env("TMPDIR", self.path("tmp"))
             .env("GH_STANDIN", self.path("gh"))
             .env("HOME", self.path("home"))
             .env("XDG_CONFIG_HOME", self.path("config"))
