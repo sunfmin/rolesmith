@@ -1,6 +1,6 @@
 # 0014. The formula's desc is Cargo.toml's description, to one standard
 
-Status: accepted, 2026-12-14 (a factorium worker, for Felix; rolesmith#214, factorium goal 14).
+Status: accepted, 2026-12-14 (a factorium worker, for Felix).
 
 ## Context
 
