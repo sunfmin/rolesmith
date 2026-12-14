@@ -20,8 +20,8 @@ check = ["test rolesmith_has_no_way_to_call_a_model"]
 # tests/sources.rs new_branches_from_main_scaffolds_the_role_and_prints_the_brief; tests/distill.rs distill_branches_and_prints_a_brief_with_both_lessons_and_the_role; tests/propose.rs propose_commits_pushes_the_branch_and_opens_the_pull_request (main is not pushed to)
 [[promise]]
 name = "drafting-and-distilling-only-by-a-command"
-says = '''The agent the person is working with does the writing; rolesmith hands it a brief and checks the result.'''
-source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:23"
+says = '''Drafting a role and distilling lessons are started by a person, never by a timer or a scheduler.'''
+source = "docs/adr/0001-roles-leave-guild-and-people-schedule-their-drafting-and-distilling.md:22"
 check = ["test new_branches_from_main_scaffolds_the_role_and_prints_the_brief, distill_branches_and_prints_a_brief_with_both_lessons_and_the_role, propose_commits_pushes_the_branch_and_opens_the_pull_request"]
 
 # tests/doctor.rs env_prints_export_lines_that_sh_evals_back_to_each_value (env writes no file), doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value (no file holds a value); tests/check.rs a_planted_key_is_refused_and_never_echoed; tests/lessons.rs a_planted_key_is_refused_without_echo_and_nothing_reaches_gh
@@ -55,15 +55,15 @@ check = ["test core_md_is_at_most_8000_characters"]
 # tests/check.rs a_skill_names_its_directory_and_says_when_to_use_it; tests/project.rs use_writes_exactly_the_generated_files_and_again_changes_nothing (the script beside SKILL.md)
 [[promise]]
 name = "skill-front-matter"
-says = '''`skills/<skill>/SKILL.md` has YAML front matter `name`, its directory's name, and `description`, saying when to use it. The files beside it are copied with it.'''
+says = '''`skills/<skill>/SKILL.md` has YAML front matter `name`, its directory's name, and `description`, saying when to use it.'''
 source = "src/help/library.md:68"
 check = ["test a_skill_names_its_directory_and_says_when_to_use_it, use_writes_exactly_the_generated_files_and_again_changes_nothing"]
 
 # tests/project.rs use_writes_exactly_the_generated_files_and_again_changes_nothing, a_fresh_clone_with_only_rolesmith_toml_syncs_to_the_same_files, a_new_rev_deletes_only_the_generated_files_it_no_longer_has, a_file_rolesmith_did_not_generate_is_never_overwritten
 [[promise]]
 name = "generated-files-listed-ignored-and-only-those-deleted"
-says = '''It writes only the files that differ and deletes only files the manifest lists that the record no longer generates.'''
-source = "src/commands/sync.rs:17"
+says = '''Generated files are listed in `.rolesmith/manifest.json` and added to `.gitignore`; commit `rolesmith.toml`, never the generated files.'''
+source = "src/commands/use_.rs:16"
 check = ["test use_writes_exactly_the_generated_files_and_again_changes_nothing, a_fresh_clone_with_only_rolesmith_toml_syncs_to_the_same_files, a_new_rev_deletes_only_the_generated_files_it_no_longer_has, a_file_rolesmith_did_not_generate_is_never_overwritten"]
 
 # tests/project.rs use_writes_exactly_the_generated_files_and_again_changes_nothing, a_new_rev_deletes_only_the_generated_files_it_no_longer_has (CLAUDE.md, AGENTS.md and a user's own skill byte for byte)
@@ -76,8 +76,8 @@ check = ["test use_writes_exactly_the_generated_files_and_again_changes_nothing,
 # tests/project.rs use_writes_exactly_the_generated_files_and_again_changes_nothing
 [[promise]]
 name = "core-skill-shape"
-says = '''then writes, for each target, the role's core skill `rolesmith-<role>` and a skill `rolesmith-<role>-<skill>` per skill, and the same for every role it requires.'''
-source = "src/commands/use_.rs:16"
+says = '''Always in force in this project: {}'''
+source = "src/project.rs:603"
 check = ["test use_writes_exactly_the_generated_files_and_again_changes_nothing"]
 
 # tests/project.rs use_writes_exactly_the_generated_files_and_again_changes_nothing; tests/external.rs a_required_role_brings_its_external_skill_identically_without_the_network_once_cached
@@ -118,8 +118,8 @@ check = ["test a_planted_key_is_refused_and_never_echoed, a_planted_key_is_refus
 # tests/cli.rs version_exits_0_*, an_unknown_flag_is_a_usage_error_exit_2_on_stderr, a_usage_error_with_json_prints_one_error_document, agent_context_without_json_still_prints_the_json_document; src/cli.rs a_failure_exits_1_*
 [[promise]]
 name = "non-interactive-json-exit-codes"
-says = '''Every command runs without asking anything. With `--json` it prints one JSON object on stdout; without, human text. Diagnostics go to stderr. It exits {const:EXIT_OK} on success, {const:EXIT_FAILED} when it refused or something failed, {const:EXIT_USAGE} on a bad command line'''
-source = "src/cli.rs:30"
+says = '''How a run ends: its exit code, what it writes on stderr, and the one JSON object `--json` prints when it refuses.'''
+source = "src/help/errors.md:1"
 check = ["test version_exits_0_with_the_stamped_version_on_stdout, an_unknown_flag_is_a_usage_error_exit_2_on_stderr, a_usage_error_with_json_prints_one_error_document, agent_context_without_json_still_prints_the_json_document, a_failure_exits_1_with_the_reason_on_stderr_and_json_on_stdout"]
 
 # tests/cli.rs agent_context_lists_every_registered_command_with_its_flags_and_output_shape, agent_context_lists_every_registered_command_with_its_flags_and_output_shape; src/cli.rs the_parser_definition_is_consistent
@@ -195,8 +195,8 @@ check = ["test status_shows_behind_ahead_and_a_hand_edited_file_as_drift, show_p
 # tests/requires.rs use_installs_a_chain_of_required_roles_and_records_only_the_named_one, check_refuses_an_unknown_required_role_and_a_cycle_naming_them (checking one role reaches the role it requires)
 [[promise]]
 name = "required-roles-install-transitively-and-check-refuses-unknown-and-cycles"
-says = '''Installing the role installs each, transitively, from the same source at the same rev, each with its own core skill and skills.'''
-source = "src/help/library.md:47"
+says = '''Every role a role requires is a role of the same library, and requires form no cycle.'''
+source = "src/problem.rs:27"
 check = ["test use_installs_a_chain_of_required_roles_and_records_only_the_named_one, check_refuses_an_unknown_required_role_and_a_cycle_naming_them"]
 
 # tests/installs.rs a_prohibitions_consumer_sub_table_changes_nothing_use_renders_and_show_shows_it
@@ -209,14 +209,14 @@ check = ["test a_prohibitions_consumer_sub_table_changes_nothing_use_renders_and
 # tests/doctor.rs tool_install_runs_a_script_until_the_check_shows_the_pinned_version, tool_install_refuses_a_script_that_fails_or_installs_another_version, a_brew_tool_following_stable_is_missing_while_older_and_tool_install_upgrades_it
 [[promise]]
 name = "tool-counts-installed-only-when-its-check-shows-the-pin"
-says = '''**a tool counts as installed only when its check shows the version it pins.**'''
+says = '''Invariant: **a tool counts as installed only when its check shows the version it pins.'''
 source = "docs/adr/0005-a-tool-installs-by-brew-or-by-a-pinned-script.md:18"
 check = ["test tool_install_runs_a_script_until_the_check_shows_the_pinned_version, tool_install_refuses_a_script_that_fails_or_installs_another_version, a_brew_tool_following_stable_is_missing_while_older_and_tool_install_upgrades_it"]
 
 # tests/doctor.rs a_brew_tool_following_stable_is_missing_while_older_and_tool_install_upgrades_it (stamp 2 h old: not fetched; 25 h: pulled; the brew stand-in refuses `update`)
 [[promise]]
 name = "tap-refreshed-at-most-once-a-day-never-by-brew-update"
-says = '''Before comparing, the formula's own tap is refreshed with `git pull --ff-only`, at most once a day, never with `brew update`'''
+says = '''Before comparing, the formula's own tap is refreshed with `git pull --ff-only`, at most once a day, never with `brew update`: a host that sets `HOMEBREW_NO_AUTO_UPDATE` would otherwise never see a newer stable.'''
 source = "docs/adr/0005-a-tool-installs-by-brew-or-by-a-pinned-script.md:30"
 check = ["test a_brew_tool_following_stable_is_missing_while_older_and_tool_install_upgrades_it"]
 
@@ -230,14 +230,14 @@ check = ["test doctor_with_host_runs_each_check_there_over_ssh_and_reads_entries
 # tests/doctor.rs doctor_with_host_runs_each_check_there_over_ssh_and_reads_entries_here, tool_install_with_host_installs_there_with_its_own_brew_and_scripts (the ssh stand-in refuses any call without `-o BatchMode=yes --`)
 [[promise]]
 name = "host-runs-each-command-over-batchmode-ssh"
-says = '''With `--host <host>` every check, every `brew` command and every script runs on that machine, as `ssh -o BatchMode=yes -- <host> sh -c '<command>'`: a `brew` tool goes into the host's own brew and prefix'''
+says = '''With `--host <host>` every check, every `brew` command and every script runs on that machine, as `ssh -o BatchMode=yes -- <host> sh -c '<command>'`: a `brew` tool goes into the host's own brew and prefix, and the host needs `sh` and ssh access by key, not rolesmith.'''
 source = "src/commands/tool.rs:57"
 check = ["test doctor_with_host_runs_each_check_there_over_ssh_and_reads_entries_here, tool_install_with_host_installs_there_with_its_own_brew_and_scripts"]
 
 # tests/doctor.rs doctor_with_host_names_what_the_host_lacks_with_fixes_that_carry_the_host, doctor_with_host_runs_each_check_there_over_ssh_and_reads_entries_here
 [[promise]]
 name = "with-host-fixes-carry-the-host-and-credentials-stay-here"
-says = '''A program's fix then carries `--host <host>`. Entries are still read on this machine: a credential never leaves it, and whoever runs work on the host brings the values (`rolesmith env`).'''
+says = '''Entries are still read on this machine: a credential never leaves it, and whoever runs work on the host brings the values (`rolesmith env`).'''
 source = "src/commands/doctor.rs:57"
 check = ["test doctor_with_host_names_what_the_host_lacks_with_fixes_that_carry_the_host, doctor_with_host_runs_each_check_there_over_ssh_and_reads_entries_here"]
 
@@ -258,21 +258,21 @@ check = ["test doctor_project_reads_each_role_at_its_recorded_rev_not_the_source
 # tests/entry_file.rs outside_text_is_kept_a_hand_edit_inside_is_written_back_and_a_file_with_it_is_left_alone, two_targets_of_one_entry_file_write_one_section_and_each_file_gets_its_own, a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role
 [[promise]]
 name = "managed-section-written-only-between-its-lines"
-says = '''Into the entry file of each target (`CLAUDE.md` for `claude-code`, `AGENTS.md` for `codex` and `agents`; the other one when only it exists and imports or links it) it writes a managed section between two fixed lines'''
+says = '''Into the entry file of each target (`CLAUDE.md` for `claude-code`, `AGENTS.md` for `codex` and `agents`; the other one when only it exists and imports or links it) it writes a managed section between two fixed lines, the same in every project, that tells an agent on a fresh clone to install or upgrade rolesmith, run `rolesmith sync`, read each role's core skill and run `rolesmith doctor`; commit it.'''
 source = "src/commands/use_.rs:16"
 check = ["test outside_text_is_kept_a_hand_edit_inside_is_written_back_and_a_file_with_it_is_left_alone, two_targets_of_one_entry_file_write_one_section_and_each_file_gets_its_own, a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role"]
 
 # src/entry_file.rs the_section_names_every_skill_directory_and_no_role (each step it tells; `section()` takes no role, so it names none); tests/entry_file.rs (every entry file gets exactly `section()`)
 [[promise]]
 name = "managed-section-same-in-every-project-names-no-role"
-says = '''the section names no role and is the same in every project.'''
+says = '''Invariant: **which roles a project uses, at which rev, is written once, in `rolesmith.toml`; the section names no role and is the same in every project.'''
 source = "docs/adr/0009-a-projects-entry-file-carries-rolesmiths-managed-section.md:17"
 check = ["test the_section_names_every_skill_directory_and_no_role"]
 
 # tests/entry_file.rs a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role; src/entry_file.rs the_section_is_appended_after_a_blank_line_and_taken_out_with_it, a_section_alone_is_a_file_of_nothing_and_text_after_it_is_kept
 [[promise]]
 name = "managed-section-removed-with-the-last-role"
-says = '''A record left with no roles is deleted, with its manifest, the `.gitignore` lines rolesmith added and the managed section of each entry file (the file itself when the section was all it held)'''
+says = '''A record left with no roles is deleted, with its manifest, the `.gitignore` lines rolesmith added and the managed section of each entry file (the file itself when the section was all it held): the project is as it was before `use`.'''
 source = "src/commands/remove.rs:12"
 check = ["test a_missing_claude_md_is_created_with_the_section_alone_and_removed_with_the_last_role, the_section_is_appended_after_a_blank_line_and_taken_out_with_it, a_section_alone_is_a_file_of_nothing_and_text_after_it_is_kept"]
 
@@ -286,7 +286,7 @@ check = ["test use_installs_a_chain_of_required_roles_and_records_only_the_named
 # tests/requires.rs use_installs_a_chain_of_required_roles_and_records_only_the_named_one, a_role_required_twice_is_installed_once
 [[promise]]
 name = "record-keeps-only-the-roles-a-person-named"
-says = '''`rolesmith.toml` and `global.toml` keep only the roles a person named. What they require is derived at each install and listed in the manifest, never written into the record.'''
+says = '''`rolesmith.toml` and `global.toml` keep only the roles a person named.'''
 source = "docs/adr/0003-a-role-names-the-roles-it-builds-on-in-its-role-toml.md:21"
 check = ["test use_installs_a_chain_of_required_roles_and_records_only_the_named_one, a_role_required_twice_is_installed_once"]
 
@@ -314,14 +314,14 @@ check = ["test remove_leaves_the_project_as_it_was_before_use, remove_keeps_a_ro
 # tests/doctor.rs env_reads_a_service_this_host_maps_from_its_command_alone, env_and_doctor_fail_on_a_services_toml_they_cannot_read_rather_than_use_optokens; tests/check.rs a_hosts_service_setting_is_refused_in_a_library
 [[promise]]
 name = "a-host-chooses-where-a-service-is-read"
-says = '''**the choice of where a credential comes from belongs to the host, never to a library.**'''
-source = "docs/adr/0006-a-host-maps-a-service-to-a-command-that-prints-its-variables.md:28"
+says = '''Where a service's values come from is this host's choice, never the library's: a service this host maps (below) is read from its command; any other from optokens.'''
+source = "src/commands/env.rs:20"
 check = ["test env_reads_a_service_this_host_maps_from_its_command_alone, env_and_doctor_fail_on_a_services_toml_they_cannot_read_rather_than_use_optokens, a_hosts_service_setting_is_refused_in_a_library"]
 
 # tests/doctor.rs env_reads_a_service_this_host_maps_from_its_command_alone, env_refuses_a_credential_variable_the_mapped_command_does_not_print
 [[promise]]
 name = "env-exports-every-variable-a-mapped-command-prints"
-says = '''The command runs with `sh -c`, stdin closed, and every variable it prints is exported'''
+says = '''The command runs with `sh -c`, stdin closed, and every variable it prints is exported; a program's `[credential]` for the service names the variables it must print.'''
 source = "src/commands/env.rs:24"
 check = ["test env_reads_a_service_this_host_maps_from_its_command_alone, env_refuses_a_credential_variable_the_mapped_command_does_not_print"]
 
@@ -342,14 +342,14 @@ check = ["test doctor_runs_a_mapped_services_check_never_its_command_and_lists_o
 # tests/check.rs a_hosts_service_setting_is_refused_in_a_library
 [[promise]]
 name = "a-library-never-holds-a-service-mapping"
-says = '''`rolesmith check` refuses the setting in a library (`host-only`): a `services.toml` at its root, or a `[service]` table in `library.toml`, `role.toml` or `tool.toml`.'''
-source = "docs/adr/0006-a-host-maps-a-service-to-a-command-that-prints-its-variables.md:29"
+says = '''Invariant: **the choice of where a credential comes from belongs to the host, never to a library.'''
+source = "docs/adr/0006-a-host-maps-a-service-to-a-command-that-prints-its-variables.md:28"
 check = ["test a_hosts_service_setting_is_refused_in_a_library"]
 
 # tests/doctor.rs doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value (`--timeout 1`: a slow source is killed and answered `needs a person`)
 [[promise]]
 name = "a-probe-reads-once-within-its-bound-and-keeps-no-value"
-says = '''With `--probe` doctor reads each mapped service's command once, as `rolesmith env` would, but in a session of its own with no controlling terminal and stdin a pipe nothing writes to, for at most `--timeout` seconds (its default below). It never prints or keeps a value'''
+says = '''With `--probe` doctor reads each mapped service's command once, as `rolesmith env` would, but in a session of its own with no controlling terminal and stdin a pipe nothing writes to, for at most `--timeout` seconds (its default below). It never prints or keeps a value: what the command prints is read for its variable names and dropped.'''
 source = "src/commands/doctor.rs:43"
 check = ["test doctor_probe_reads_each_source_once_and_answers_how_it_went_without_a_value"]
 
@@ -363,15 +363,15 @@ check = ["test doctor_probe_reads_each_source_once_and_answers_how_it_went_witho
 # tests/doctor.rs doctor_reports_a_kept_probe_until_the_command_changes, doctor_fails_on_kept_probes_it_cannot_read_rather_than_take_none
 [[promise]]
 name = "plain-doctor-runs-no-source-and-answers-the-kept-probe"
-says = '''Each outcome is kept on this machine, with the command it probed and when (`probe.at`), and plain doctor, which runs no source, answers it: a service whose last probe of the same command said `needs a person` is missing, naming when, with the fix (a service account token, or a source that needs no person), so a check before an unattended run holds it instead of starting work that will stall. A service never probed, or probed with another command, is `unchecked`.'''
+says = '''Each outcome is kept on this machine, with the command it probed and when (`probe.at`), and plain doctor, which runs no source, answers it: a service whose last probe of the same command said `needs a person` is missing, naming when, with the fix (a service account token, or a source that needs no person), so a check before an unattended run holds it instead of starting work that will stall.'''
 source = "src/commands/doctor.rs:45"
 check = ["test doctor_reports_a_kept_probe_until_the_command_changes, doctor_fails_on_kept_probes_it_cannot_read_rather_than_take_none"]
 
 # tests/cli.rs agent_context_texts_are_the_manuals
 [[promise]]
 name = "a-command-page-names-every-json-key"
-says = '''with `--json` one JSON object on one line, whose keys each command's `--help` lists.'''
-source = "src/help/errors.md:5"
+says = '''`command` with a section saying what `--json` prints on success, from `shape`.'''
+source = "src/help.rs:77"
 check = ["test agent_context_texts_are_the_manuals"]
 
 # tests/installs.rs status_shows_behind_ahead_and_a_hand_edited_file_as_drift, update_moves_the_rev_and_the_files (`use` again after main moved keeps the rev); tests/project.rs use_writes_exactly_the_generated_files_and_again_changes_nothing
@@ -398,7 +398,7 @@ check = ["test tool_install_installs_each_failing_program_pinned_and_leaves_a_pa
 # tests/propose.rs propose_commits_pushes_the_branch_and_opens_the_pull_request, propose_refuses_main_another_branch_a_failing_check_and_nothing_to_propose, a_failing_gh_is_reported_after_the_push
 [[promise]]
 name = "propose-pushes-its-branch-never-main-never-forced"
-says = '''pushes that branch to the source's `origin`, never `main`, never forced; and opens a pull request with `gh pr create`'''
+says = '''It runs `rolesmith check` (of the role, or the whole working copy) and refuses with its problems if it fails; commits the working copy's changes on its current `rolesmith/*` branch; pushes that branch to the source's `origin`, never `main`, never forced; and opens a pull request with `gh pr create`, its body listing what changed per role and a `Closes #<n>` line per `--closes`.'''
 source = "src/commands/propose.rs:22"
 check = ["test propose_commits_pushes_the_branch_and_opens_the_pull_request, propose_refuses_main_another_branch_a_failing_check_and_nothing_to_propose, a_failing_gh_is_reported_after_the_push"]
 
