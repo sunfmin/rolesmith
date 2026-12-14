@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`packaging/release.sh` wrote the formula's `desc` as a literal, a second copy beside Cargo.toml's `description`. The owner decided that every formula's desc is written in English to one standard, in one place, and that a formula an agent reads first is marked so that it can be listed for agents.",
+  "source": "docs/adr/0014-the-formulas-desc-is-cargos-description-to-one-standard.md:7",
+  "why": "context: what release.sh did before and what the owner decided; the promise it leads to is line 13, registered as the-formula-desc-is-cargos-description-to-the-standard"
+}

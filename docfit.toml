@@ -18,5 +18,6 @@ ignore = ["src/**", "tests/**"]
 "docs/adr/0010-checks-and-installs-reach-another-host-over-ssh.md" = "adr"
 "docs/adr/0012-a-command-is-its-clap-type-not-a-request.md" = "adr"
 "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md" = "adr"
+"docs/adr/0014-the-formulas-desc-is-cargos-description-to-one-standard.md" = "adr"
 "docs/adr/0011-effects-stay-in-the-binarys-package.md" = "adr"
 "docs/adr/0014-the-users-global-file-is-generated-whole-from-the-libraries.md" = "adr"

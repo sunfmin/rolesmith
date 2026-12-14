@@ -11,8 +11,14 @@
 #                             it, `lipo -create` them: <outdir> holds the
 #                             universal `rolesmith` and the formula
 #                             `rolesmith.rb`, its url and sha256 left as @URL@
-#                             and @SHA256@ for the tap to fill in. Signs
-#                             nothing, needs no secret.
+#                             and @SHA256@ for the tap to fill in, its desc
+#                             Cargo.toml's description (refused, before
+#                             building, when empty, over 80 characters,
+#                             starting with rolesmith, saying `binary` or
+#                             `parses a command`, or ending with a period),
+#                             and `# audience: agent` when the repo holds
+#                             skills/rolesmith/SKILL.md. Signs nothing, needs
+#                             no secret.
 #   release.sh cut <vX.Y.Z>   refuse when this Mac lacks a tool the cut runs,
 #                             naming the line that installs it; build, push
 #                             the tag to origin, run the tap's
@@ -158,10 +164,35 @@ published() {
     signed "$work/rolesmith"
 }
 
+# desc: Cargo.toml's description, the formula's desc; fails, saying why, when
+# it is empty, over 80 characters, starts with the tool's name, says `binary`
+# or `parses a command`, or ends with a period.
+desc() {
+    d=$(sed -n 's/^description = "\(.*\)"$/\1/p' Cargo.toml | head -n1)
+    why=
+    case "$d" in
+    "") why="is empty" ;;
+    [Rr]olesmith*) why="starts with the tool's name" ;;
+    *[Bb]inary* | *[Pp]arses\ a\ command*) why="says 'binary' or 'parses a command'" ;;
+    *.) why="ends with a period" ;;
+    esac
+    [ -n "$why" ] || [ "${#d}" -le 80 ] || why="is over 80 characters (${#d})"
+    [ -z "$why" ] || {
+        echo "release: Cargo.toml's description, the formula's desc, $why: '$d'" >&2
+        return 1
+    }
+    echo "$d"
+}
+
 # build <release or empty> <outdir>: the universal binary and the formula in
 # <outdir>; answers (in $version) the version the binary says. An empty
 # release builds the development form.
 build() {
+    desc=$(desc) || exit 1
+    # A formula whose tool ships an agent skill is one an agent reads first.
+    audience=
+    [ ! -f skills/rolesmith/SKILL.md ] || audience="  # audience: agent
+"
     # shellcheck disable=SC2086 # the targets are words
     rustup target add $TARGETS >/dev/null 2>&1 || true
     # build.rs takes a set ROLESMITH_RELEASE, even an empty one, as the version.
@@ -183,7 +214,7 @@ build() {
     }
     cat >"$2/rolesmith.rb" <<FORMULA
 class Rolesmith < Formula
-  desc "Roles for any coding agent"
+$audience  desc "$desc"
   homepage "$REPO"
   url "@URL@"
   sha256 "@SHA256@"

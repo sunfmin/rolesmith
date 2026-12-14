@@ -6,8 +6,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 const SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/packaging/release.sh");
+const MANIFEST: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
 
-/// A copy of release.sh in `<dir>/repo/packaging`, the fakes in `<dir>/bin`.
+/// A copy of release.sh in `<dir>/repo/packaging` beside a copy of Cargo.toml, the fakes in
+/// `<dir>/bin`.
 struct Release {
     dir: PathBuf,
 }
@@ -106,6 +108,7 @@ impl Release {
         std::fs::create_dir_all(dir.join("bin")).unwrap();
         std::fs::create_dir_all(dir.join("repo/packaging")).unwrap();
         std::fs::copy(SCRIPT, dir.join("repo/packaging/release.sh")).unwrap();
+        std::fs::copy(MANIFEST, dir.join("repo/Cargo.toml")).unwrap();
         for (tool, text) in [
             ("cargo", FAKE_CARGO),
             ("lipo", FAKE_LIPO),
@@ -239,6 +242,14 @@ fn build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in() {
     assert_eq!(text(&said.stdout).trim(), "rolesmith 1.2.3");
     let formula = std::fs::read_to_string(r.repo().join("out/rolesmith.rb")).unwrap();
     assert!(formula.contains("class Rolesmith < Formula"));
+    assert!(
+        formula.contains(
+            "  desc \"Installs roles from git libraries into any coding agent and keeps them current\"\n"
+        ),
+        "{formula}"
+    );
+    // No skills/rolesmith/SKILL.md in this repository: no audience.
+    assert!(!formula.contains("audience"), "{formula}");
     assert!(formula.contains("version \"1.2.3\""));
     assert!(formula.contains("url \"@URL@\""));
     assert!(formula.contains("sha256 \"@SHA256@\""));
@@ -258,6 +269,60 @@ fn build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in() {
         formula.contains("version \"0.1.1+3.gabc1234\""),
         "{formula}"
     );
+}
+
+#[test]
+fn a_repo_with_its_agent_skill_marks_the_formula_for_agents_once() {
+    let r = Release::new("audience");
+    std::fs::create_dir_all(r.repo().join("skills/rolesmith")).unwrap();
+    std::fs::write(r.repo().join("skills/rolesmith/SKILL.md"), "---\n---\n").unwrap();
+    let out = r.run(&["build", "v1.2.3", "out"], "");
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let formula = std::fs::read_to_string(r.repo().join("out/rolesmith.rb")).unwrap();
+    assert_eq!(formula.matches("# audience: agent").count(), 1, "{formula}");
+    assert!(
+        formula.contains("class Rolesmith < Formula\n  # audience: agent\n  desc "),
+        "{formula}"
+    );
+}
+
+#[test]
+fn a_desc_off_the_standard_is_refused_before_anything_is_built() {
+    let r = Release::new("desc");
+    let manifest = std::fs::read_to_string(MANIFEST).unwrap();
+    let long = "Keeps roles ".repeat(7);
+    for (bad, why) in [
+        ("", "is empty"),
+        (
+            "The x binary: parses a command",
+            "says 'binary' or 'parses a command'",
+        ),
+        (
+            "Parses a command line",
+            "says 'binary' or 'parses a command'",
+        ),
+        ("rolesmith keeps roles", "starts with the tool's name"),
+        ("Keeps roles current.", "ends with a period"),
+        (long.trim_end(), "is over 80 characters (83)"),
+    ] {
+        let with = manifest.replacen(
+            "description = \"Installs roles from git libraries into any coding agent and keeps them current\"",
+            &format!("description = \"{bad}\""),
+            1,
+        );
+        assert_ne!(with, manifest);
+        std::fs::write(r.repo().join("Cargo.toml"), with).unwrap();
+        for args in [&["check"][..], &["build", "v1.2.3", "out"]] {
+            let out = r.run(args, "");
+            let err = text(&out.stderr);
+            assert_eq!(out.status.code(), Some(1), "{bad:?} {args:?}: {err}");
+            assert!(
+                err.contains(&format!("the formula's desc, {why}: '{bad}'")),
+                "{bad:?}: {err}"
+            );
+            assert!(!r.repo().join("target").exists(), "{bad:?}: it built");
+        }
+    }
 }
 
 /// A cut's repository in `r`, with a bare `origin` beside it, and v1.2.3 as the tap publishes it.
