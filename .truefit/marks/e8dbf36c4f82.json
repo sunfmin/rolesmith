@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It is never edited by hand ([ADR 0014](docs/adr/0014-the-users-global-file-is-generated-whole-from-the-libraries.md)).",
+  "source": "README.md:28",
+  "why": "description, history or consequence: what the file holds and why; the behaviour is registered under the global-* promises"
+}

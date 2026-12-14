@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`global.md`, at the library's root, is Markdown every agent of the user reads: `rolesmith sync --global` puts it into the user's global file, which `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` link to.",
+  "source": "src/help/library.md:21",
+  "why": "description, history or consequence: what the file holds and why; the behaviour is registered under the global-* promises"
+}

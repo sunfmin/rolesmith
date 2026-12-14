@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Invariant: **every line of the global file is derived from a library at a rev or a tap's formulas; nothing in it has a home of its own.**",
+  "source": "docs/adr/0014-the-users-global-file-is-generated-whole-from-the-libraries.md:20"
+}

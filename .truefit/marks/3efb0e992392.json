@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The first line names every source and tap rev, so any tap commit (any tool's release) makes the file drift until the next `sync --global`.",
+  "source": "docs/adr/0014-the-users-global-file-is-generated-whole-from-the-libraries.md:44",
+  "why": "description, history or consequence: what the file holds and why; the behaviour is registered under the global-* promises"
+}
