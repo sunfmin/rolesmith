@@ -1,5 +1,5 @@
 [package]
-description = "Roles for any coding agent"
+description = "Installs roles from git libraries into any coding agent and keeps them current"
 license = "MIT"
 repository = "https://github.com/sunfmin/rolesmith"
 name = "rolesmith"

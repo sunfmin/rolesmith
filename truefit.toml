@@ -499,3 +499,10 @@ name = "a-brew-command-is-killed-past-its-limit-and-a-failed-install-relinks"
 says = '''Every brew command rolesmith runs gets 120 seconds (`ROLESMITH_BREW_TIMEOUT=<seconds>` sets another limit for a run); past it, its process group is killed with SIGKILL and the command is refused, naming the limit.'''
 source = "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:17"
 check = ["test a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked, a_stable_brew_tool_is_installed_by_its_formula_alone_and_upgraded_on_another_host_there"]
+
+# tests/release.rs a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once
+[[promise]]
+name = "the-formula-desc-is-cargos-description-to-the-standard"
+says = '''**The formula's desc has one home, Cargo.toml's `description`.**'''
+source = "docs/adr/0014-the-formulas-desc-is-cargos-description-to-one-standard.md:13"
+check = ["test a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once, build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in"]
