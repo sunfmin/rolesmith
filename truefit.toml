@@ -539,9 +539,9 @@ says = '''The tap is read from brew's clone only: `sync` never runs `brew tap` o
 source = "docs/adr/0015-the-users-global-file-is-generated-whole-from-the-libraries.md:46"
 check = ["test sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline, a_tap_not_tapped_is_named_never_fetched_and_doctor_global_finds_it"]
 
-# tests/release.rs a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once
+# tests/release.rs a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once, a_skill_whose_description_is_not_when_to_use_it_is_refused_before_anything_is_built
 [[promise]]
 name = "the-formula-desc-is-cargos-description-to-the-standard"
 says = '''**The formula's desc has one home, Cargo.toml's `description`.**'''
 source = "docs/adr/0014-the-formulas-desc-is-cargos-description-to-one-standard.md:13"
-check = ["test a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once, build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in"]
+check = ["test a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once, a_skill_whose_description_is_not_when_to_use_it_is_refused_before_anything_is_built, build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in"]
