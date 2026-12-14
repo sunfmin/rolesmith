@@ -1,0 +1,34 @@
+{
+  "tree": "5cb468517323f3f302e7afff806a9da88e892b58+d1fba762150c532c",
+  "picker": "codex:01a2742a-1ee5-7f30-8851-42124a209476:default",
+  "author": "claude-code:7dbdd8dc-21c7-5175-ae00-cf3336ee2891:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/library.rs:64:13: replace && with || in valid_tap",
+        "why": "The invalid fixtures cover a missing slash and a forbidden prefix, leaving leading dots and illegal characters within either tap component unchecked.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/global.rs:153:27: replace && with || in taps_dir",
+        "why": "The missing-tap test removes the clone after a successful repository lookup, leaving a failed brew process that prints a repository path unchecked.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/global.rs:291:19: replace match guard e.kind() == std::io::ErrorKind::NotFound with true in link",
+        "why": "The link fixtures exercise absent and existing entries, leaving metadata errors such as a regular file in place of the parent directory misclassified as missing.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "src/commands/sync.rs:145:19: replace || with && in global_output",
+        "why": "The output assertions cover writing the file and creating both links together, then a no-op, leaving file-only and link-only repairs unchecked for a stale up-to-date message.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 555
+}

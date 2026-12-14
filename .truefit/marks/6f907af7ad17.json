@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "It holds no hand-written text: what the user wants every agent to read is a library's global.md, changed by a pull request like a role.",
+  "source": "docs/adr/0015-the-users-global-file-is-generated-whole-from-the-libraries.md:16"
+}

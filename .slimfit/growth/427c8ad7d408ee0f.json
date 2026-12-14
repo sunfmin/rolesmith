@@ -1,0 +1,10 @@
+{
+  "tree": "66f585969427ddc4b80becb0561c09b6f4efd673+d1fba762150c532c",
+  "lines": 522,
+  "serves": "rolesmith#213",
+  "considered": "reusing project::sync's manifest for the global file (it lists files under HOME, the global file is in the data dir and links are not generated files); entry_file's section (now shares its steps via entry_file::steps); doctor's project path (now one recorded() for --project and --global)",
+  "reviewer": "codex:01a27419-d714-7a41-bc88-dfec44a91ef9:default",
+  "author": "claude-code:7dbdd8dc-21c7-5175-ae00-cf3336ee2891:opus",
+  "cut": "In src/commands/doctor.rs, share the recorded-role diagnosis for project and global mode, including the Run setup and roles JSON, while keeping their distinct fixes, labels and missing taps. In src/global.rs, delete the per-tap sort because render sorts the combined tool list, and append role lines directly after checking whether any source has roles. In src/commands/sync.rs, remove the intermediate output buffer by truncating the up-to-date suffix before appending the global messages, and reuse the existing string-array schema for linked and untapped.",
+  "answer": "Made all but one: doctor's project and global modes are one recorded() function; the per-tap sort is gone; role lines are appended directly; sync's global lines go straight into output.human. Kept linked/untapped as their own schema entries rather than the bare strings value, because each carries a description that --help renders and the shared value has none."
+}

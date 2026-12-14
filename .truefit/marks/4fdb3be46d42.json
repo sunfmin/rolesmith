@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, the files Claude Code and Codex read in every project, were links to a hand-written file.",
+  "source": "docs/adr/0015-the-users-global-file-is-generated-whole-from-the-libraries.md:8",
+  "why": "description, history or consequence: what the file holds and why; the behaviour is registered under the global-* promises"
+}

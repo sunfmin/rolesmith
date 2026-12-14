@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`rolesmith sync --global` generates the user's global file, which `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` link to: each library's global.md, every role, and the agent tools of the taps the libraries name.",
+  "source": "README.md:26",
+  "why": "description, history or consequence: what the file holds and why; the behaviour is registered under the global-* promises"
+}

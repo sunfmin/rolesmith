@@ -1,0 +1,8 @@
+# Requests an owner makes, and the tools whose `--help` a fresh agent should run first for each,
+# given only the global file (`rolesmith sync --global`). One request a line: the request, a tab,
+# then the tools that count as a hit, separated by spaces. Read by check.sh beside it; never by the
+# gate, since it asks a model.
+拷问我一下这个方案	mattpocock-cli
+帮我做一次重构 review	mattpocock-cli
+这个视频讲了什么 https://www.youtube.com/watch?v=dQw4w9WgXcQ	inspectvideo
+这个仓库的测试太慢了	testopt slimfit

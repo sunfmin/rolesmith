@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 use super::{Command, Failure, Output};
+use crate::global;
 use crate::host::Host;
 use crate::install;
 use crate::needs;
@@ -15,6 +16,20 @@ use crate::project::{self, Place, Record, Synced};
 ///
 /// Run it after cloning a project, after editing `rolesmith.toml` by hand, or when `rolesmith status` shows drift. It writes only the files that differ and deletes only files the manifest lists that the record no longer generates. A source the record names that this machine lacks is added from the record's `url`. It writes the managed section of each target's entry file again when it differs, and takes it out of an entry file no target names. A record with no roles is an answer that writes nothing.
 ///
+/// ## The global file
+///
+/// With `--global` it also generates, whole, the user's global file `$XDG_DATA_HOME/rolesmith/global/AGENTS.md` (default `~/.local/share/rolesmith/`), and links `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` to it, the files Claude Code and Codex read in every project. It holds, in order:
+///
+/// 1. a first line saying it is generated, from which source revs and tap revs, and that it is changed by editing the library, then running `rolesmith sync --global`;
+/// 2. each source's `global.md`, in source order;
+/// 3. `## Roles`: one line per role of every source, `<source>/<role>: <description>`;
+/// 4. `## Tools`: one line per agent tool of each tap a library's `library.toml` names (`rolesmith help library` says which formulas), sorted by name, under a line telling the agent to run the tool's `--help` before a task it covers;
+/// 5. what the managed section of a project's entry file tells an agent to do (`rolesmith use --help`), for a project with `rolesmith.toml`.
+///
+/// Each source is read at its clone's local `main` and each tap from brew's clone, `$(brew --repository)/Library/Taps/<user>/homebrew-<tap>`: nothing is fetched. A tap brew has not tapped is named in the file and under `global.untapped`, never fetched; `rolesmith doctor --global` names its fix. A second run writes nothing. Edit the file by hand and the next `sync --global` writes it back; `rolesmith status --global` shows the edit as drift. Unlike a project's entry file, neither gets a managed section.
+///
+/// A link's path that holds a regular file, or a link to anything else, is refused before anything is written, naming each and what it points to. `--adopt` moves each first to `<path>.rolesmith-adopted-<time>` (UTC), said under `global.adopted`, then links it.
+///
 /// Then it installs each program of the recorded roles, and of every role they require, whose check fails on this machine, as `rolesmith tool install --project` does (its help says how), and lists every program under `tools`. `--no-install` checks and installs none.
 ///
 /// ## Refusals
@@ -23,7 +38,8 @@ use crate::project::{self, Place, Record, Synced};
 ///
 /// - a `--project` that is not a directory, or a record that does not parse or names an unknown target;
 /// - a file in an install directory that the manifest does not list;
-/// - an entry file whose managed section has its first line but no last line after it.
+/// - an entry file whose managed section has its first line but no last line after it;
+/// - with `--global`, without `--adopt`: a regular file, or a link elsewhere, at `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`, listed with `--json` as `error.links`.
 #[derive(clap::Args)]
 #[command(verbatim_doc_comment)]
 pub struct Args {
@@ -32,6 +48,10 @@ pub struct Args {
 
     #[command(flatten)]
     pub programs: Programs,
+
+    /// With --global: move a file, or a link elsewhere, at a path the global file is linked from to <path>.rolesmith-adopted-<time>, then link it.
+    #[arg(long, requires = "global")]
+    pub adopt: bool,
 }
 
 /// `--no-install`, of `use` and `sync`.
@@ -104,11 +124,51 @@ impl Command for Args {
 
     fn run(self) -> Result<Output, Failure> {
         let place = self.place.place()?;
+        if place.global {
+            global::refuse_unless_adopt(self.adopt)?;
+        }
         let record = Record::load(&place)?;
         let synced = project::sync(&place, &record)?;
-        let written = output(&place, &record, &synced);
+        let mut written = output(&place, &record, &synced);
+        if place.global {
+            let plan = global::plan()?;
+            let done = global::write(&plan, self.adopt)?;
+            global_output(&plan, &done, &mut written);
+        }
         self.programs.install(&place, &record, written)
     }
+}
+
+/// Add what `sync --global` did to the global file and its links to `output`: under `global`,
+/// and as lines of human text in place of `up to date` when anything changed.
+fn global_output(plan: &global::Plan, done: &global::Written, output: &mut Output) {
+    if (done.file || !done.linked.is_empty())
+        && let Some(kept) = output.human.strip_suffix("up to date\n")
+    {
+        output.human = kept.to_owned();
+    }
+    let human = &mut output.human;
+    if done.file {
+        human.push_str(&format!("wrote {}\n", plan.file.display()));
+    }
+    for (path, to) in &done.adopted {
+        human.push_str(&format!("moved {path} to {to}\n"));
+    }
+    for path in &done.linked {
+        human.push_str(&format!("linked {path} to {}\n", plan.file.display()));
+    }
+    for tap in &plan.untapped {
+        human.push_str(&format!(
+            "the tap {tap} is not tapped, so its tools are not listed: `brew tap {tap}`, then `rolesmith sync --global`\n"
+        ));
+    }
+    output.json["global"] = json!({
+        "file": plan.file.display().to_string(),
+        "written": done.file,
+        "linked": done.linked,
+        "adopted": done.adopted.iter().map(|(path, to)| json!({ "path": path, "to": to })).collect::<Vec<_>>(),
+        "untapped": plan.untapped,
+    });
 }
 
 /// What `use` and `sync` print: the project, its roles, and what changed.
@@ -146,6 +206,18 @@ pub fn shape() -> Value {
                          "description": "files written because they differed, relative to the project (to HOME for --global)" },
             "removed": { "type": "array", "items": { "type": "string" },
                          "description": "generated files deleted, relative to the project (to HOME for --global)" },
+            "global": { "type": "object", "required": ["file", "written", "linked", "adopted", "untapped"],
+                        "description": "sync --global: the global file and its links",
+                        "properties": {
+                "file": { "type": "string", "description": "the global file's path" },
+                "written": { "type": "boolean", "description": "whether it was written because it differed" },
+                "linked": { "type": "array", "items": { "type": "string" }, "description": "links made to it, as ~/<path>" },
+                "adopted": { "type": "array", "description": "with --adopt: what was moved aside first",
+                             "items": { "type": "object", "required": ["path", "to"],
+                                        "properties": { "path": { "type": "string" }, "to": { "type": "string" } } } },
+                "untapped": { "type": "array", "items": { "type": "string" },
+                              "description": "taps a library names that brew here has not tapped; their tools are not listed" }
+            } },
             "tools": { "type": "array",
                        "description": "use and sync: each program of the roles and of the roles they require, checked and installed when its check failed; empty with --no-install",
                        "items": {

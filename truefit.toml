@@ -500,6 +500,45 @@ says = '''Every brew command rolesmith runs gets 120 seconds (`ROLESMITH_BREW_TI
 source = "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:17"
 check = ["test a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked, a_stable_brew_tool_is_installed_by_its_formula_alone_and_upgraded_on_another_host_there"]
 
+# tests/global.rs sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline (the unmarked, disabled formulas and the cask left out); src/global.rs a_formula_is_listed_only_when_marked_for_agents_and_not_disabled
+[[promise]]
+name = "global-file-lists-only-agent-formulas"
+says = '''or `deprecate!`, by its line `# agent-when: <when to use it>`, else its `desc`. Casks are never listed.'''
+source = "src/help/library.md:23"
+check = ["test sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline, a_formula_is_listed_only_when_marked_for_agents_and_not_disabled"]
+
+# tests/global.rs: a second sync writes nothing; a hand edit is drift that status names
+[[promise]]
+name = "global-file-holds-nothing-hand-written"
+says = '''That file is generated whole and holds nothing hand-written, so what the user wants every agent to know is written here, in a library, and lands by a pull request like any role.'''
+source = "src/help/library.md:21"
+check = ["test sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline, status_global_names_a_hand_edit_and_a_replaced_link_as_drift"]
+
+[[promise]]
+name = "global-file-no-hand-written-text"
+says = '''It holds no hand-written text: what the user wants every agent to read is a library's global.md, changed by a pull request like a role.'''
+source = "docs/adr/0015-the-users-global-file-is-generated-whole-from-the-libraries.md:16"
+check = ["test sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline, status_global_names_a_hand_edit_and_a_replaced_link_as_drift"]
+
+[[promise]]
+name = "global-file-every-line-derived"
+says = '''Invariant: **every line of the global file is derived from a library at a rev or a tap's formulas; nothing in it has a home of its own.**'''
+source = "docs/adr/0015-the-users-global-file-is-generated-whole-from-the-libraries.md:20"
+check = ["test sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline, the_file_says_it_is_generated_from_what_and_holds_each_part_in_order"]
+
+[[promise]]
+name = "global-file-hand-edit-is-drift"
+says = '''So it can be written again at any time, and a hand edit is drift, never content.'''
+source = "docs/adr/0015-the-users-global-file-is-generated-whole-from-the-libraries.md:21"
+check = ["test status_global_names_a_hand_edit_and_a_replaced_link_as_drift"]
+
+# tests/global.rs: brew is asked only `--repository`, git only local repositories, proxies closed
+[[promise]]
+name = "global-sync-never-fetches-a-tap"
+says = '''The tap is read from brew's clone only: `sync` never runs `brew tap` or fetches it, and a tap not tapped is named in the file and by `doctor --global`.'''
+source = "docs/adr/0015-the-users-global-file-is-generated-whole-from-the-libraries.md:46"
+check = ["test sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline, a_tap_not_tapped_is_named_never_fetched_and_doctor_global_finds_it"]
+
 # tests/release.rs a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once
 [[promise]]
 name = "the-formula-desc-is-cargos-description-to-the-standard"

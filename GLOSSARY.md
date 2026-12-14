@@ -36,4 +36,8 @@
 
 **Entry file**: the file an agent reads first in a project, committed with it: `CLAUDE.md` for `claude-code`, `AGENTS.md` for `codex` and `agents`.
 
+**Global file**: the one file every agent of the user reads first, `$XDG_DATA_HOME/rolesmith/global/AGENTS.md`, generated whole by `sync --global` from each source's global.md, roles and named taps, and linked from `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. Never edited by hand. _Avoid_: global CLAUDE.md, user memory
+
+**Agent tool**: a formula of a tap a library names whose file carries the line `# audience: agent`; the global file lists it by its `# agent-when:` sentence.
+
 **Managed section**: the lines rolesmith writes into a project's entry file between its fixed first and last lines, the same in every project, telling an agent on a fresh clone to install rolesmith, sync and read the roles' core skills. It names no role. _Avoid_: block, snippet

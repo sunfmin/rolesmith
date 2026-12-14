@@ -10,6 +10,10 @@ use crate::secrets;
 pub enum Rule {
     /// `library.toml` is present, parses and has a `name`.
     LibraryToml,
+    /// Each of `library.toml`'s `taps` is a tap as `brew tap` takes it, `<user>/<tap>`.
+    LibraryTaps,
+    /// `global.md`, when present, is UTF-8 Markdown and not empty.
+    GlobalMd,
     /// A role that was asked for exists.
     RoleMissing,
     /// A role name is lowercase letters, digits and single hyphens, 2–48 characters.

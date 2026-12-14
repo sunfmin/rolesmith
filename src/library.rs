@@ -47,6 +47,28 @@ pub struct LibraryToml {
     pub description: Option<String>,
     /// The least rolesmith version the library needs.
     pub rolesmith: Option<String>,
+    /// Homebrew taps, `<user>/<tap>`, whose agent tools the user's global file lists
+    /// (`crate::global`).
+    #[serde(default)]
+    pub taps: Vec<String>,
+}
+
+/// The file at a library's root that every agent of the user reads, in the global file.
+pub const GLOBAL_MD: &str = "global.md";
+
+/// Whether `tap` names a Homebrew tap as `brew tap` takes it: `<user>/<tap>`, each part letters,
+/// digits, `-`, `_` or `.`, and no `homebrew-` prefix on the tap (brew adds it to the repository).
+pub fn valid_tap(tap: &str) -> bool {
+    let part = |p: &str| {
+        !p.is_empty()
+            && !p.starts_with('.')
+            && p.chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    };
+    match tap.split_once('/') {
+        Some((user, name)) => part(user) && part(name) && !name.starts_with("homebrew-"),
+        None => false,
+    }
 }
 
 /// `roles/<role>/`.
@@ -286,6 +308,9 @@ fn read(root: &Path, only: Option<&str>, working_copy: bool) -> Result<Library, 
         requires: BTreeMap::new(),
     };
     let toml = c.library_toml();
+    if only.is_none() {
+        c.global_md();
+    }
     // One role asked for brings every role it requires, transitively, in the order first reached.
     let mut names = c.role_names(only);
     let mut roles = Vec::new();
@@ -442,7 +467,28 @@ impl Checker<'_> {
             );
         }
         self.host_only("library.toml", &text);
-        self.parse("library.toml", &text, Rule::LibraryToml)
+        let toml: LibraryToml = self.parse("library.toml", &text, Rule::LibraryToml)?;
+        for tap in toml.taps.iter().filter(|t| !valid_tap(t)) {
+            self.problem(
+                "library.toml",
+                key_line(&text, "taps"),
+                Rule::LibraryTaps,
+                format!("`{tap}` is not a tap as `brew tap` takes it: `<user>/<tap>`, like `sunfmin/tap`"),
+            );
+        }
+        Some(toml)
+    }
+
+    /// `global.md`, when the library has one: UTF-8 text that is not empty.
+    fn global_md(&mut self) {
+        if !self.root.join(GLOBAL_MD).exists() {
+            return;
+        }
+        if let Some(text) = self.read(GLOBAL_MD, Rule::GlobalMd)
+            && text.trim().is_empty()
+        {
+            self.problem(GLOBAL_MD, None, Rule::GlobalMd, "is empty");
+        }
     }
 
     /// A problem when `text` of the file `rel` has the host's own `[service]` table.
