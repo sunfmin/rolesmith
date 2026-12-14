@@ -275,15 +275,56 @@ fn build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in() {
 fn a_repo_with_its_agent_skill_marks_the_formula_for_agents_once() {
     let r = Release::new("audience");
     std::fs::create_dir_all(r.repo().join("skills/rolesmith")).unwrap();
-    std::fs::write(r.repo().join("skills/rolesmith/SKILL.md"), "---\n---\n").unwrap();
+    std::fs::write(
+        r.repo().join("skills/rolesmith/SKILL.md"),
+        "---\nname: rolesmith\ndescription: Use when a task gives agents roles\n---\n\ndescription: not this\n",
+    )
+    .unwrap();
     let out = r.run(&["build", "v1.2.3", "out"], "");
     assert!(out.status.success(), "{}", text(&out.stderr));
     let formula = std::fs::read_to_string(r.repo().join("out/rolesmith.rb")).unwrap();
     assert_eq!(formula.matches("# audience: agent").count(), 1, "{formula}");
     assert!(
-        formula.contains("class Rolesmith < Formula\n  # audience: agent\n  desc "),
+        formula.contains(
+            "class Rolesmith < Formula\n  # audience: agent\n  # agent-when: Use when a task gives agents roles\n  desc "
+        ),
         "{formula}"
     );
+
+    // dry-run prints that formula at the version, building nothing.
+    let out = r.run(&["dry-run", "v1.2.4"], "");
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert_eq!(
+        text(&out.stdout),
+        formula.replace("version \"1.2.3\"", "version \"1.2.4\"")
+    );
+    assert!(r.gh_calls().is_empty(), "dry-run ran gh: {}", r.gh_calls());
+}
+
+#[test]
+fn a_skill_whose_description_is_not_when_to_use_it_is_refused_before_anything_is_built() {
+    let r = Release::new("when");
+    std::fs::create_dir_all(r.repo().join("skills/rolesmith")).unwrap();
+    std::fs::write(
+        r.repo().join("skills/rolesmith/SKILL.md"),
+        "---\nname: rolesmith\ndescription: Installs roles\n---\n",
+    )
+    .unwrap();
+    for args in [
+        &["check"][..],
+        &["build", "v1.2.3", "out"],
+        &["dry-run", "v1.2.3"],
+    ] {
+        let out = r.run(args, "");
+        let err = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{args:?}: {err}");
+        assert!(
+            err.contains("the formula's agent-when, does not begin 'Use when': 'Installs roles'"),
+            "{args:?}: {err}"
+        );
+        assert!(text(&out.stdout).is_empty(), "{args:?}");
+        assert!(!r.repo().join("target").exists(), "{args:?}: it built");
+    }
 }
 
 #[test]
@@ -312,7 +353,11 @@ fn a_desc_off_the_standard_is_refused_before_anything_is_built() {
         );
         assert_ne!(with, manifest);
         std::fs::write(r.repo().join("Cargo.toml"), with).unwrap();
-        for args in [&["check"][..], &["build", "v1.2.3", "out"]] {
+        for args in [
+            &["check"][..],
+            &["build", "v1.2.3", "out"],
+            &["dry-run", "v1.2.3"],
+        ] {
             let out = r.run(args, "");
             let err = text(&out.stderr);
             assert_eq!(out.status.code(), Some(1), "{bad:?} {args:?}: {err}");
@@ -569,6 +614,8 @@ fn cut_on_a_host_without_its_tools_names_what_installs_each_and_builds_nothing()
     std::fs::create_dir(&only).unwrap();
     for tool in [
         "/usr/bin/dirname",
+        "/usr/bin/sed",
+        "/usr/bin/head",
         "/bin/date",
         "/usr/bin/git",
         "/usr/bin/ruby",

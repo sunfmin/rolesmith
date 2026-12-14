@@ -16,9 +16,15 @@
 #                             building, when empty, over 80 characters,
 #                             starting with rolesmith, saying `binary` or
 #                             `parses a command`, or ending with a period),
-#                             and `# audience: agent` when the repo holds
-#                             skills/rolesmith/SKILL.md. Signs nothing, needs
-#                             no secret.
+#                             and, when the repo holds
+#                             skills/rolesmith/SKILL.md, `# audience: agent`
+#                             and `# agent-when: <the skill's description>`
+#                             (refused, before building, unless it begins
+#                             `Use when`). Signs nothing, needs no secret.
+#   release.sh dry-run <vX.Y.Z>
+#                             those checks, then print the formula build
+#                             would write at the version; builds, fetches
+#                             and publishes nothing
 #   release.sh cut <vX.Y.Z>   refuse when this Mac lacks a tool the cut runs,
 #                             naming the line that installs it; build, push
 #                             the tag to origin, run the tap's
@@ -60,7 +66,7 @@ TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
 
 usage() {
-    echo "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z> | signed <file> | check | check-tag <vX.Y.Z>" >&2
+    echo "usage: release.sh build <vX.Y.Z> <outdir> | dry-run <vX.Y.Z> | cut <vX.Y.Z> | signed <file> | check | check-tag <vX.Y.Z>" >&2
     exit 2
 }
 
@@ -184,15 +190,65 @@ desc() {
     echo "$d"
 }
 
+# when: the skill's description, when the repo holds skills/rolesmith/SKILL.md,
+# the skill an agent installs to use rolesmith; fails, saying why, unless it
+# begins `Use when`. Without the skill, nothing.
+when() {
+    [ -f skills/rolesmith/SKILL.md ] || return 0
+    w=$(sed -n '2,/^---$/s/^description: //p' skills/rolesmith/SKILL.md | head -n1)
+    case "$w" in
+    "Use when"*) echo "$w" ;;
+    *)
+        echo "release: skills/rolesmith/SKILL.md's description, the formula's agent-when, does not begin 'Use when': '$w'" >&2
+        return 1
+        ;;
+    esac
+}
+
+# sentences: sets $desc and $agent, the formula's lines naming its audience,
+# or exits 1, naming every sentence off its rule.
+sentences() {
+    ok=yes
+    desc=$(desc) || ok=no
+    w=$(when) || ok=no
+    [ "$ok" = yes ] || exit 1
+    # A formula whose tool ships an agent skill is one an agent reads first.
+    agent=
+    [ -z "$w" ] || agent="  # audience: agent
+  # agent-when: $w
+"
+}
+
+# formula <version>: the formula at <version>, its url and sha256 left as
+# @URL@ and @SHA256@ for the tap to fill in.
+formula() {
+    cat <<FORMULA
+class Rolesmith < Formula
+$agent  desc "$desc"
+  homepage "$REPO"
+  url "@URL@"
+  sha256 "@SHA256@"
+  version "$1"
+  license "MIT"
+
+  depends_on :macos
+
+  def install
+    bin.install "rolesmith"
+  end
+
+  test do
+    assert_equal "rolesmith #{version}", shell_output("#{bin}/rolesmith --version").strip
+  end
+end
+FORMULA
+}
+
 # build <release or empty> <outdir>: the universal binary and the formula in
 # <outdir>; answers (in $version) the version the binary says. An empty
 # release builds the development form.
 build() {
-    desc=$(desc) || exit 1
-    # A formula whose tool ships an agent skill is one an agent reads first.
-    audience=
-    [ ! -f skills/rolesmith/SKILL.md ] || audience="  # audience: agent
-"
+    sentences
     # shellcheck disable=SC2086 # the targets are words
     rustup target add $TARGETS >/dev/null 2>&1 || true
     # build.rs takes a set ROLESMITH_RELEASE, even an empty one, as the version.
@@ -212,26 +268,7 @@ build() {
         echo "release: $2/rolesmith --version says 'rolesmith $version', not 'rolesmith $1'" >&2
         exit 1
     }
-    cat >"$2/rolesmith.rb" <<FORMULA
-class Rolesmith < Formula
-$audience  desc "$desc"
-  homepage "$REPO"
-  url "@URL@"
-  sha256 "@SHA256@"
-  version "$version"
-  license "MIT"
-
-  depends_on :macos
-
-  def install
-    bin.install "rolesmith"
-  end
-
-  test do
-    assert_equal "rolesmith #{version}", shell_output("#{bin}/rolesmith --version").strip
-  end
-end
-FORMULA
+    formula "$version" >"$2/rolesmith.rb"
     ruby -c "$2/rolesmith.rb" >/dev/null
 }
 
@@ -332,6 +369,13 @@ build)
     echo "release: built rolesmith $version, universal, in $3"
     exit 0
     ;;
+dry-run)
+    [ $# -eq 2 ] || usage
+    check_tag "$2"
+    sentences
+    formula "${2#v}"
+    exit 0
+    ;;
 signed)
     [ $# -eq 2 ] || usage
     signed "$2" || exit 1
@@ -364,6 +408,7 @@ started=$(date +%s)
 limit=${RELEASE_WAIT_LIMIT:-2400}
 # What a failing cut adds to its reason: the runs GitHub gave no runner.
 lost=
+sentences
 tools || exit 1
 work=$(mktemp -d)
 

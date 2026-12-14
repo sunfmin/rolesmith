@@ -16,7 +16,13 @@ over 80 characters, starts with `rolesmith`, says `binary` or `parses a command`
 period. The formula carries `# audience: agent` exactly when the repo holds
 `skills/rolesmith/SKILL.md`, the skill an agent installs to use rolesmith.
 
+With that line comes `# agent-when: <text>`, the skill's `description` on one line, its one home;
+a skill whose `description` does not begin `Use when` is refused the same way, as `agent-cli help
+release` asks of a tool whose release script is its own. `packaging/release.sh dry-run <vX.Y.Z>`
+runs these checks and prints the formula, building nothing.
+
 ## Consequences
 
 - Changing the desc is a change to Cargo.toml; the next cut publishes it.
-- A description off the standard fails the gate's `release.sh check`, not the cut.
+- A description off the standard, the desc or the skill's, fails the gate's `release.sh check`,
+  not the cut.
