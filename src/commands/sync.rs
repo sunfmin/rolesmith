@@ -142,27 +142,26 @@ impl Command for Args {
 /// Add what `sync --global` did to the global file and its links to `output`: under `global`,
 /// and as lines of human text in place of `up to date` when anything changed.
 fn global_output(plan: &global::Plan, done: &global::Written, output: &mut Output) {
-    let mut lines = String::new();
-    if done.file {
-        lines.push_str(&format!("wrote {}\n", plan.file.display()));
-    }
-    for (path, to) in &done.adopted {
-        lines.push_str(&format!("moved {path} to {to}\n"));
-    }
-    for path in &done.linked {
-        lines.push_str(&format!("linked {path} to {}\n", plan.file.display()));
-    }
-    for tap in &plan.untapped {
-        lines.push_str(&format!(
-            "the tap {tap} is not tapped, so its tools are not listed: `brew tap {tap}`, then `rolesmith sync --global`\n"
-        ));
-    }
     if (done.file || !done.linked.is_empty())
         && let Some(kept) = output.human.strip_suffix("up to date\n")
     {
         output.human = kept.to_owned();
     }
-    output.human.push_str(&lines);
+    let human = &mut output.human;
+    if done.file {
+        human.push_str(&format!("wrote {}\n", plan.file.display()));
+    }
+    for (path, to) in &done.adopted {
+        human.push_str(&format!("moved {path} to {to}\n"));
+    }
+    for path in &done.linked {
+        human.push_str(&format!("linked {path} to {}\n", plan.file.display()));
+    }
+    for tap in &plan.untapped {
+        human.push_str(&format!(
+            "the tap {tap} is not tapped, so its tools are not listed: `brew tap {tap}`, then `rolesmith sync --global`\n"
+        ));
+    }
     output.json["global"] = json!({
         "file": plan.file.display().to_string(),
         "written": done.file,

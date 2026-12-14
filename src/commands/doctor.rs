@@ -145,8 +145,7 @@ impl Command for Args {
         let probe = self.probe.then(|| Duration::from_secs(self.timeout));
         match self.role {
             Some(role) => one_role(&role, &host, probe),
-            None if self.global => global(&host, probe),
-            None => project(self.project, &host, probe),
+            None => recorded(self.project, self.global, &host, probe),
         }
     }
 }
@@ -197,15 +196,56 @@ fn one_role(address: &str, host: &Host, probe: Option<Duration>) -> Result<Outpu
     )
 }
 
-fn project(dir: Option<PathBuf>, host: &Host, probe: Option<Duration>) -> Result<Output, Failure> {
-    let (dir, read, needs) = needs::of_project(dir)?;
-    let shown = dir.display().to_string();
-    let fix = format!(
-        "rolesmith tool install --project {}{}",
-        host::quote_word(&shown),
-        host.flag()
-    );
-    let what = format!("the roles of {shown}");
+/// Every role a record names (a project's with `--project`, `global.toml` with `--global`), at its
+/// rev, with the taps the global file reads when `global`.
+fn recorded(
+    dir: Option<PathBuf>,
+    global: bool,
+    host: &Host,
+    probe: Option<Duration>,
+) -> Result<Output, Failure> {
+    let (read, needs, mut head, taps, flag, fix, what) = if global {
+        let place = Place::global()?;
+        let (read, needs) = needs::of_record(&place, &Record::load(&place)?)?;
+        let taps = (global::plan()?.untapped.into_iter())
+            .map(|tap| Missing {
+                kind: "tap",
+                reason: "not tapped here, so the global file lists none of its tools".to_owned(),
+                fix: format!("brew tap {tap} && rolesmith sync --global"),
+                name: tap,
+                from: None,
+            })
+            .collect();
+        let fix = format!("rolesmith sync --global{}", host.flag());
+        (
+            read,
+            needs,
+            json!({}),
+            taps,
+            "--global".to_owned(),
+            fix,
+            "the global installs".to_owned(),
+        )
+    } else {
+        let (dir, read, needs) = needs::of_project(dir)?;
+        let shown = dir.display().to_string();
+        let flag = format!("--project {}", host::quote_word(&shown));
+        let fix = format!("rolesmith tool install {flag}{}", host.flag());
+        let what = format!("the roles of {shown}");
+        (
+            read,
+            needs,
+            json!({ "project": shown }),
+            Vec::new(),
+            flag,
+            fix,
+            what,
+        )
+    };
+    head["roles"] = read
+        .iter()
+        .map(|f| json!({ "source": f.source, "role": f.name, "rev": f.rev }))
+        .collect();
     let run = Run {
         host,
         fix,
@@ -213,53 +253,9 @@ fn project(dir: Option<PathBuf>, host: &Host, probe: Option<Duration>) -> Result
         read: format!("{what} ({})", roles_at(&read)),
         what,
         probe,
-        again: format!(
-            "rolesmith doctor --probe --project {}",
-            host::quote_word(&shown)
-        ),
+        again: format!("rolesmith doctor --probe {flag}"),
     };
-    diagnose(
-        &needs,
-        Vec::new(),
-        &run,
-        json!({
-            "project": shown,
-            "roles": read.iter().map(|f| json!({ "source": f.source, "role": f.name, "rev": f.rev })).collect::<Vec<_>>(),
-        }),
-    )
-}
-
-fn global(host: &Host, probe: Option<Duration>) -> Result<Output, Failure> {
-    let place = Place::global()?;
-    let record = Record::load(&place)?;
-    let (read, needs) = needs::of_record(&place, &record)?;
-    let taps: Vec<Missing> = (global::plan()?.untapped.into_iter())
-        .map(|tap| Missing {
-            kind: "tap",
-            reason: "not tapped here, so the global file lists none of its tools".to_owned(),
-            fix: format!("brew tap {tap} && rolesmith sync --global"),
-            name: tap,
-            from: None,
-        })
-        .collect();
-    let what = "the global installs".to_owned();
-    let run = Run {
-        host,
-        fix: format!("rolesmith sync --global{}", host.flag()),
-        with_from: true,
-        read: format!("{what} ({})", roles_at(&read)),
-        what,
-        probe,
-        again: "rolesmith doctor --probe --global".to_owned(),
-    };
-    diagnose(
-        &needs,
-        taps,
-        &run,
-        json!({
-            "roles": read.iter().map(|f| json!({ "source": f.source, "role": f.name, "rev": f.rev })).collect::<Vec<_>>(),
-        }),
-    )
+    diagnose(&needs, taps, &run, head)
 }
 
 /// Each role read, as `<source>/<role>@<short rev>`.

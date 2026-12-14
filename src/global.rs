@@ -175,7 +175,7 @@ fn tap(taps_dir: Option<&Path>, name: String) -> Tap {
         };
     };
     let rev = sources::git(Some(&dir), &["rev-parse", "HEAD"]).ok();
-    let mut tools: Vec<(String, String)> = std::fs::read_dir(dir.join("Formula"))
+    let tools: Vec<(String, String)> = std::fs::read_dir(dir.join("Formula"))
         .into_iter()
         .flatten()
         .flatten()
@@ -186,7 +186,6 @@ fn tap(taps_dir: Option<&Path>, name: String) -> Tap {
             Some((formula, line))
         })
         .collect();
-    tools.sort();
     Tap {
         name,
         rev,
@@ -247,14 +246,13 @@ fn render(read: &[Source], taps: &[Tap]) -> String {
             text.push_str(&format!("\n{}\n", global.trim_end()));
         }
     }
-    let roles: Vec<String> = (read.iter())
-        .flat_map(|s| {
-            (s.roles.iter())
-                .map(|(role, description)| format!("- {}/{role}: {description}\n", s.name))
-        })
-        .collect();
-    if !roles.is_empty() {
-        text.push_str(&format!("\n## Roles\n\n{}", roles.concat()));
+    if read.iter().any(|s| !s.roles.is_empty()) {
+        text.push_str("\n## Roles\n\n");
+        for s in read {
+            for (role, description) in &s.roles {
+                text.push_str(&format!("- {}/{role}: {description}\n", s.name));
+            }
+        }
     }
     if !taps.is_empty() {
         text.push_str(&format!("\n## Tools\n\n{TOOLS_LEAD}\n\n"));
