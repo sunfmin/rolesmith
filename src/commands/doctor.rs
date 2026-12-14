@@ -11,10 +11,12 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use super::{Command, Failure, Output};
+use crate::global;
 use crate::host::{self, Host};
 use crate::machine::{self, Missing};
 use crate::needs::{self, Entry, Needs};
 use crate::probe::{self, Kept, Outcome, Probed};
+use crate::project::{Place, Record};
 use crate::service_map::{self, Asks, Mapped, ServiceMap};
 use crate::sources::{self, Found, Sources};
 
@@ -46,6 +48,10 @@ use crate::sources::{self, Found, Sources};
 ///
 /// With `--project <dir>` in place of a role it checks every role the project's `rolesmith.toml` records, each at its recorded rev (never the source's `main`), and every role each requires, at that same rev: one command for all a project's agents need. A tool two roles name is checked once, and an entry two roles read is looked for once. Its answer is the shape a role's is, with `project` and the `roles` it read in place of `source`, `role` and `rev`; each program, and each item of `error.missing`, adds `from`, the roles that need it. A program's fix is then `rolesmith tool install --project <dir>`. A directory without `rolesmith.toml` is refused. A source the record names that this machine lacks is added from its `url`, as `rolesmith sync` adds it.
 ///
+/// ## The global installs
+///
+/// With `--global` it checks every role `global.toml` records, as `--project` checks a project's (a program's fix is then `rolesmith sync --global`, which installs it), and each tap a library's `library.toml` names for the global file (`rolesmith sync --help`): a tap brew here has not tapped is missing (`kind` `tap`), its fix `brew tap <tap>` then `rolesmith sync --global`, since `sync` reads the tap only from brew's own clone and never fetches it.
+///
 /// ## Another host
 ///
 /// With `--host <host>` each `check` runs on that machine instead, as `ssh -o BatchMode=yes -- <host> sh -c '<check>'`, for work that runs there (a build on the machine a device is plugged into). The host needs `sh` and ssh access by key, not rolesmith; the check sees the `PATH` that a command run over ssh gets there, so a program or brew reached only by an interactive shell's profile is missing. A program's fix then carries `--host <host>`. Entries are still read on this machine: a credential never leaves it, and whoever runs work on the host brings the values (`rolesmith env`). A host ssh cannot reach fails, naming the host, rather than listing everything as missing.
@@ -53,11 +59,14 @@ use crate::sources::{self, Found, Sources};
 #[command(verbatim_doc_comment)]
 pub struct Args {
     /// The role: <role> when one source has it, <source>/<role> otherwise.
-    #[arg(required_unless_present = "project", conflicts_with = "project")]
+    #[arg(required_unless_present_any = ["project", "global"], conflicts_with_all = ["project", "global"])]
     pub role: Option<String>,
     /// Every role this project's rolesmith.toml records, at its rev, instead of one role.
-    #[arg(long, value_name = "DIR")]
+    #[arg(long, value_name = "DIR", conflicts_with = "global")]
     pub project: Option<PathBuf>,
+    /// Every role global.toml records, and each tap the libraries name for the global file.
+    #[arg(long)]
+    pub global: bool,
     /// Run the checks on this host over ssh instead of on this machine.
     #[arg(long)]
     pub host: Option<String>,
@@ -83,7 +92,7 @@ impl Command for Args {
                 "role": { "type": "string", "description": "with a role" },
                 "rev": { "type": "string", "description": "with a role: the full SHA it was read at" },
                 "project": { "type": "string", "description": "with --project: the project's root" },
-                "roles": { "type": "array", "description": "with --project: each role read, recorded or required, at its rev",
+                "roles": { "type": "array", "description": "with --project or --global: each role read, recorded or required, at its rev",
                            "items": {
                     "type": "object", "required": ["source", "role", "rev"],
                     "properties": { "source": { "type": "string" }, "role": { "type": "string" },
@@ -136,6 +145,7 @@ impl Command for Args {
         let probe = self.probe.then(|| Duration::from_secs(self.timeout));
         match self.role {
             Some(role) => one_role(&role, &host, probe),
+            None if self.global => global(&host, probe),
             None => project(self.project, &host, probe),
         }
     }
@@ -181,6 +191,7 @@ fn one_role(address: &str, host: &Host, probe: Option<Duration>) -> Result<Outpu
     };
     diagnose(
         &needs,
+        Vec::new(),
         &run,
         json!({ "source": found.source, "role": found.name, "rev": found.rev }),
     )
@@ -209,9 +220,43 @@ fn project(dir: Option<PathBuf>, host: &Host, probe: Option<Duration>) -> Result
     };
     diagnose(
         &needs,
+        Vec::new(),
         &run,
         json!({
             "project": shown,
+            "roles": read.iter().map(|f| json!({ "source": f.source, "role": f.name, "rev": f.rev })).collect::<Vec<_>>(),
+        }),
+    )
+}
+
+fn global(host: &Host, probe: Option<Duration>) -> Result<Output, Failure> {
+    let place = Place::global()?;
+    let record = Record::load(&place)?;
+    let (read, needs) = needs::of_record(&place, &record)?;
+    let taps: Vec<Missing> = (global::plan()?.untapped.into_iter())
+        .map(|tap| Missing {
+            kind: "tap",
+            reason: "not tapped here, so the global file lists none of its tools".to_owned(),
+            fix: format!("brew tap {tap} && rolesmith sync --global"),
+            name: tap,
+            from: None,
+        })
+        .collect();
+    let what = "the global installs".to_owned();
+    let run = Run {
+        host,
+        fix: format!("rolesmith sync --global{}", host.flag()),
+        with_from: true,
+        read: format!("{what} ({})", roles_at(&read)),
+        what,
+        probe,
+        again: "rolesmith doctor --probe --global".to_owned(),
+    };
+    diagnose(
+        &needs,
+        taps,
+        &run,
+        json!({
             "roles": read.iter().map(|f| json!({ "source": f.source, "role": f.name, "rev": f.rev })).collect::<Vec<_>>(),
         }),
     )
@@ -228,10 +273,14 @@ fn roles_at(read: &[Found]) -> String {
 /// Check `needs` on the run's host (entries on this machine); refuse with everything missing, each
 /// with its fix, naming the roles it comes from when `with_from`. Otherwise answer `head` (the keys
 /// that say what was read) with the host, the programs, the entries and the mapped services.
-fn diagnose(needs: &Needs, run: &Run, head: Value) -> Result<Output, Failure> {
+fn diagnose(
+    needs: &Needs,
+    mut missing: Vec<Missing>,
+    run: &Run,
+    head: Value,
+) -> Result<Output, Failure> {
     let host = run.host;
     let from = |roles: &[String]| run.with_from.then(|| roles.to_vec());
-    let mut missing = Vec::new();
     let mut programs = Vec::new();
     let mut human = String::new();
     for p in &needs.programs {

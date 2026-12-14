@@ -154,7 +154,8 @@ pub fn put_command(name: &str, fields: &[String]) -> String {
 
 /// One thing a role needs that this machine lacks, with the command that fixes it.
 pub struct Missing {
-    /// `program`, `entry` or `service` (a service this host maps whose check fails).
+    /// `program`, `entry`, `service` (a service this host maps whose check fails) or `tap` (a
+    /// tap a library names that brew has not tapped, `doctor --global`).
     pub kind: &'static str,
     pub name: String,
     pub reason: String,
@@ -180,7 +181,7 @@ impl Missing {
             "type": "object",
             "required": ["kind", "name", "reason", "fix"],
             "properties": {
-                "kind": { "enum": ["program", "entry", "service"] },
+                "kind": { "enum": ["program", "entry", "service", "tap"] },
                 "name": { "type": "string" },
                 "reason": { "type": "string" },
                 "fix": { "type": "string", "description": "the command that fixes it" },

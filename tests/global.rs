@@ -123,6 +123,17 @@ fn a_global_install_goes_to_home_and_is_recorded_in_global_toml_writing_nothing_
         (&again["written"], &again["removed"]),
         (&json!([]), &json!([]))
     );
+    // The first `sync --global` also generates the global file and links it; the next is up
+    // to date.
+    let file = m.path("data/rolesmith/global/AGENTS.md");
+    let o = m.rolesmith(&["sync", "--global"]);
+    let file = file.display();
+    assert_eq!(
+        String::from_utf8(o.stdout).unwrap(),
+        format!(
+            "felix/app-store-releaser at {first} into claude-code\nwrote {file}\nlinked ~/.claude/CLAUDE.md to {file}\nlinked ~/.codex/AGENTS.md to {file}\n- asc: its check passes, left alone\n"
+        )
+    );
     let o = m.rolesmith(&["sync", "--global"]);
     assert_eq!(
         String::from_utf8(o.stdout).unwrap(),
@@ -140,7 +151,13 @@ fn global_status_and_update_follow_the_source_and_leave_the_project_alone() {
     m.json_in(Some(&project), USE);
     let before = snapshot(&project);
 
-    let out = m.json_in(Some(&project), &["status", "--global"]);
+    let mut out = m.json_in(Some(&project), &["status", "--global"]);
+    let global = out.as_object_mut().unwrap().remove("global").unwrap();
+    assert_eq!(
+        global["drift"].as_array().unwrap().len(),
+        3,
+        "never synced: {global}"
+    );
     assert_eq!(
         out,
         json!({ "project": null, "roles": [{ "name": "app-store-releaser", "source": "felix", "served_by": "felix",
@@ -247,5 +264,290 @@ fn a_global_install_does_not_overwrite_a_skill_rolesmith_did_not_generate() {
     assert!(
         !m.path("data/rolesmith/global.toml").exists(),
         "the record is put back"
+    );
+}
+
+/// A `brew` that records each call's arguments in `<machine>/brew/calls` and answers only
+/// `brew --repository`, with `<machine>/brew`; anything else fails, so a test sees any other use.
+const BREW_STANDIN: &str = r#"#!/bin/sh
+printf '%s\n' "$*" >> "$BREW_STANDIN/calls"
+if [ "$*" = "--repository" ]; then echo "$BREW_STANDIN"; exit 0; fi
+echo "the stand-in brew answers only --repository" >&2
+exit 1
+"#;
+
+const GLOBAL_TEXT: &str = "# Felix's agents\n\nAnswer in Chinese.\n";
+
+/// The setup of [`setup`], with the library also holding `global.md` and naming the tap
+/// `fake/tap`, and brew's clone of that tap holding three formulas: one marked for agents with its
+/// when-to-use line, one unmarked, and one marked but disabled; a cask marked too.
+fn setup_global() -> (Machine, String) {
+    let (m, lib, _, _) = setup();
+    lib.write("global.md", GLOBAL_TEXT);
+    lib.write("library.toml", "name = \"felix\"\ntaps = [\"fake/tap\"]\n");
+    let rev = m.publish(&lib, "global text and taps");
+    m.json(&["source", "update"]);
+
+    let brew = m.path("bin/brew");
+    std::fs::write(&brew, BREW_STANDIN).unwrap();
+    std::fs::set_permissions(&brew, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let tap = m.path("brew/Library/Taps/fake/homebrew-tap");
+    let formula = |name: &str, lines: &str| {
+        std::fs::create_dir_all(tap.join("Formula")).unwrap();
+        std::fs::write(
+            tap.join(format!("Formula/{name}.rb")),
+            format!("class X < Formula\n{lines}  desc \"The {name} formula\"\nend\n"),
+        )
+        .unwrap();
+    };
+    formula(
+        "slowtests",
+        "  # audience: agent\n  # agent-when: Use when a repo's tests are slow\n",
+    );
+    formula("plain", "");
+    formula(
+        "retired",
+        "  # audience: agent\n  disable! date: \"2026-01-01\", because: :unmaintained\n",
+    );
+    std::fs::create_dir_all(tap.join("Casks")).unwrap();
+    std::fs::write(
+        tap.join("Casks/app.rb"),
+        "cask \"app\" do\n  # audience: agent\nend\n",
+    )
+    .unwrap();
+    m.git(&tap, &["init", "--quiet", "-b", "main"]);
+    m.git(&tap, &["add", "-A"]);
+    m.git(&tap, &["commit", "--quiet", "-m", "formulas"]);
+    (m, rev)
+}
+
+/// Run `rolesmith --json <args>` where no network can be reached: git may use only local
+/// repositories and every proxy points at a closed port. Answers its exit code and document.
+fn offline(m: &Machine, args: &[&str]) -> (Option<i32>, Value, String) {
+    let o = offline_human(m, &[&["--json"], args].concat());
+    let doc = serde_json::from_slice(&o.stdout).unwrap_or(Value::Null);
+    (o.status.code(), doc, stderr(&o))
+}
+
+/// [`offline`], printing human text.
+fn offline_human(m: &Machine, args: &[&str]) -> std::process::Output {
+    let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_rolesmith"));
+    cmd.args(args);
+    m.env(&mut cmd);
+    cmd.env("BREW_STANDIN", m.path("brew"))
+        .env("GIT_ALLOW_PROTOCOL", "file")
+        .env("HOMEBREW_NO_AUTO_UPDATE", "1");
+    for proxy in [
+        "http_proxy",
+        "https_proxy",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+    ] {
+        cmd.env(proxy, "http://127.0.0.1:9");
+    }
+    cmd.output().unwrap()
+}
+
+fn global_file(m: &Machine) -> std::path::PathBuf {
+    m.path("data/rolesmith/global/AGENTS.md")
+}
+
+#[test]
+fn sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline() {
+    let (m, rev) = setup_global();
+    let file = global_file(&m);
+
+    let (code, out, err) = offline(&m, &["sync", "--global"]);
+    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(
+        out["global"],
+        json!({ "file": file.to_str().unwrap(), "written": true,
+                "linked": ["~/.claude/CLAUDE.md", "~/.codex/AGENTS.md"],
+                "adopted": [], "untapped": [] })
+    );
+    let text = std::fs::read_to_string(&file).unwrap();
+    let tap_rev = m.git(
+        &m.path("brew/Library/Taps/fake/homebrew-tap"),
+        &["rev-parse", "HEAD"],
+    );
+    let first = text.lines().next().unwrap();
+    assert!(
+        first.starts_with(&format!(
+            "<!-- Generated by rolesmith from felix@{rev}, tap fake/tap@{tap_rev}. Do not edit it"
+        )) && first.contains("then run `rolesmith sync --global`"),
+        "{first}"
+    );
+    let at = |s: &str| {
+        text.find(s)
+            .unwrap_or_else(|| panic!("{s} is not in:\n{text}"))
+    };
+    assert!(
+        at(GLOBAL_TEXT)
+            < at("## Roles\n\n- felix/app-store-releaser: The app-store-releaser of felix\n")
+    );
+    assert!(
+        at("## Roles")
+            < at("## Tools\n\nBefore a task one of these tools covers, run `<tool> --help`")
+    );
+    assert!(at("- slowtests: Use when a repo's tests are slow\n") < at("## rolesmith"));
+    assert!(
+        at("## rolesmith") < at("run `rolesmith sync`")
+            && at("rolesmith sync") < at("Run `rolesmith doctor <role>`")
+    );
+    for absent in ["plain", "retired", "app"] {
+        assert!(!text.contains(&format!("- {absent}")), "{absent}:\n{text}");
+    }
+    for link in [".claude/CLAUDE.md", ".codex/AGENTS.md"] {
+        assert_eq!(std::fs::read_link(m.path("home").join(link)).unwrap(), file);
+    }
+    // brew was asked only where its repository is: nothing reached the network.
+    assert_eq!(
+        std::fs::read_to_string(m.path("brew/calls")).unwrap(),
+        "--repository\n"
+    );
+
+    let (code, again, err) = offline(&m, &["sync", "--global"]);
+    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(
+        (
+            &again["global"]["written"],
+            &again["global"]["linked"],
+            &again["written"]
+        ),
+        (&json!(false), &json!([]), &json!([]))
+    );
+    let human = String::from_utf8(offline_human(&m, &["sync", "--global"]).stdout).unwrap();
+    assert!(
+        human.contains("up to date\n") && !human.contains("wrote"),
+        "{human}"
+    );
+}
+
+#[test]
+fn a_tap_not_tapped_is_named_never_fetched_and_doctor_global_finds_it() {
+    let (m, _) = setup_global();
+    std::fs::remove_dir_all(m.path("brew/Library/Taps/fake")).unwrap();
+    let (code, out, err) = offline(&m, &["sync", "--global"]);
+    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(out["global"]["untapped"], json!(["fake/tap"]));
+    let text = std::fs::read_to_string(global_file(&m)).unwrap();
+    assert!(
+        text.lines()
+            .next()
+            .unwrap()
+            .contains("tap fake/tap (not tapped)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("`brew tap fake/tap`, then `rolesmith sync --global`"),
+        "{text}"
+    );
+
+    let (code, doc, err) = offline(&m, &["doctor", "--global"]);
+    assert_eq!(code, Some(1), "{err}");
+    assert_eq!(
+        doc["error"]["missing"],
+        json!([{ "kind": "tap", "name": "fake/tap",
+                 "reason": "not tapped here, so the global file lists none of its tools",
+                 "fix": "brew tap fake/tap && rolesmith sync --global" }])
+    );
+}
+
+#[test]
+fn sync_global_refuses_links_that_point_elsewhere_unless_adopt_moves_them_aside() {
+    let (m, _) = setup_global();
+    let home = m.path("home");
+    let file = global_file(&m);
+    std::fs::create_dir_all(home.join("dotfiles")).unwrap();
+    std::fs::write(home.join("dotfiles/CLAUDE.md"), "# hand-written\n").unwrap();
+    std::fs::create_dir_all(home.join(".claude")).unwrap();
+    std::os::unix::fs::symlink(
+        home.join("dotfiles/CLAUDE.md"),
+        home.join(".claude/CLAUDE.md"),
+    )
+    .unwrap();
+    std::fs::create_dir_all(home.join(".codex")).unwrap();
+    std::fs::write(home.join(".codex/AGENTS.md"), "# codex's own\n").unwrap();
+    let before = snapshot(&home);
+
+    let (code, doc, err) = offline(&m, &["sync", "--global"]);
+    assert_eq!(code, Some(1));
+    assert!(
+        err.contains(&format!(
+            "~/.claude/CLAUDE.md is a link to {}",
+            home.join("dotfiles/CLAUDE.md").display()
+        )) && err.contains("~/.codex/AGENTS.md is a file")
+            && err.contains("rolesmith sync --global --adopt"),
+        "{err}"
+    );
+    assert_eq!(
+        doc["error"]["links"][1],
+        json!({ "path": "~/.codex/AGENTS.md", "is": "a file" })
+    );
+    assert_eq!(snapshot(&home), before, "a refusal changes nothing");
+    assert!(
+        std::fs::symlink_metadata(home.join(".claude/CLAUDE.md"))
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    assert!(!file.exists());
+    assert!(!m.path("data/rolesmith/global.manifest.json").exists());
+
+    let (code, out, err) = offline(&m, &["sync", "--global", "--adopt"]);
+    assert_eq!(code, Some(0), "{err}");
+    let adopted = out["global"]["adopted"].as_array().unwrap();
+    assert_eq!(adopted.len(), 2, "{out}");
+    for (a, rel) in adopted
+        .iter()
+        .zip([".claude/CLAUDE.md", ".codex/AGENTS.md"])
+    {
+        assert_eq!(a["path"], format!("~/{rel}"));
+        let to = a["to"].as_str().unwrap();
+        assert!(
+            to.starts_with(&format!("{}.rolesmith-adopted-", home.join(rel).display())),
+            "{to}"
+        );
+        assert_eq!(std::fs::read_link(home.join(rel)).unwrap(), file);
+    }
+    // The old link is kept as a link, still to what it pointed at; the file as it was.
+    let kept = adopted[0]["to"].as_str().unwrap();
+    assert_eq!(
+        std::fs::read_link(kept).unwrap(),
+        home.join("dotfiles/CLAUDE.md")
+    );
+    assert_eq!(
+        std::fs::read_to_string(adopted[1]["to"].as_str().unwrap()).unwrap(),
+        "# codex's own\n"
+    );
+}
+
+#[test]
+fn status_global_names_a_hand_edit_and_a_replaced_link_as_drift() {
+    let (m, _) = setup_global();
+    let home = m.path("home");
+    let file = global_file(&m);
+    let (code, _, err) = offline(&m, &["sync", "--global"]);
+    assert_eq!(code, Some(0), "{err}");
+    let (_, clean, _) = offline(&m, &["status", "--global"]);
+    assert_eq!(clean["global"]["drift"], json!([]));
+
+    std::fs::write(
+        &file,
+        std::fs::read_to_string(&file).unwrap() + "my own line\n",
+    )
+    .unwrap();
+    std::fs::remove_file(home.join(".codex/AGENTS.md")).unwrap();
+    std::os::unix::fs::symlink(home.join("elsewhere.md"), home.join(".codex/AGENTS.md")).unwrap();
+    let (code, doc, err) = offline(&m, &["status", "--global"]);
+    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(
+        doc["global"]["drift"],
+        json!([
+            { "path": file.to_str().unwrap(), "why": "differs from what `rolesmith sync --global` generates" },
+            { "path": "~/.codex/AGENTS.md",
+              "why": format!("links to {}, not the global file", home.join("elsewhere.md").display()) }
+        ])
     );
 }

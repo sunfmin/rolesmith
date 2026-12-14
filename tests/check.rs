@@ -698,3 +698,34 @@ fn a_tool_a_roles_text_runs_is_declared_by_it_or_a_role_it_requires() {
     let o = check(root, &[]);
     assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
 }
+
+#[test]
+fn a_global_md_and_taps_are_accepted_and_an_empty_one_or_a_bad_tap_refused() {
+    let lib = sound();
+    let root = lib.path();
+    write(root, "global.md", "# Every agent\n\nRead this first.\n");
+    write(
+        root,
+        "library.toml",
+        "name = \"felix\"\ntaps = [\"sunfmin/tap\"]\n",
+    );
+    let o = check(root, &[]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+
+    write(root, "global.md", "\n  \n");
+    write(
+        root,
+        "library.toml",
+        "name = \"felix\"\ntaps = [\"sunfmin/homebrew-tap\", \"no-slash\"]\n",
+    );
+    let found = problems(root);
+    assert!(has(&found, "global.md", "global-md"), "{found:?}");
+    assert_eq!(
+        found
+            .iter()
+            .filter(|(f, line, r)| f == "library.toml" && *line == Some(2) && r == "library-taps")
+            .count(),
+        2,
+        "{found:?}"
+    );
+}

@@ -15,6 +15,7 @@ pub mod cli;
 pub mod commands;
 pub mod entry_file;
 pub mod github;
+pub mod global;
 pub mod help;
 pub mod host;
 pub mod install;

@@ -4,7 +4,8 @@ What a library holds, file by file: what each key means and what an install make
 
 ```text
 <library>/
-  library.toml                 # name = "felix", description, rolesmith = "<least version>"
+  library.toml                 # name = "felix", description, rolesmith = "<least version>", taps
+  global.md                    # optional: what every agent of the user reads
   roles/<role>/
     role.toml
     core.md                    # always in force while the role is in use
@@ -14,6 +15,12 @@ What a library holds, file by file: what each key means and what an install make
 ```
 
 Nothing else belongs in a library. A lesson is not a file: one waiting to be distilled is an issue on the library's GitHub repository (`rolesmith lesson --help`), and a distilled one is the text it became in the role. A skill of another repository is not copied in: the role names it as an external skill (below). Nor does a library say where a host reads a service's values (`rolesmith env --help`).
+
+## global.md and taps
+
+`global.md`, at the library's root, is Markdown every agent of the user reads: `rolesmith sync --global` puts it into the user's global file, which `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` link to. That file is generated whole and holds nothing hand-written, so what the user wants every agent to know is written here, in a library, and lands by a pull request like any role. `check` refuses one that is empty or not UTF-8.
+
+`taps` in `library.toml` names Homebrew taps, as `brew tap` takes them (`taps = ["sunfmin/tap"]`), whose agent tools the global file lists: each formula of the tap with a line `# audience: agent` and no `disable!` or `deprecate!`, by its line `# agent-when: <when to use it>`, else its `desc`. Casks are never listed. The tap is read from brew's own clone of it, offline; `rolesmith sync --help` says what the global file holds, in order.
 
 ## role.toml
 
