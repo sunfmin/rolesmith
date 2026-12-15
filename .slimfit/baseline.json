@@ -544,6 +544,14 @@
       "commits_90d": 14,
       "commits_total": 14,
       "reason": "Already deep enough: run is the order of a sync (refuse, project::sync, global::write, install the programs), each step one call into project, global or install. The rest is what use, update, remove and status share of the command line (Where, Programs, install, shape), the help and the answer in its two forms. Half its lines are help and schema. Its growth since it was last kept is sync --global's file and --no-install, each in its one home; splitting them out would only move them."
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/use_.rs",
+      "prod_lines": 101,
+      "commits_90d": 18,
+      "commits_total": 18,
+      "reason": "Already deep enough: one command, over half of it help and flags. run resolves each address to a record entry through sources::resolve and project::serving and leaves writing and installing to sync::install and Programs::install, which it shares. The rules of the loop (a recorded role keeps its rev, a bare name reaches the source that serves it, a name is recorded once) are use's alone, so moving it out would give a function with one caller. Its churn is features and help."
     }
   ],
   "kept_spans": [
