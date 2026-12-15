@@ -356,6 +356,12 @@
       "test": "rolesmith::global::a_global_install_goes_to_home_and_is_recorded_in_global_toml_writing_nothing_into_the_project",
       "hash": "d43ee9fee33eecee",
       "reason": "Every assertion is of --global: the usage errors beside --project and --auto, skills and record and manifest under HOME and the data directory, the user's own skill and the project untouched, sync --global's lines. use --auto refuses --global and installs into a project, so no assertion maps and the setups conflict."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::lessons::list_shows_open_lessons_with_number_role_title_and_age",
+      "hash": "326e6308b87145d2",
+      "reason": "It checks lesson list: the issue query's labels and state, each lesson's fields and age, the human line and the empty answer. The other checks lesson add: the labels created and the issue's title and body. They share only the stand-in gh and the dispatch; no assertion maps."
     }
   ],
   "kept_files": [
