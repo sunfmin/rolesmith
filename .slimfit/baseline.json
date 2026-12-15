@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 7670,
-      "test_lines": 8555,
-      "tests": 210,
+      "prod_lines": 7685,
+      "test_lines": 8605,
+      "tests": 212,
       "failures": 0,
       "test_seconds": 0.933,
-      "covered_lines": 5474,
+      "covered_lines": 5494,
       "uncovered_lines": 38
     }
   },
@@ -24,6 +24,13 @@
       "from": 0.0,
       "to": 1.0,
       "reason": "src/brew.rs:201 < vs <= LOCK_WAIT: an elapsed time exactly equal to the 30-minute Duration is unobservable (Instant is nanosecond-grained), so the mutant changes nothing a run can see; the comparison predates rolesmith#211, which only re-indented it"
+    },
+    {
+      "suite": "rust",
+      "metric": "survived_mutants",
+      "from": 0.0,
+      "to": 1.0,
+      "reason": "The picked survivor in brew's Change::run, < to <= on start.elapsed() < LOCK_WAIT, is equivalent: they differ only at an elapsed time of exactly 30 minutes, to the nanosecond, which no run can show. The comparison is older than rolesmith#228, which only moved it into Change::run."
     }
   ],
   "kept": [
@@ -600,8 +607,8 @@
   "mutants_from": "47cffd931da87f3107656a086cd23e445c8b6dbb",
   "measured": {
     "rust": {
-      "uncovered_lines": 105,
-      "test_seconds": 90.028
+      "uncovered_lines": 91,
+      "test_seconds": 88.381
     }
   }
 }

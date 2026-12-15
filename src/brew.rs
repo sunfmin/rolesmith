@@ -1,16 +1,20 @@
 //! The Homebrew a `brew` tool is installed by, on the host asked for (ADR 0005):
-//! what it offers and has installed of a formula, refreshing a formula's own tap, and installing or
-//! upgrading a formula while another brew may hold its lock. Every command runs on the host, so
-//! its prefix, taps and formulae are the host's own brew's. Every command is bounded in time
-//! ([`limit`]): brew can hang (seen after it had unlinked the old version, leaving the tool off
-//! the `PATH`), so none is waited on forever, and a failed install or upgrade relinks the formula.
+//! whether it has a formula at its stable version ([`at_stable`]), the change that brings a formula
+//! to a tool's version ([`change_to`], then [`Change::run`]), and where its taps are
+//! ([`taps_dir`]). brew's command lines, its JSON and its names of versioned formulae stay here.
+//! Every command runs on the host, so its prefix, taps and formulae are the host's own brew's, and
+//! is bounded in time ([`limit`]): brew can hang (seen after it had unlinked the old version,
+//! leaving the tool off the `PATH`), so none is waited on forever, and a failed install or upgrade
+//! relinks the formula.
 
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
 use crate::commands::Failure;
 use crate::host::{self, Host};
+use crate::library::STABLE;
 
 /// The one program this module runs.
 const BREW: &str = "brew";
@@ -63,7 +67,7 @@ fn bounded(host: &Host, script: &str, what: &str) -> Result<std::process::Output
 
 /// Run `brew <args>` on `host` with no input, within [`limit`], keeping its output; a host without
 /// brew is refused, and so is a brew that outlives the limit.
-pub fn run(host: &Host, args: &[&str]) -> Result<std::process::Output, Failure> {
+fn run(host: &Host, args: &[&str]) -> Result<std::process::Output, Failure> {
     let line: Vec<String> = std::iter::once(BREW)
         .chain(args.iter().copied())
         .map(host::quote)
@@ -80,11 +84,11 @@ pub fn run(host: &Host, args: &[&str]) -> Result<std::process::Output, Failure> 
 }
 
 /// What `brew info --json=v2` says of one formula.
-pub struct Info {
+struct Info {
     /// Its stable version, if it has one.
-    pub stable: Option<String>,
+    stable: Option<String>,
     /// The versions brew has installed of it.
-    pub installed: Vec<String>,
+    installed: Vec<String>,
 }
 
 impl Info {
@@ -99,7 +103,7 @@ impl Info {
 }
 
 /// `brew info --json=v2 <formula>` on `host`; a formula brew does not know is refused.
-pub fn info(host: &Host, formula: &str) -> Result<Info, Failure> {
+fn info(host: &Host, formula: &str) -> Result<Info, Failure> {
     let out = run(host, &["info", "--json=v2", formula])?;
     if !out.status.success() {
         return Err(Failure::new(format!(
@@ -186,32 +190,84 @@ fn tap_of(formula: &str) -> Option<&str> {
     tap.contains('/').then_some(tap)
 }
 
-/// `brew <verb> <formula>` on `host` (`install` or `upgrade`). While another brew holds the
-/// formula's lock it waits and tries again, so that two at once do one install between them;
-/// brew answers 0 to the second once the first has installed it. Any other failure, a time-out
-/// among them, is refused after [`relink`]ing the formula, so that a brew that unlinked the old
-/// version and then failed or hung does not leave the tool off the `PATH`.
-pub fn change(host: &Host, verb: &str, formula: &str) -> Result<(), Failure> {
-    let start = Instant::now();
-    loop {
-        let failure = match run(host, &[verb, formula]) {
-            Ok(out) if out.status.success() => return Ok(()),
-            Ok(out) => {
-                let stderr = String::from_utf8_lossy(&out.stderr);
-                if stderr.contains(LOCKED) && start.elapsed() < LOCK_WAIT {
-                    std::thread::sleep(LOCK_POLL);
-                    continue;
-                }
-                Failure::new(format!(
-                    "`brew {verb} {formula}` failed{}: {}",
-                    host.on(),
-                    stderr.trim()
-                ))
-            }
-            Err(f) => f,
-        };
-        return Err(relink(host, formula, failure));
+/// What brew is to do so that a tool is at its version.
+pub struct Change {
+    /// `install` or `upgrade`.
+    verb: &'static str,
+    /// The formula it installs.
+    pub formula: String,
+}
+
+/// The change that brings `formula` to `version` on `host`, nothing done yet. At `stable`, the
+/// formula itself: upgraded when brew has some version of it, else installed. At a pinned version,
+/// `<formula>@<version>` where brew offers it, else `<formula>` when the version brew offers is the
+/// pinned one; anything else is refused.
+pub fn change_to(host: &Host, formula: &str, version: &str) -> Result<Change, Failure> {
+    if version == STABLE {
+        let installed = !info(host, formula)?.installed.is_empty();
+        return Ok(Change {
+            verb: if installed { "upgrade" } else { "install" },
+            formula: formula.to_owned(),
+        });
     }
+    let install = |formula: String| Change {
+        verb: "install",
+        formula,
+    };
+    let versioned = format!("{formula}@{version}");
+    if run(host, &["info", "--json=v2", &versioned])?
+        .status
+        .success()
+    {
+        return Ok(install(versioned));
+    }
+    match info(host, formula)?.stable {
+        Some(offered) if offered == version => Ok(install(formula.to_owned())),
+        offered => Err(Failure::new(format!(
+            "brew{} offers {formula} {}, not the pinned {version}, and no {versioned}; nothing installed",
+            host.on(),
+            offered.as_deref().unwrap_or("at no stable version")
+        ))),
+    }
+}
+
+impl Change {
+    /// Do it on `host`: `brew <verb> <formula>`. While another brew holds the formula's lock it
+    /// waits and tries again, so that two at once do one install between them; brew answers 0 to
+    /// the second once the first has installed it. Any other failure, a time-out among them, is
+    /// refused after [`relink`]ing the formula, so that a brew that unlinked the old version and
+    /// then failed or hung does not leave the tool off the `PATH`.
+    pub fn run(&self, host: &Host) -> Result<(), Failure> {
+        let Change { verb, formula } = self;
+        let start = Instant::now();
+        loop {
+            let failure = match run(host, &[verb, formula]) {
+                Ok(out) if out.status.success() => return Ok(()),
+                Ok(out) => {
+                    let stderr = String::from_utf8_lossy(&out.stderr);
+                    if stderr.contains(LOCKED) && start.elapsed() < LOCK_WAIT {
+                        std::thread::sleep(LOCK_POLL);
+                        continue;
+                    }
+                    Failure::new(format!(
+                        "`brew {verb} {formula}` failed{}: {}",
+                        host.on(),
+                        stderr.trim()
+                    ))
+                }
+                Err(f) => f,
+            };
+            return Err(relink(host, formula, failure));
+        }
+    }
+}
+
+/// The taps of brew on `host`, `$(brew --repository)/Library/Taps`; `None` when brew is not there.
+pub fn taps_dir(host: &Host) -> Option<PathBuf> {
+    let out = run(host, &["--repository"]).ok()?;
+    let repo = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    (out.status.success() && !repo.is_empty())
+        .then(|| PathBuf::from(repo).join("Library").join("Taps"))
 }
 
 /// `failure`, saying what `brew link --overwrite <name>` did after it: brew links the keg its

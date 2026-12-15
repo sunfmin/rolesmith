@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use crate::brew;
 use crate::commands::Failure;
 use crate::host::Host;
-use crate::library::{Method, STABLE, ToolToml};
+use crate::library::{Method, ToolToml};
 use crate::machine;
 use crate::needs::Needs;
 
@@ -85,27 +85,6 @@ pub fn each<'a>(
 /// How many lines of a failed script's stderr a refusal carries.
 const STDERR_TAIL: usize = 10;
 
-/// The formula that installs `formula` at `version`: `<formula>@<version>` where brew offers it,
-/// else `<formula>` when the version brew offers is the pinned one. Anything else is refused
-/// before anything is installed.
-fn pinned_formula(host: &Host, formula: &str, version: &str) -> Result<String, Failure> {
-    let versioned = format!("{formula}@{version}");
-    if brew::run(host, &["info", "--json=v2", &versioned])?
-        .status
-        .success()
-    {
-        return Ok(versioned);
-    }
-    match brew::info(host, formula)?.stable {
-        Some(offered) if offered == version => Ok(formula.to_owned()),
-        offered => Err(Failure::new(format!(
-            "brew{} offers {formula} {}, not the pinned {version}, and no {versioned}; nothing installed",
-            host.on(),
-            offered.as_deref().unwrap_or("at no stable version")
-        ))),
-    }
-}
-
 /// Install the tool `name` unless its check passes, and answer what was done.
 fn install(host: &Host, name: &str, tool: &ToolToml) -> Result<Done, Failure> {
     let done = |installed| Done {
@@ -120,15 +99,8 @@ fn install(host: &Host, name: &str, tool: &ToolToml) -> Result<Done, Failure> {
     })?;
     match method {
         Method::Brew(formula) => {
-            let (verb, target) = if version == STABLE {
-                // Installed but older than stable: upgraded; not installed: installed.
-                let installed = !brew::info(host, formula)?.installed.is_empty();
-                let verb = if installed { "upgrade" } else { "install" };
-                (verb, formula.to_owned())
-            } else {
-                ("install", pinned_formula(host, formula, version)?)
-            };
-            let changed = brew::change(host, verb, &target);
+            let change = brew::change_to(host, formula, version)?;
+            let changed = change.run(host);
             let after = machine::check_tool(host, tool)?;
             if let Err(mut f) = changed {
                 // Whether the tool is still runnable after brew failed and was relinked.
@@ -140,13 +112,14 @@ fn install(host: &Host, name: &str, tool: &ToolToml) -> Result<Done, Failure> {
             }
             if !after.passes {
                 return Err(Failure::new(format!(
-                    "installed {target}{}, but tool {name}'s check `{}` {}",
+                    "installed {}{}, but tool {name}'s check `{}` {}",
+                    change.formula,
                     host.on(),
                     tool.check,
                     after.reason
                 )));
             }
-            Ok(done(Some(Installed::Brew(target))))
+            Ok(done(Some(Installed::Brew(change.formula))))
         }
         Method::Script(script) => {
             let out = host.sh(script)?;

@@ -90,7 +90,7 @@ pub fn plan() -> Result<Plan, Failure> {
     let taps = if named.is_empty() {
         Vec::new()
     } else {
-        let taps_dir = taps_dir();
+        let taps_dir = brew::taps_dir(&Host::Here);
         named
             .into_iter()
             .map(|name| tap(taps_dir.as_deref(), name))
@@ -144,14 +144,6 @@ fn source(name: &str) -> Result<Source, Failure> {
         roles,
         taps,
     })
-}
-
-/// brew's taps, `$(brew --repository)/Library/Taps`; `None` when brew is not here.
-fn taps_dir() -> Option<PathBuf> {
-    let out = brew::run(&Host::Here, &["--repository"]).ok()?;
-    let repo = String::from_utf8_lossy(&out.stdout).trim().to_owned();
-    (out.status.success() && !repo.is_empty())
-        .then(|| PathBuf::from(repo).join("Library").join("Taps"))
 }
 
 /// The tap `name` (`<user>/<tap>`) as brew's clone of it holds it: its formulas under `Formula/`.

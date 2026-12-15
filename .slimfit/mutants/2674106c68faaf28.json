@@ -1,0 +1,28 @@
+{
+  "tree": "64c7692c2b073d881467db41b0d592c4ecc9742b+d1fba762150c532c",
+  "picker": "grok:01a27a3f-941d-70e1-a4e8-67e71bb8848c:grok-4.7-build",
+  "author": "claude-code:491b28fe-3e38-5fe4-8c42-46fa430a94e0:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/brew.rs:248:67: replace < with <= in Change::run",
+        "why": "The retry bound differs only when elapsed equals LOCK_WAIT exactly, an instant no test hits, so every lock retry the suite can provoke still fires on the same iteration.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "src/brew.rs:248:67: replace < with == in Change::run",
+        "why": "The comparison is reached only once stderr contains the lock phrase, and the install tests brew failures leave that phrase out, so a retry that never starts still returns the same error.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/brew.rs:269:27: replace && with || in taps_dir",
+        "why": "A successful brew --repository that prints a path, and a failure that yields none, both keep the same taps directory under ||; only an empty success or a failed command that still prints a path would diverge.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 74
+}
