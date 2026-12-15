@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 7670,
-      "test_lines": 8555,
-      "tests": 210,
+      "prod_lines": 7685,
+      "test_lines": 8605,
+      "tests": 212,
       "failures": 0,
       "test_seconds": 0.933,
-      "covered_lines": 5474,
+      "covered_lines": 5494,
       "uncovered_lines": 38
     }
   },
@@ -24,6 +24,13 @@
       "from": 0.0,
       "to": 1.0,
       "reason": "src/brew.rs:201 < vs <= LOCK_WAIT: an elapsed time exactly equal to the 30-minute Duration is unobservable (Instant is nanosecond-grained), so the mutant changes nothing a run can see; the comparison predates rolesmith#211, which only re-indented it"
+    },
+    {
+      "suite": "rust",
+      "metric": "survived_mutants",
+      "from": 0.0,
+      "to": 1.0,
+      "reason": "The picked survivor in brew's Change::run, < to <= on start.elapsed() < LOCK_WAIT, is equivalent: they differ only at an elapsed time of exactly 30 minutes, to the nanosecond, which no run can show. The comparison is older than rolesmith#228, which only moved it into Change::run."
     }
   ],
   "kept": [
@@ -338,6 +345,42 @@
       "test": "rolesmith::service_map::tests::a_value_reads_back_as_sh_quoted_it",
       "hash": "243477c06366134b",
       "reason": "No assertion maps to plain_and_exported_lines_with_comments_and_blanks: it checks the round trip through host::quote (quotes, newline, $, backtick, backslash), the error for two words after =, and backslash escapes inside double quotes and outside quotes, none of which the other test parses; a merge would save 0.004s and hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::doctor::use_and_sync_install_the_programs_of_the_roles_they_write_unless_told_not_to",
+      "hash": "0354739a392dd83d",
+      "reason": "Its assertions are use's and sync's own: --no-install asks brew nothing, use installs a required role's failing program and answers use's shape, sync leaves it alone, and a refused install keeps the role recorded and written. The other test only runs tool install --project on a project already recorded, and no assertion of it maps; folding these in would hide which command failed."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::doctor::env_exports_a_profile_service_by_its_own_field_names",
+      "hash": "bcd3eb71f1bc1a3b",
+      "reason": "It checks that a service read from an optokens Profile is exported by its own field names, a value holding quotes surviving export, exec and --json; the other maps the service to a command and asserts optokens is never asked, so one setup excludes the other."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::global::a_global_install_goes_to_home_and_is_recorded_in_global_toml_writing_nothing_into_the_project",
+      "hash": "d43ee9fee33eecee",
+      "reason": "Every assertion is of --global: the usage errors beside --project and --auto, skills and record and manifest under HOME and the data directory, the user's own skill and the project untouched, sync --global's lines. use --auto refuses --global and installs into a project, so no assertion maps and the setups conflict."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::lessons::list_shows_open_lessons_with_number_role_title_and_age",
+      "hash": "326e6308b87145d2",
+      "reason": "It checks lesson list: the issue query's labels and state, each lesson's fields and age, the human line and the empty answer. The other checks lesson add: the labels created and the issue's title and body. They share only the stand-in gh and the dispatch; no assertion maps."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::global::tests::a_tap_is_named_as_brew_tap_takes_it",
+      "hash": "5d835c4c8c04cb37",
+      "reason": "It names each malformed tap that is refused (a leading dot, a bad character or an empty part, on either side); check's test refuses only a homebrew- prefix and a name with no slash, and counts problems, so folding these in would hide which name was let through. It costs 4 ms."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::global::tests::a_formula_is_listed_only_when_marked_for_agents_and_not_disabled",
+      "hash": "213e29adc75dde3c",
+      "reason": "It checks what the sync --global test does not: a formula with no agent-when line is listed by its desc, the Ruby string unescaped, and deprecate! hides one as disable! does. Folding them in would add formulas to a fixture many tests share, to save 3 ms."
     }
   ],
   "kept_files": [
@@ -439,14 +482,6 @@
     },
     {
       "suite": "rust",
-      "file": "src/commands/sync.rs",
-      "prod_lines": 136,
-      "commits_90d": 11,
-      "commits_total": 11,
-      "reason": "A thin command adapter: run is three calls into project (Place, Record::load, project::sync); the rest is its help, its --json output schema and the human/JSON rendering shared by use, update and remove (output, install), plus Where, the --project/--global flags those commands flatten. Its churn is features added to the commands (global installs, requires, served_by, entry files), each landing as one field or one line here; no shallow layer or pass-through is left to remove."
-    },
-    {
-      "suite": "rust",
       "file": "src/cli.rs",
       "prod_lines": 145,
       "commits_90d": 10,
@@ -508,6 +543,22 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Already deep: the project calls one function, update, which hides the managed section's text, where it goes (an entry file importing or linking the other, a symlink being one file), and putting it in and taking it out byte-exactly; section, BEGIN and END are public only for the tests that check the text. Its 6 commits in 90 days are the feature's creation and refinements plus repo-wide moves (truefit marks, SPEC rehome, optokens rename)."
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/sync.rs",
+      "prod_lines": 236,
+      "commits_90d": 14,
+      "commits_total": 14,
+      "reason": "Already deep enough: run is the order of a sync (refuse, project::sync, global::write, install the programs), each step one call into project, global or install. The rest is what use, update, remove and status share of the command line (Where, Programs, install, shape), the help and the answer in its two forms. Half its lines are help and schema. Its growth since it was last kept is sync --global's file and --no-install, each in its one home; splitting them out would only move them."
+    },
+    {
+      "suite": "rust",
+      "file": "src/commands/use_.rs",
+      "prod_lines": 101,
+      "commits_90d": 18,
+      "commits_total": 18,
+      "reason": "Already deep enough: one command, over half of it help and flags. run resolves each address to a record entry through sources::resolve and project::serving and leaves writing and installing to sync::install and Programs::install, which it shares. The rules of the loop (a recorded role keeps its rev, a bare name reaches the source that serves it, a name is recorded once) are use's alone, so moving it out would give a function with one caller. Its churn is features and help."
     }
   ],
   "kept_spans": [
@@ -556,8 +607,8 @@
   "mutants_from": "47cffd931da87f3107656a086cd23e445c8b6dbb",
   "measured": {
     "rust": {
-      "uncovered_lines": 105,
-      "test_seconds": 90.028
+      "uncovered_lines": 91,
+      "test_seconds": 88.381
     }
   }
 }

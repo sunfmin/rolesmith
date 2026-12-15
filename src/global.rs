@@ -90,7 +90,7 @@ pub fn plan() -> Result<Plan, Failure> {
     let taps = if named.is_empty() {
         Vec::new()
     } else {
-        let taps_dir = taps_dir();
+        let taps_dir = brew::taps_dir(&Host::Here);
         named
             .into_iter()
             .map(|name| tap(taps_dir.as_deref(), name))
@@ -144,14 +144,6 @@ fn source(name: &str) -> Result<Source, Failure> {
         roles,
         taps,
     })
-}
-
-/// brew's taps, `$(brew --repository)/Library/Taps`; `None` when brew is not here.
-fn taps_dir() -> Option<PathBuf> {
-    let out = brew::run(&Host::Here, &["--repository"]).ok()?;
-    let repo = String::from_utf8_lossy(&out.stdout).trim().to_owned();
-    (out.status.success() && !repo.is_empty())
-        .then(|| PathBuf::from(repo).join("Library").join("Taps"))
 }
 
 /// The tap `name` (`<user>/<tap>`) as brew's clone of it holds it: its formulas under `Formula/`.
@@ -473,6 +465,47 @@ mod tests {
         ] {
             assert_eq!(tool_line(&format!("{when}{gone}\n")), None, "{gone}");
         }
+    }
+
+    /// A plan whose global file and home are under `dir`, its home already there.
+    fn plan_in(dir: &Path) -> Plan {
+        let home = dir.join("home");
+        std::fs::create_dir_all(&home).unwrap();
+        Plan {
+            file: dir.join("data").join(FILE),
+            home,
+            text: "generated\n".into(),
+            untapped: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_path_that_cannot_be_written_is_refused_by_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let plan = plan_in(dir.path());
+        std::fs::write(dir.path().join("data"), "a file where a directory goes\n").unwrap();
+        let refused = write(&plan, false).err().expect("refused").message;
+        let names = format!("cannot write {}: ", plan.file.display());
+        assert!(refused.starts_with(&names), "{refused}");
+        assert_eq!(
+            link(&plan.home, LINKS[0], &plan.file).ok(),
+            Some(Link::Missing)
+        );
+    }
+
+    #[test]
+    fn a_file_put_at_a_link_path_after_the_check_is_refused_and_left() {
+        let dir = tempfile::tempdir().unwrap();
+        let plan = plan_in(dir.path());
+        let path = plan.home.join(LINKS[0]);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "mine\n").unwrap();
+        let refused = write(&plan, false).err().expect("refused").message;
+        assert_eq!(
+            refused,
+            "~/.claude/CLAUDE.md changed while rolesmith ran; run `rolesmith sync --global` again"
+        );
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "mine\n");
     }
 
     #[test]
