@@ -1,0 +1,7 @@
+{
+  "tree": "4dd562cf0a044ee4836707f5c30a1074ea453a01+d1fba762150c532c",
+  "picker": "codex:01a276da-7120-7dc0-8ad3-d5a9e4685541:default",
+  "author": "claude-code:0087be6e-2ef1-5400-98d5-18a1064934cd:opus",
+  "none": "The sole candidate replaces the entire env command with an empty success, so existing tests that exercise command execution should kill it without testing whether the role tree is dropped before exec.",
+  "added_lines": 2
+}
