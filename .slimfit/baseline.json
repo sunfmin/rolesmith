@@ -338,6 +338,18 @@
       "test": "rolesmith::service_map::tests::a_value_reads_back_as_sh_quoted_it",
       "hash": "243477c06366134b",
       "reason": "No assertion maps to plain_and_exported_lines_with_comments_and_blanks: it checks the round trip through host::quote (quotes, newline, $, backtick, backslash), the error for two words after =, and backslash escapes inside double quotes and outside quotes, none of which the other test parses; a merge would save 0.004s and hide which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::doctor::use_and_sync_install_the_programs_of_the_roles_they_write_unless_told_not_to",
+      "hash": "0354739a392dd83d",
+      "reason": "Its assertions are use's and sync's own: --no-install asks brew nothing, use installs a required role's failing program and answers use's shape, sync leaves it alone, and a refused install keeps the role recorded and written. The other test only runs tool install --project on a project already recorded, and no assertion of it maps; folding these in would hide which command failed."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::doctor::env_exports_a_profile_service_by_its_own_field_names",
+      "hash": "bcd3eb71f1bc1a3b",
+      "reason": "It checks that a service read from an optokens Profile is exported by its own field names, a value holding quotes surviving export, exec and --json; the other maps the service to a command and asserts optokens is never asked, so one setup excludes the other."
     }
   ],
   "kept_files": [
