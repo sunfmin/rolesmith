@@ -475,6 +475,32 @@ mod tests {
         }
     }
 
+    /// A plan whose global file and home are under `dir`, its home already there.
+    fn plan_in(dir: &Path) -> Plan {
+        let home = dir.join("home");
+        std::fs::create_dir_all(&home).unwrap();
+        Plan {
+            file: dir.join("data").join(FILE),
+            home,
+            text: "generated\n".into(),
+            untapped: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_path_that_cannot_be_written_is_refused_by_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let plan = plan_in(dir.path());
+        std::fs::write(dir.path().join("data"), "a file where a directory goes\n").unwrap();
+        let refused = write(&plan, false).err().expect("refused").message;
+        let names = format!("cannot write {}: ", plan.file.display());
+        assert!(refused.starts_with(&names), "{refused}");
+        assert_eq!(
+            link(&plan.home, LINKS[0], &plan.file).ok(),
+            Some(Link::Missing)
+        );
+    }
+
     #[test]
     fn the_file_says_it_is_generated_from_what_and_holds_each_part_in_order() {
         let read = [Source {
