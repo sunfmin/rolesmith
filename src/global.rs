@@ -502,6 +502,21 @@ mod tests {
     }
 
     #[test]
+    fn a_file_put_at_a_link_path_after_the_check_is_refused_and_left() {
+        let dir = tempfile::tempdir().unwrap();
+        let plan = plan_in(dir.path());
+        let path = plan.home.join(LINKS[0]);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "mine\n").unwrap();
+        let refused = write(&plan, false).err().expect("refused").message;
+        assert_eq!(
+            refused,
+            "~/.claude/CLAUDE.md changed while rolesmith ran; run `rolesmith sync --global` again"
+        );
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "mine\n");
+    }
+
+    #[test]
     fn the_file_says_it_is_generated_from_what_and_holds_each_part_in_order() {
         let read = [Source {
             name: "felix".into(),
