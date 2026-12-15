@@ -350,6 +350,12 @@
       "test": "rolesmith::doctor::env_exports_a_profile_service_by_its_own_field_names",
       "hash": "bcd3eb71f1bc1a3b",
       "reason": "It checks that a service read from an optokens Profile is exported by its own field names, a value holding quotes surviving export, exec and --json; the other maps the service to a command and asserts optokens is never asked, so one setup excludes the other."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::global::a_global_install_goes_to_home_and_is_recorded_in_global_toml_writing_nothing_into_the_project",
+      "hash": "d43ee9fee33eecee",
+      "reason": "Every assertion is of --global: the usage errors beside --project and --auto, skills and record and manifest under HOME and the data directory, the user's own skill and the project untouched, sync --global's lines. use --auto refuses --global and installs into a project, so no assertion maps and the setups conflict."
     }
   ],
   "kept_files": [
