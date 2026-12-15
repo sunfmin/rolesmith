@@ -407,7 +407,11 @@ pub fn write(plan: &Plan, adopt: bool) -> Result<Written, Failure> {
         }
         std::fs::create_dir_all(path.parent().expect("a link has a directory"))
             .map_err(|e| fail(&path, e))?;
-        std::os::unix::fs::symlink(&plan.file, &path).map_err(|e| fail(&path, e))?;
+        #[cfg(unix)]
+        use std::os::unix::fs::symlink;
+        #[cfg(windows)]
+        use std::os::windows::fs::symlink_file as symlink;
+        symlink(&plan.file, &path).map_err(|e| fail(&path, e))?;
         written.linked.push(format!("~/{rel}"));
     }
     Ok(written)

@@ -95,7 +95,7 @@ impl Place {
 
     /// The user's global installs.
     pub fn global() -> Result<Place, Failure> {
-        let home = match std::env::var_os("HOME") {
+        let home = match sources::home() {
             Some(home) if Path::new(&home).is_absolute() => PathBuf::from(home),
             _ => {
                 return Err(Failure::new(
@@ -736,6 +736,12 @@ fn files_of(dir: &Path) -> Result<Vec<(String, PathBuf)>, Failure> {
     Ok(found)
 }
 
+#[cfg(windows)]
+fn executable(_: &Path) -> bool {
+    false // NTFS has no POSIX executable bit.
+}
+
+#[cfg(unix)]
 fn executable(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     std::fs::metadata(path).is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
@@ -744,15 +750,18 @@ fn executable(path: &Path) -> bool {
 /// Write `bytes` to `path` (making its directory), unless it already holds exactly them with the
 /// same executable bit; answers whether it wrote.
 fn write_if_changed(path: &Path, bytes: &[u8], exec: bool) -> Result<bool, Failure> {
-    use std::os::unix::fs::PermissionsExt;
     if std::fs::read(path).is_ok_and(|have| have == bytes) && executable(path) == exec {
         return Ok(false);
     }
     let fail = |e: std::io::Error| Failure::new(format!("cannot write {}: {e}", path.display()));
     std::fs::create_dir_all(path.parent().expect("a file has a directory")).map_err(fail)?;
     std::fs::write(path, bytes).map_err(fail)?;
-    let mode = if exec { 0o755 } else { 0o644 };
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).map_err(fail)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = if exec { 0o755 } else { 0o644 };
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).map_err(fail)?;
+    }
     Ok(true)
 }
 

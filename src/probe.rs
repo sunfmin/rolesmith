@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::io::Read;
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -95,13 +96,21 @@ pub fn probe(command: &str, expected: &[String], bound: Duration) -> Outcome {
         .stderr(Stdio::piped());
     // SAFETY: setsid is async-signal-safe and touches nothing of this process's memory. Its one
     // error is EPERM for a group leader, which a child just forked never is.
+    #[cfg(unix)]
     unsafe {
         cmd.pre_exec(|| {
             libc::setsid();
             Ok(())
         });
     }
-    let mut child = match cmd.spawn() {
+    #[cfg(unix)]
+    let spawned = cmd.spawn();
+    #[cfg(windows)]
+    let spawned = {
+        use command_group::CommandGroup;
+        cmd.group().kill_on_drop(true).spawn()
+    };
+    let mut job = match spawned {
         Ok(child) => child,
         Err(e) => {
             return Outcome::Refused {
@@ -109,6 +118,10 @@ pub fn probe(command: &str, expected: &[String], bound: Duration) -> Outcome {
             };
         }
     };
+    #[cfg(unix)]
+    let child = &mut job;
+    #[cfg(windows)]
+    let child = job.inner();
     // Held open and never written: a source that reads stdin waits, as on a person.
     let _stdin = child.stdin.take();
     let (tx, rx) = mpsc::channel();
@@ -127,8 +140,10 @@ pub fn probe(command: &str, expected: &[String], bound: Duration) -> Outcome {
         });
     }
     drop(tx);
+    #[cfg(unix)]
     let group = child.id() as libc::pid_t;
     // SAFETY: kill takes plain integers; the group is the session the child leads.
+    #[cfg(unix)]
     let kill_group = || unsafe { libc::kill(-group, libc::SIGKILL) };
     let status = loop {
         match child.try_wait() {
@@ -138,9 +153,17 @@ pub fn probe(command: &str, expected: &[String], bound: Duration) -> Outcome {
         }
     };
     let seconds = (started.elapsed().as_secs_f64() * 100.0).round() / 100.0;
+    #[cfg(unix)]
     kill_group();
+    #[cfg(windows)]
+    {
+        let _ = job.kill();
+    }
     let Some(status) = status else {
+        #[cfg(unix)]
         let _ = child.wait();
+        #[cfg(windows)]
+        let _ = job.inner().wait();
         return Outcome::NeedsAPerson {
             reason: format!(
                 "did not finish within {}s; killed with everything it started",

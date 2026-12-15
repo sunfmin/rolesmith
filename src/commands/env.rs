@@ -5,6 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
 
 use serde_json::{Value, json};
@@ -197,10 +198,15 @@ impl Command for Args {
         // holds is dropped then.
         drop(tree);
         if let Some((program, args)) = self.command.split_first() {
-            let e = std::process::Command::new(program)
-                .args(args)
-                .envs(&variables)
-                .exec();
+            let mut command = std::process::Command::new(program);
+            command.args(args).envs(&variables);
+            #[cfg(unix)]
+            let e = command.exec();
+            #[cfg(windows)]
+            let e = match command.status() {
+                Ok(status) => std::process::exit(status.code().unwrap_or(1)),
+                Err(e) => e,
+            };
             return Err(Failure::new(format!("cannot run `{program}`: {e}")));
         }
         let human = variables

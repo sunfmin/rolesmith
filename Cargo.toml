@@ -11,7 +11,6 @@ agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "2d3079baadea
 clap = { version = "4.6.8", features = ["derive"] }
 globset = "0.4.21"
 ignore = "0.4.34"
-libc = "0.2.191"
 regex = "1.13.2"
 rolesmith-core = { path = "crates/rolesmith-core" }
 serde = { version = "1.0.229", features = ["derive"] }
@@ -31,3 +30,9 @@ members = ["crates/rolesmith-core"]
 flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
 flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
 flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
+
+[target.'cfg(windows)'.dependencies]
+command-group = "5.0.1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"

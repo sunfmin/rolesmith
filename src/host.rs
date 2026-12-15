@@ -2,8 +2,10 @@
 //! over ssh. This is the one place a shell line is run for a tool, and the only place that builds
 //! the `ssh` command line; the other host needs nothing of rolesmith, only `sh`.
 
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
 use std::process::{Command, Output, Stdio};
+#[cfg(unix)]
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Duration;
 
@@ -55,6 +57,7 @@ impl Host {
 
     /// [`Host::sh`], ended once `limit` has passed: then its whole process group (here `sh` and all
     /// it started; on another host, `ssh`) is killed with SIGKILL, and the answer is `None`.
+    #[cfg(unix)]
     pub fn sh_within(&self, script: &str, limit: Duration) -> Result<Option<Output>, Failure> {
         let child = self
             .command(script)
@@ -82,6 +85,56 @@ impl Host {
         }
         self.reached(out.map_err(|e| self.cannot_run(script, &e))?)
             .map(Some)
+    }
+
+    // Keep both pipes draining while the job is running, even for large tool logs.
+    #[cfg(windows)]
+    pub fn sh_within(&self, script: &str, limit: Duration) -> Result<Option<Output>, Failure> {
+        use command_group::CommandGroup;
+        use std::io::Read;
+        use std::time::Instant;
+
+        fn drain(
+            mut pipe: impl Read + Send + 'static,
+        ) -> std::thread::JoinHandle<std::io::Result<Vec<u8>>> {
+            std::thread::spawn(move || {
+                let mut bytes = Vec::new();
+                pipe.read_to_end(&mut bytes)?;
+                Ok(bytes)
+            })
+        }
+
+        let fail = |e| self.cannot_run(script, &e);
+        let mut job = self
+            .command(script)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .group()
+            .kill_on_drop(true)
+            .spawn()
+            .map_err(fail)?;
+        let stdout = drain(job.inner().stdout.take().unwrap());
+        let stderr = drain(job.inner().stderr.take().unwrap());
+        let start = Instant::now();
+        let status = loop {
+            if let Some(status) = job.inner().try_wait().map_err(fail)? {
+                break status;
+            }
+            if start.elapsed() >= limit {
+                job.kill().map_err(fail)?;
+                job.inner().wait().map_err(fail)?;
+                return Ok(None);
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        drop(job);
+        let output = Output {
+            status,
+            stdout: stdout.join().expect("stdout reader").map_err(fail)?,
+            stderr: stderr.join().expect("stderr reader").map_err(fail)?,
+        };
+        self.reached(output).map(Some)
     }
 
     /// The command that runs `script` with `sh -c` on this host.

@@ -36,6 +36,19 @@ the code each fact lives in.
 Install: `brew install sunfmin/tap/rolesmith`. The binary is universal (Apple silicon and Intel),
 Developer ID signed and notarized ([ADR 0002](docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md)).
 
+## CI downloads
+
+[Prebuild RoleSmith](https://github.com/sunfmin/rolesmith/actions/workflows/prebuild.yml)
+builds Linux (glibc), macOS and Windows for x86-64 and ARM64. Download the artifact
+for your target from a successful run. Unzip it, verify the archive with
+`sha256sum -c *.sha256` (macOS: `shasum -a 256 -c *.sha256`), then extract the
+tarball and put `rolesmith` or `rolesmith.exe` on your PATH. CI archives are
+unsigned. The Homebrew release above remains signed and notarized.
+
+On Windows, install Git for Windows and make Git's `sh` available on PATH for
+shell commands. Global sync requires permission to create file symlinks
+(e.g. Developer Mode). Individual roles may require platform-specific tools.
+
 Status: being built. The manual is `rolesmith help all`; the words are in
 [GLOSSARY.md](GLOSSARY.md); the decisions in [docs/adr/](docs/adr/).
 

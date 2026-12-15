@@ -1,0 +1,78 @@
+name: Prebuild RoleSmith
+on:
+  push:
+    branches: [main, 'ci/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prebuild:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: macos-15
+            target: aarch64-apple-darwin
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+          - runner: windows-2025
+            target: x86_64-pc-windows-msvc
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    env:
+      TARGET: ${{ matrix.target }}
+      RUSTUP_TOOLCHAIN: stable
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build native executable
+        run: |
+          rustup toolchain install stable --profile minimal --target "$TARGET"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            export ROLESMITH_RELEASE="${GITHUB_REF_NAME#v}"
+          fi
+          cargo build --release --locked --target "$TARGET" --bin rolesmith
+      - name: Package and test the archived executable
+        run: |
+          exe=rolesmith
+          if [[ "$RUNNER_OS" == Windows ]]; then exe+=.exe; fi
+          archive="rolesmith-$TARGET.tar.gz"
+          cp "target/$TARGET/release/$exe" .
+          tar czf "$archive" "$exe" LICENSE README.md
+          mkdir smoke
+          tar xzf "$archive" -C smoke
+          "smoke/$exe" --help > /dev/null
+          version=$("smoke/$exe" --version)
+          echo "$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$version" == "rolesmith ${GITHUB_REF_NAME#v}" ]]
+          fi
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            shasum -a 256 "$archive" > "$archive.sha256"
+          else
+            sha256sum "$archive" > "$archive.sha256"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rolesmith-${{ matrix.target }}
+          path: |
+            rolesmith-*.tar.gz
+            rolesmith-*.tar.gz.sha256
+          if-no-files-found: error

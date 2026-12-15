@@ -56,10 +56,17 @@ pub fn clone_dir(name: &str) -> Result<PathBuf, Failure> {
     Ok(clones_dir()?.join(name))
 }
 
+pub fn home() -> Option<std::ffi::OsString> {
+    let home = std::env::var_os("HOME");
+    #[cfg(windows)]
+    let home = home.or_else(|| std::env::home_dir().map(PathBuf::into_os_string));
+    home
+}
+
 fn xdg(var: &str, default_under_home: &str) -> Result<PathBuf, Failure> {
     match std::env::var_os(var) {
         Some(dir) if Path::new(&dir).is_absolute() => Ok(PathBuf::from(dir)),
-        _ => match std::env::var_os("HOME") {
+        _ => match home() {
             Some(home) if !home.is_empty() => Ok(PathBuf::from(home).join(default_under_home)),
             _ => Err(Failure::new(format!("neither {var} nor HOME is set"))),
         },
