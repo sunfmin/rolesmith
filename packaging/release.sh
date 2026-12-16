@@ -285,20 +285,26 @@ build() {
 }
 
 # What the cut has done that its end undoes: the tag it pushed; the run it last
-# dispatched, $run_is `going` or `green` (empty: none, or the last one red) and
-# $run its id once known; what it downloaded.
+# dispatched, $run_is `asked` (GitHub has not answered, or the call failed, which
+# may have made the run all the same), `going` or `green` (empty: none, or the
+# last one red) and $run its id once known; what it downloaded.
 pushed=
 run_is=
 run=
 work=
 
 # end: when the cut ends, but for a TERM that leaves its run (stopped), a run
-# still going is cancelled, then a tag it pushed is taken away, in that order:
-# a run left going without its tag fails.
+# it asked for that has not ended is cancelled, then a tag it pushed is taken
+# away, in that order: a run left going without its tag fails.
 end() {
     trap '' TERM
     [ -z "$work" ] || rm -rf "$work"
-    [ "$run_is" != going ] || [ -z "$run" ] || gh run cancel "$run" -R "$TAP" >&2 || true
+    case "$run_is" in
+    asked | going)
+        [ -n "$run" ] || run=$(latest_run "$tag") || run=
+        [ -z "$run" ] || [ "$run" = "$before" ] || gh run cancel "$run" -R "$TAP" >&2 || true
+        ;;
+    esac
     [ -z "$pushed" ] || git push --quiet origin ":refs/tags/$pushed"
 }
 trap end EXIT
@@ -306,10 +312,11 @@ trap end EXIT
 # stopped: on TERM, which factorium sends every process of the cut as its limit
 # is up or its daemon stops, KILL 2s later: too short to cancel a run and then
 # take its tag away. So a run that goes on, or is green, is left with its tag,
-# and factorium waits for the version the tag names. With no such run nothing
-# would publish the tag, and it alone is taken away (end).
+# and factorium waits for the version the tag names. With no such run, or one
+# only asked for, which 2s cannot look for, the tag alone is taken away (end).
 stopped() {
     trap '' TERM
+    [ "$run_is" != asked ] || run_is=
     if [ -n "$run_is" ]; then
         trap - EXIT
         echo "release: stopped: rolesmith $tag is left to its run, with its tag: https://github.com/$TAP/actions${run:+/runs/$run}" >&2
@@ -351,9 +358,10 @@ latest_run() {
 # (GitHub's API answers HTTP 500 now and then) is asked again until the limit,
 # like a run not there or not done yet.
 dispatch() {
+    run_is=asked
+    run=
     gh workflow run release.yml -R "$TAP" -f repo=rolesmith -f "tag=$tag"
     run_is=going
-    run=
     while :; do
         found=$(latest_run "$tag") || found=
         [ -n "$found" ] && [ "$found" != "$before" ] && run=$found && break

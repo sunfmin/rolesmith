@@ -416,12 +416,12 @@ says = '''A cut needs only `gh` logged in as a user who may push rolesmith's tag
 source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:48"
 check = ["test cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed"]
 
-# tests/release.rs cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed, cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag, prepare_only_builds_and_publish_only_waits_for_what_prepare_left
+# tests/release.rs cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed, cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag, cut_whose_dispatch_fails_cancels_the_run_github_made_all_the_same, prepare_only_builds_and_publish_only_waits_for_what_prepare_left
 [[promise]]
 name = "publish-waits-bounded-and-undoes-its-run-then-its-tag"
 says = '''`publish`, its `wait`, holds no queue: it pushes the tag, runs the tap's `release` workflow on it and waits for that run, at most `RELEASE_WAIT_LIMIT` (2400 s). When it ends it cancels a run still going, then takes its tag away, since factorium tags HEAD itself.'''
 source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:32"
-check = ["test cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed, cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag, prepare_only_builds_and_publish_only_waits_for_what_prepare_left"]
+check = ["test cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed, cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag, cut_whose_dispatch_fails_cancels_the_run_github_made_all_the_same, prepare_only_builds_and_publish_only_waits_for_what_prepare_left"]
 why = '''one shell script alone does each step after the last has ended: the order is its own, none the system chooses, and the tests read it from what its `gh` and origin saw'''
 
 # tests/release.rs publish_ended_by_term_leaves_the_tag_with_a_run_that_may_publish_it_and_else_takes_it_away

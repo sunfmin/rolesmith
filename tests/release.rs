@@ -60,13 +60,19 @@ const DEVELOPER_ID: &str = "# codesign: Authority=Developer ID Application: A Pe
 // runner: they end in failure, no step run. The other runs' jobs are $JOBS, or one whose step ran.
 // The first read of each run's jobs fails as gh does: the error's body on stdout, --jq not applied,
 // here with a newline after it for an odd run and none for an even one. `run cancel` records whether
-// the tag is still on origin when it is called. With $UNSENT, TERM comes as `workflow run` is asked
-// and GitHub never has the run; with $UNLISTED, `run list` never shows one.
+// the tag is still on origin when it is called. `workflow run` fails for run $FAILS though
+// GitHub made it, its answer lost; with $UNANSWERED, TERM comes before it answers. With $UNLISTED,
+// `run list` never shows a run.
 const FAKE_GH: &str = r#"#!/bin/sh
 s=$FAKE_GH
 for jq; do :; done
 case "$1 $2" in
-"workflow run") echo "$*" >>"$s.calls"; [ -z "${UNSENT:-}" ] || kill -TERM 0; echo $(( $(cat "$s.n") + 1 )) >"$s.n" ;;
+"workflow run")
+    echo "$*" >>"$s.calls"
+    n=$(($(cat "$s.n") + 1))
+    echo "$n" >"$s.n"
+    [ -z "${UNANSWERED:-}" ] || kill -TERM 0
+    [ "$n" != "${FAILS:-}" ] || { echo "HTTP 502: Server Error" >&2; exit 1; } ;;
 "run list") n=$(cat "$s.n"); [ "$n" = 0 ] || [ -n "${UNLISTED:-}" ] || echo "$n" ;;
 "run view")
     case "$*" in *--log-failed*) echo "the run's failed log"; exit 0 ;; esac
@@ -574,6 +580,27 @@ fn cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last() {
 }
 
 #[test]
+fn cut_whose_dispatch_fails_cancels_the_run_github_made_all_the_same() {
+    for (lost, fails) in [("0", "1"), ("1", "2")] {
+        let r = Release::new(&format!("cut-dispatch-{fails}"));
+        let repo = cut_repo(&r);
+        let out = r.run_with(
+            &["cut", "v1.2.3"],
+            "queued ",
+            &[("LOST", lost), ("FAILS", fails)],
+        );
+        let err = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{fails}: {err}");
+        assert!(err.contains("HTTP 502: Server Error"), "{fails}: {err}");
+        let calls = r.gh_calls();
+        let cancel = format!("run cancel {fails} -R sunfmin/homebrew-tap tag:on origin\n");
+        assert!(calls.ends_with(&cancel), "{fails}: {calls}");
+        assert_eq!(calls.matches("run cancel").count(), 1, "{calls}");
+        assert_eq!(git(&repo, &["ls-remote", "origin"]), "", "{fails}");
+    }
+}
+
+#[test]
 fn prepare_only_builds_and_publish_only_waits_for_what_prepare_left() {
     let r = Release::new("cut-parts");
     let repo = cut_repo(&r);
@@ -620,7 +647,7 @@ fn publish_ended_by_term_leaves_the_tag_with_a_run_that_may_publish_it_and_else_
         ("unlisted", "queued ", &[at, ("UNLISTED", "1")], true),
         ("green", "completed success", &[at], true),
         ("red", "queued ", &[at, ("LOST", "1")], false),
-        ("unsent", "queued ", &[("UNSENT", "1")], false),
+        ("unanswered", "queued ", &[("UNANSWERED", "1")], false),
     ] {
         let r = Release::new(&format!("cut-term-{name}"));
         let repo = cut_repo(&r);
