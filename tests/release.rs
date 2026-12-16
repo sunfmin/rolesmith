@@ -2,6 +2,7 @@
 //! `rustup`, `lipo`, `codesign`, `curl` and `gh` faked: nothing is built, downloaded or published.
 //! The real build is the gate's `release.sh check`.
 
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -59,13 +60,14 @@ const DEVELOPER_ID: &str = "# codesign: Authority=Developer ID Application: A Pe
 // runner: they end in failure, no step run. The other runs' jobs are $JOBS, or one whose step ran.
 // The first read of each run's jobs fails as gh does: the error's body on stdout, --jq not applied,
 // here with a newline after it for an odd run and none for an even one. `run cancel` records whether
-// the tag is still on origin when it is called.
+// the tag is still on origin when it is called. With $UNSENT, TERM comes as `workflow run` is asked
+// and GitHub never has the run; with $UNLISTED, `run list` never shows one.
 const FAKE_GH: &str = r#"#!/bin/sh
 s=$FAKE_GH
 for jq; do :; done
 case "$1 $2" in
-"workflow run") echo "$*" >>"$s.calls"; echo $(( $(cat "$s.n") + 1 )) >"$s.n" ;;
-"run list") n=$(cat "$s.n"); [ "$n" = 0 ] || echo "$n" ;;
+"workflow run") echo "$*" >>"$s.calls"; [ -z "${UNSENT:-}" ] || kill -TERM 0; echo $(( $(cat "$s.n") + 1 )) >"$s.n" ;;
+"run list") n=$(cat "$s.n"); [ "$n" = 0 ] || [ -n "${UNLISTED:-}" ] || echo "$n" ;;
 "run view")
     case "$*" in *--log-failed*) echo "the run's failed log"; exit 0 ;; esac
     failed=$(cat "$s.failed" 2>/dev/null || echo 0)
@@ -100,6 +102,16 @@ case "$1 $2" in
 esac
 "#;
 
+// Time is a file `date` reads and `sleep` moves, so a limit is reached in no time. With $TERM_AT,
+// TERM comes in the first sleep that ends then or later, to the whole process group, as factorium
+// sends it to every process of a cut.
+const FAKE_DATE: &str = "#!/bin/sh\ncat \"$FAKE_GH.clock\"\n";
+const FAKE_SLEEP: &str = r#"#!/bin/sh
+now=$(($(cat "$FAKE_GH.clock") + $1))
+echo "$now" >"$FAKE_GH.clock"
+[ "$now" -lt "${TERM_AT:-$((now + 1))}" ] || kill -TERM 0
+"#;
+
 impl Release {
     fn new(name: &str) -> Release {
         let dir =
@@ -117,12 +129,17 @@ impl Release {
             ("gh", FAKE_GH),
             ("rustup", "#!/bin/sh\n"),
         ] {
-            let path = dir.join("bin").join(tool);
-            std::fs::write(&path, text).unwrap();
-            Command::new("chmod").arg("+x").arg(&path).status().unwrap();
+            fake(&dir, tool, text);
         }
         std::fs::write(dir.join("gh.n"), "0\n").unwrap();
         Release { dir }
+    }
+
+    /// From here on the script's time is the fake clock, at `now`.
+    fn clock(&self, now: u32) {
+        fake(&self.dir, "date", FAKE_DATE);
+        fake(&self.dir, "sleep", FAKE_SLEEP);
+        std::fs::write(self.dir.join("gh.clock"), format!("{now}\n")).unwrap();
     }
 
     fn repo(&self) -> PathBuf {
@@ -152,6 +169,8 @@ impl Release {
             .env_remove("DIST")
             .env("TAG", args.get(1).unwrap_or(&""))
             .envs(env.iter().copied())
+            // A group of its own: the TERM a fake sends reaches the script and its children alone.
+            .process_group(0)
             .output()
             .expect("run release.sh")
     }
@@ -195,6 +214,12 @@ impl Drop for Release {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.dir);
     }
+}
+
+fn fake(dir: &Path, tool: &str, script: &str) {
+    let path = dir.join("bin").join(tool);
+    std::fs::write(&path, script).unwrap();
+    Command::new("chmod").arg("+x").arg(&path).status().unwrap();
 }
 
 fn git(dir: &Path, args: &[&str]) -> String {
@@ -522,21 +547,9 @@ fn cut_runs_no_other_red_run_again_and_says_why_it_failed() {
 
 #[test]
 fn cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last() {
-    // Time is a file `date` reads and `sleep` moves, so the limit is reached in no time.
     let r = Release::new("cut-lost-limit");
     let repo = cut_repo(&r);
-    for (tool, script) in [
-        ("date", "#!/bin/sh\ncat \"$FAKE_GH.clock\"\n"),
-        (
-            "sleep",
-            "#!/bin/sh\necho $(($(cat \"$FAKE_GH.clock\") + $1)) >\"$FAKE_GH.clock\"\n",
-        ),
-    ] {
-        let path = r.dir.join("bin").join(tool);
-        std::fs::write(&path, script).unwrap();
-        Command::new("chmod").arg("+x").arg(&path).status().unwrap();
-    }
-    std::fs::write(r.dir.join("gh.clock"), "1000\n").unwrap();
+    r.clock(1000);
     let out = r.run_with(
         &["cut", "v1.2.3"],
         "queued ",
@@ -558,6 +571,74 @@ fn cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last() {
     );
     assert_eq!(calls.matches("run cancel").count(), 1, "{calls}");
     assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
+}
+
+#[test]
+fn prepare_only_builds_and_publish_only_waits_for_what_prepare_left() {
+    let r = Release::new("cut-parts");
+    let repo = cut_repo(&r);
+    r.clock(1000);
+    let refused = |tag: &str| {
+        let out = r.run(&["publish", tag], "completed success");
+        let err = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{err}");
+        let fix = format!("packaging/release.sh prepare {tag}");
+        assert!(err.contains(&fix), "{fix:?} is not in: {err}");
+        assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
+    };
+    refused("v1.2.3");
+
+    let out = r.run(&["prepare", "v1.2.3"], "");
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(
+        repo.join("dist/rolesmith").exists(),
+        "prepare built nothing"
+    );
+    assert_eq!(r.gh_calls(), "", "prepare dispatched a run");
+    assert_eq!(git(&repo, &["ls-remote", "origin"]), "", "prepare tagged");
+
+    // The limit counts from publish's own start, however long ago prepare's was.
+    r.clock(9000);
+    std::fs::remove_dir_all(repo.join("dist")).unwrap();
+    let out = r.run(&["publish", "v1.2.3"], "completed success");
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(text(&out.stdout).contains("rolesmith v1.2.3 is published (0s)"));
+    assert!(!repo.join("dist").exists(), "publish built");
+    assert_eq!(r.gh_calls().matches("workflow run").count(), 1);
+    assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
+
+    refused("v1.2.4");
+    git(&repo, &["commit", "-q", "--allow-empty", "-m", "two"]);
+    refused("v1.2.3");
+}
+
+#[test]
+fn publish_ended_by_term_leaves_the_tag_with_a_run_that_may_publish_it_and_else_takes_it_away() {
+    let at = ("TERM_AT", "1000");
+    for (name, ends, env, left) in [
+        ("going", "queued ", &[at][..], true),
+        ("unlisted", "queued ", &[at, ("UNLISTED", "1")], true),
+        ("green", "completed success", &[at], true),
+        ("red", "queued ", &[at, ("LOST", "1")], false),
+        ("unsent", "queued ", &[("UNSENT", "1")], false),
+    ] {
+        let r = Release::new(&format!("cut-term-{name}"));
+        let repo = cut_repo(&r);
+        r.clock(1000);
+        // The formula is not readable yet: a green run's publish waits too.
+        std::fs::remove_file(r.dir.join("gh.formula")).unwrap();
+        let out = r.run(&["prepare", "v1.2.3"], "");
+        assert!(out.status.success(), "{name}: {}", text(&out.stderr));
+        let out = r.run_with(&["publish", "v1.2.3"], ends, env);
+        let err = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(143), "{name}: {err}");
+        let calls = r.gh_calls();
+        assert_eq!(calls.matches("workflow run").count(), 1, "{name}");
+        assert!(!calls.contains("run cancel"), "{name}: {calls}");
+        let tag = git(&repo, &["ls-remote", "origin", "refs/tags/v1.2.3"]);
+        assert_eq!(!tag.is_empty(), left, "{name}: origin's tag: {tag:?}");
+        assert_eq!(err.contains("is left to its run"), left, "{name}: {err}");
+    }
 }
 
 #[test]
