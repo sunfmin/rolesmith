@@ -29,11 +29,12 @@ signing secret and no release workflow.
 - **The tap signs and publishes**: it checks out rolesmith at the tag, runs `build`, signs with
   hardened runtime, notarizes, verifies, and publishes `rolesmith-v<X.Y.Z>` and
   `Formula/rolesmith.rb`.
-- **The cut waits.** `cut` refuses a Mac that lacks a tool it runs, builds here, pushes the tag,
-  runs the tap's `release` workflow on it and waits for that run, bounded by `RELEASE_WAIT_LIMIT`
-  (2400 s), asking a failing `gh` again until then. It takes away a tag it pushed when it ends, since
-  factorium tags HEAD itself afterwards, and first cancels a run it has not seen finish, which would
-  fail without its tag.
+- **The cut is two modes.** `prepare`, `[cut]`'s step, builds here. `publish`, its `wait`, holds no
+  queue: it pushes the tag, runs the tap's `release` workflow on it and waits for that run, at most
+  `RELEASE_WAIT_LIMIT` (2400 s). When it ends it cancels a run still going, then takes its tag away,
+  since factorium tags HEAD itself.
+- **On TERM `publish` has 2 s**, so it leaves the tag with a run that goes on or is
+  green, and otherwise takes the tag away.
 - **The cut repeats a run GitHub never started.** A failed run none of whose jobs had a runner
   or ran a step is dispatched again while the limit leaves time; any other red run fails the cut.
 - **The cut checks what the tap published.** It fails unless the tap's formula says the version, the
@@ -42,7 +43,7 @@ signing secret and no release workflow.
 
 ## Consequences
 
-- The gate builds two release targets; `[cut] limit` is 2700 s: the build and the wait, then
-  300 s to check what was published.
+- The gate builds two release targets; `[cut] limit` is 2700 s: the wait, then 300 s to check
+  what was published.
 - A cut needs only `gh` logged in as a user who may push rolesmith's tags and dispatch the tap's
   workflow; no tap token or deploy key on the host.

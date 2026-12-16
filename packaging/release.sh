@@ -1,8 +1,9 @@
 #!/bin/sh
 # One version of rolesmith (ADR 0002): this repo builds it; sunfmin/homebrew-tap's
-# release workflow signs, notarizes and publishes it. factorium.toml's cut step
-# runs `packaging/release.sh cut $FACTORIUM_VERSION` in a worktree at the base's
-# tip, then factorium tags what it left at HEAD and `brew upgrade`s the formula.
+# release workflow signs, notarizes and publishes it. factorium.toml's [cut] runs
+# `packaging/release.sh prepare $FACTORIUM_VERSION` as its step and `publish` as
+# its wait, off the host's heavy queue, in one worktree at the base's tip, then
+# factorium tags what they left at HEAD and `brew upgrade`s the formula.
 #
 #   release.sh build <vX.Y.Z> <outdir>
 #                             build aarch64 and x86_64 with the tag's version
@@ -25,11 +26,18 @@
 #                             those checks, then print the formula build
 #                             would write at the version; builds, fetches
 #                             and publishes nothing
-#   release.sh cut <vX.Y.Z>   refuse when this Mac lacks a tool the cut runs,
-#                             naming the line that installs it; build, push
-#                             the tag to origin, run the tap's
+#   release.sh prepare <vX.Y.Z>
+#                             the cut's part that uses this Mac: refuse when it
+#                             lacks a tool the cut runs, naming the line that
+#                             installs it; build. Tags and dispatches nothing;
+#                             leaves in target/cut what it prepared
+#   release.sh publish <vX.Y.Z>
+#                             the cut's part that waits, builds nothing, and is
+#                             refused unless prepare passed for the version in
+#                             this tree at this commit: push the tag to origin,
+#                             run the tap's
 #                             release.yml on it and wait for that run, bounded
-#                             (RELEASE_WAIT_LIMIT seconds from the cut's start,
+#                             (RELEASE_WAIT_LIMIT seconds from publish's start,
 #                             default 2400; a failing gh is asked again until
 #                             then, a run GitHub never gave a runner is run
 #                             again, and a run unfinished at the end is
@@ -38,7 +46,11 @@
 #                             fail unless the tap's formula says the version,
 #                             the archive it names downloads at its sha256,
 #                             and `signed` takes the binary in it;
-#                             publishes nothing from this host
+#                             publishes nothing from this host. On TERM it
+#                             leaves the tag and its run both while that run
+#                             goes on or is green, else takes the tag away
+#   release.sh cut <vX.Y.Z>   prepare, then publish, the limit counted from the
+#                             cut's start: a release by hand
 #   release.sh signed <file>  exit 0 if the file is universal and its signature
 #                             verifies, with Developer ID Application authority
 #                             and a TeamIdentifier; else 1, saying why
@@ -66,7 +78,7 @@ TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
 
 usage() {
-    echo "usage: release.sh build <vX.Y.Z> <outdir> | dry-run <vX.Y.Z> | cut <vX.Y.Z> | signed <file> | check | check-tag <vX.Y.Z>" >&2
+    echo "usage: release.sh build <vX.Y.Z> <outdir> | dry-run <vX.Y.Z> | prepare <vX.Y.Z> | publish <vX.Y.Z> | cut <vX.Y.Z> | signed <file> | check | check-tag <vX.Y.Z>" >&2
     exit 2
 }
 
@@ -123,7 +135,7 @@ signed() {
     fi
 }
 
-# in_time: the cut's limit is not up.
+# in_time: the limit is not up.
 in_time() {
     [ $(($(date +%s) - started)) -lt "$limit" ]
 }
@@ -272,30 +284,54 @@ build() {
     ruby -c "$2/rolesmith.rb" >/dev/null
 }
 
-# end: when the cut ends, however it ends, a run it dispatched and has not
-# seen finish ($unfinished) is cancelled, then a tag it pushed ($pushed) is
-# taken away, in that order: a run left going without its tag fails. What it
-# downloaded ($work) goes too.
+# What the cut has done that its end undoes: the tag it pushed; the run it last
+# dispatched, $run_is `going` or `green` (empty: none, or the last one red) and
+# $run its id once known; what it downloaded.
 pushed=
-unfinished=
+run_is=
+run=
 work=
+
+# end: when the cut ends, but for a TERM that leaves its run (stopped), a run
+# still going is cancelled, then a tag it pushed is taken away, in that order:
+# a run left going without its tag fails.
 end() {
+    trap '' TERM
     [ -z "$work" ] || rm -rf "$work"
-    [ -z "$unfinished" ] || gh run cancel "$unfinished" -R "$TAP" >&2 || true
+    [ "$run_is" != going ] || [ -z "$run" ] || gh run cancel "$run" -R "$TAP" >&2 || true
     [ -z "$pushed" ] || git push --quiet origin ":refs/tags/$pushed"
 }
 trap end EXIT
 
+# stopped: on TERM, which factorium sends every process of the cut as its limit
+# is up or its daemon stops, KILL 2s later: too short to cancel a run and then
+# take its tag away. So a run that goes on, or is green, is left with its tag,
+# and factorium waits for the version the tag names. With no such run nothing
+# would publish the tag, and it alone is taken away (end).
+stopped() {
+    trap '' TERM
+    if [ -n "$run_is" ]; then
+        trap - EXIT
+        echo "release: stopped: rolesmith $tag is left to its run, with its tag: https://github.com/$TAP/actions${run:+/runs/$run}" >&2
+        [ -z "$work" ] || rm -rf "$work"
+    fi
+    exit 143
+}
+
 # push_tag <tag>: origin has <tag> on HEAD. factorium's own tag step tags
 # HEAD after the cut and fails on a tag origin already holds, so a tag this
-# cut pushed is taken away again when the cut ends (end).
+# cut pushed is taken away again when the cut ends (end). $pushed is set before
+# the push, as TERM may come as it ends.
 push_tag() {
     head=$(git rev-parse HEAD)
     # An annotated tag's peeled line (^{}) comes after it: the last line is the commit.
     there=$(git ls-remote origin "refs/tags/$1" "refs/tags/$1^{}" | tail -n1 | cut -f1)
     if [ -z "$there" ]; then
-        git push --quiet origin "$head:refs/tags/$1"
         pushed=$1
+        git push --quiet origin "$head:refs/tags/$1" || {
+            pushed=
+            exit 1
+        }
     elif [ "$there" != "$head" ]; then
         echo "release: origin's $1 is on $there, not HEAD ($head)" >&2
         exit 1
@@ -316,16 +352,17 @@ latest_run() {
 # like a run not there or not done yet.
 dispatch() {
     gh workflow run release.yml -R "$TAP" -f repo=rolesmith -f "tag=$tag"
+    run_is=going
+    run=
     while :; do
-        run=$(latest_run "$tag") || run=
-        [ -n "$run" ] && [ "$run" != "$before" ] && break
+        found=$(latest_run "$tag") || found=
+        [ -n "$found" ] && [ "$found" != "$before" ] && run=$found && break
         in_time || {
             echo "release: no release.yml run of rolesmith $tag in $TAP after ${limit}s$lost" >&2
             exit 1
         }
         sleep "${RELEASE_POLL:-5}"
     done
-    unfinished=$run
     echo "release: waiting for https://github.com/$TAP/actions/runs/$run"
 }
 
@@ -354,6 +391,70 @@ annotations() {
 # runner or ran a step.
 never_started() {
     [ -n "$1" ] && ! echo "$1" | grep -qv ' 0 0$'
+}
+
+# prepare: the cut up to its tag, and in target/cut/of the version and commit
+# it is of, which publish reads.
+prepare() {
+    sentences
+    tools || exit 1
+    rm -rf target/cut
+    # Built here first: a tag goes out only on a commit that builds at its version.
+    build "${tag#v}" "$DIST"
+    mkdir -p target/cut
+    echo "$tag $(git rev-parse HEAD)" >target/cut/of
+    echo "release: rolesmith $tag is prepared: packaging/release.sh publish $tag tags and publishes it"
+}
+
+# publish: the tag, the tap's run on it, and the check of what that published.
+publish() {
+    [ "$(cat target/cut/of 2>/dev/null)" = "$tag $(git rev-parse HEAD)" ] || {
+        echo "release: rolesmith $tag is not prepared at this commit: packaging/release.sh prepare $tag" >&2
+        exit 1
+    }
+    before=$(latest_run "$tag")
+    push_tag "$tag"
+    dispatch
+    while :; do
+        state=$(gh run view "$run" -R "$TAP" --json status,conclusion --jq '.status + " " + .conclusion') ||
+            state="unknown (gh run view failed)"
+        case "$state" in
+        "completed success")
+            run_is=green
+            break
+            ;;
+        completed*)
+            run_is=
+            jobs=$(run_jobs "$run")
+            annotations "$jobs" >&2
+            # A run GitHub never started ends in failure; one cancelled in the
+            # queue was stopped by someone, and is not run again.
+            if [ "$state" = "completed failure" ] && never_started "$jobs"; then
+                lost="${lost:-; GitHub gave no runner to run} $run"
+                if in_time; then
+                    echo "release: run $run of rolesmith $tag was never given a runner: running it again" >&2
+                    before=$run
+                    dispatch
+                    continue
+                fi
+            fi
+            echo "release: run $run of rolesmith $tag ended '$state'$lost" >&2
+            gh run view "$run" -R "$TAP" --log-failed >&2 || true
+            exit 1
+            ;;
+        esac
+        in_time || {
+            echo "release: run $run of rolesmith $tag still '$state' after ${limit}s, cancelled: gh run view $run -R $TAP$lost" >&2
+            exit 1
+        }
+        sleep "${RELEASE_POLL:-15}"
+    done
+    work=$(mktemp -d)
+    published "${tag#v}" || {
+        echo "release: run $run of rolesmith $tag succeeded, but what it published is wrong" >&2
+        exit 1
+    }
+    echo "release: rolesmith $tag is published ($(($(date +%s) - started))s)"
 }
 
 case "${1:-}" in
@@ -397,60 +498,24 @@ check)
     echo "release: check ok (rolesmith $version, universal, $DIST)"
     exit 0
     ;;
-cut) [ $# -eq 2 ] || usage ;;
+prepare | publish | cut) [ $# -eq 2 ] || usage ;;
 *) usage ;;
 esac
 check_tag "$2"
 tag=$2
+# The limit's start: publish's own, or the whole cut's.
 started=$(date +%s)
-# Room for the build, two runs GitHub gives no runner (it gives up on one after
-# about 900s) and a green one (about 200s).
+# Room for two runs GitHub gives no runner (it gives up on one after about 900s)
+# and a green one (about 200s), and in `cut` the build.
 limit=${RELEASE_WAIT_LIMIT:-2400}
 # What a failing cut adds to its reason: the runs GitHub gave no runner.
 lost=
-sentences
-tools || exit 1
-work=$(mktemp -d)
-
-# Built here first: a tag goes out only on a commit that builds at its version.
-build "${tag#v}" "$DIST"
-before=$(latest_run "$tag")
-push_tag "$tag"
-dispatch
-while :; do
-    state=$(gh run view "$run" -R "$TAP" --json status,conclusion --jq '.status + " " + .conclusion') ||
-        state="unknown (gh run view failed)"
-    case "$state" in
-    "completed success") break ;;
-    completed*)
-        unfinished=
-        jobs=$(run_jobs "$run")
-        annotations "$jobs" >&2
-        # A run GitHub never started ends in failure; one cancelled in the
-        # queue was stopped by someone, and is not run again.
-        if [ "$state" = "completed failure" ] && never_started "$jobs"; then
-            lost="${lost:-; GitHub gave no runner to run} $run"
-            if in_time; then
-                echo "release: run $run of rolesmith $tag was never given a runner: running it again" >&2
-                before=$run
-                dispatch
-                continue
-            fi
-        fi
-        echo "release: run $run of rolesmith $tag ended '$state'$lost" >&2
-        gh run view "$run" -R "$TAP" --log-failed >&2 || true
-        exit 1
-        ;;
-    esac
-    in_time || {
-        echo "release: run $run of rolesmith $tag still '$state' after ${limit}s, cancelled: gh run view $run -R $TAP$lost" >&2
-        exit 1
-    }
-    sleep "${RELEASE_POLL:-15}"
-done
-unfinished=
-published "${tag#v}" || {
-    echo "release: run $run of rolesmith $tag succeeded, but what it published is wrong" >&2
-    exit 1
-}
-echo "release: rolesmith $tag is published ($(($(date +%s) - started))s)"
+trap stopped TERM
+case "$1" in
+prepare) prepare ;;
+publish) publish ;;
+cut)
+    prepare
+    publish
+    ;;
+esac
