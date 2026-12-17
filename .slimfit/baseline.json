@@ -575,6 +575,14 @@
       "commits_90d": 9,
       "commits_total": 9,
       "reason": "Deep already, and just deepened (rolesmith#228 task 10): at_stable, change_to/Change::run and taps_dir are the whole interface; brew's command lines, JSON, versioned names, time limit, lock wait, tap refresh and relink stay behind it. Its churn is brew's behaviour being learned in one place, which is what the module is for."
+    },
+    {
+      "suite": "rust",
+      "file": "src/problem.rs",
+      "prod_lines": 101,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "The one home of check's rules: each Rule variant's doc comment is its help line and its name the reported rule, so every new check adds a variant here; that is its churn, and the right place for it. Problem::new withholds secrets for every caller. Nothing shallow to remove."
     }
   ],
   "kept_spans": [
