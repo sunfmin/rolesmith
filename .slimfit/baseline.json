@@ -559,6 +559,30 @@
       "commits_90d": 18,
       "commits_total": 18,
       "reason": "Already deep enough: one command, over half of it help and flags. run resolves each address to a record entry through sources::resolve and project::serving and leaves writing and installing to sync::install and Programs::install, which it shares. The rules of the loop (a recorded role keeps its rev, a bare name reaches the source that serves it, a name is recorded once) are use's alone, so moving it out would give a function with one caller. Its churn is features and help."
+    },
+    {
+      "suite": "rust",
+      "file": "src/global.rs",
+      "prod_lines": 346,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Deep already: four calls (plan, write, drift, refuse_unless_adopt) hide reading every source at its local main, every tap from brew's clone, rendering the generated file and the link/adopt rules; its churn was the feature landing (rolesmith#213) and tests of its refusals, not a leaking interface. Splitting render or the links out would only spread one concept, the global file, over more modules."
+    },
+    {
+      "suite": "rust",
+      "file": "src/brew.rs",
+      "prod_lines": 216,
+      "commits_90d": 9,
+      "commits_total": 9,
+      "reason": "Deep already, and just deepened (rolesmith#228 task 10): at_stable, change_to/Change::run and taps_dir are the whole interface; brew's command lines, JSON, versioned names, time limit, lock wait, tap refresh and relink stay behind it. Its churn is brew's behaviour being learned in one place, which is what the module is for."
+    },
+    {
+      "suite": "rust",
+      "file": "src/problem.rs",
+      "prod_lines": 101,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "The one home of check's rules: each Rule variant's doc comment is its help line and its name the reported rule, so every new check adds a variant here; that is its churn, and the right place for it. Problem::new withholds secrets for every caller. Nothing shallow to remove."
     }
   ],
   "kept_spans": [

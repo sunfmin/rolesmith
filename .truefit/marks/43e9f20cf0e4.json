@@ -1,0 +1,6 @@
+{
+  "kind": "model-owed",
+  "mark": "not",
+  "summary": "1 promises of what runs at once or out of order are held by cheaper checks, and the repo has no model: publish-waits-bounded-and-undoes-its-run-then-its-tag",
+  "why": "packaging/release.sh's publish is one shell process doing each step after the last has ended: push the tag, dispatch, poll the run until green, red or RELEASE_WAIT_LIMIT, then (end, under trap '' TERM) cancel a run asked for or going, then delete the tag it pushed. The tap's run is the only other actor, and it is only read by publish's own gh calls: a run that ends between the last poll and the cancel makes the cancel a no-op (|| true) and the tag is still taken away after it, so every order of the run's end against publish's steps keeps the promise. TERM's interleavings are the separate promise a-publish-ended-by-term-leaves-a-tag-only-with-its-run, held by its own test."
+}
