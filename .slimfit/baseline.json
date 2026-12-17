@@ -567,6 +567,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "Deep already: four calls (plan, write, drift, refuse_unless_adopt) hide reading every source at its local main, every tap from brew's clone, rendering the generated file and the link/adopt rules; its churn was the feature landing (rolesmith#213) and tests of its refusals, not a leaking interface. Splitting render or the links out would only spread one concept, the global file, over more modules."
+    },
+    {
+      "suite": "rust",
+      "file": "src/brew.rs",
+      "prod_lines": 216,
+      "commits_90d": 9,
+      "commits_total": 9,
+      "reason": "Deep already, and just deepened (rolesmith#228 task 10): at_stable, change_to/Change::run and taps_dir are the whole interface; brew's command lines, JSON, versioned names, time limit, lock wait, tap refresh and relink stay behind it. Its churn is brew's behaviour being learned in one place, which is what the module is for."
     }
   ],
   "kept_spans": [
