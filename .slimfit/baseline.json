@@ -599,6 +599,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "One command, one run: validates the name, refuses a dirty copy or existing role, branches and writes the scaffold; git and role listing are already sources' own, the brief text a reviewed file. Splitting it would add pass-throughs; churn is help and brief wording."
+    },
+    {
+      "suite": "rust",
+      "file": "src/needs.rs",
+      "prod_lines": 124,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "Deep already: of_project/of_record hide locating, reading and the requires closure at one rev, and Needs::add the dedup of programs by source+tool.toml and of Secrets with merged fields; doctor, tool install and sync use the two entry points and read the result."
     }
   ],
   "kept_spans": [
