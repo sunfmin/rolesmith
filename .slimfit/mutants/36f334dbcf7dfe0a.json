@@ -1,0 +1,40 @@
+{
+  "tree": "54c2872e429031828def384691bf65cc9e2e9436+d1fba762150c532c",
+  "picker": "codex:01a2957b-e758-7402-9cf6-b028d733bd31:default",
+  "author": "claude-code:91fcd86f-6766-5a25-8df6-8433406279b1:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/commands/lesson.rs:446:27: replace - with + in parse_time",
+        "why": "The merged test accepts a broad age range that can conceal an incorrect January year adjustment.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/lesson.rs:453:37: replace + with - in parse_time",
+        "why": "The midnight fixture leaves the minute contribution untested, so subtracting it can preserve every age assertion.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/lesson.rs:460:14: replace match guard s >= 86_400 with true in age",
+        "why": "The merged test checks only a years-old lesson and may miss recent lessons incorrectly displayed in days.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/lesson.rs:287:63: delete ! in ensure_labels",
+        "why": "The combined test relies on four preceding add calls, so check whether it distinguishes creating missing labels from recreating existing ones.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "tests/lessons.rs:82: add_opens_an_issue_with_title_body_and_labels",
+      "tests/lessons.rs:308: list_shows_open_lessons_with_number_role_title_and_age"
+    ]
+  },
+  "added_lines": 0
+}

@@ -79,7 +79,7 @@ const LESSON: &str = "Bump the build number before uploading\n\nThe upload was r
 const EVIDENCE: &str = "https://github.com/acme/app/pull/12";
 
 #[test]
-fn add_opens_an_issue_with_title_body_and_labels() {
+fn add_opens_an_issue_with_title_body_and_labels_that_list_shows() {
     let m = on_github();
     m.gh_answers("repo view", r#"{"visibility":"PUBLIC"}"#);
     m.gh_answers("label list", r#"[{"name":"lesson"},{"name":"bug"}]"#);
@@ -145,6 +145,52 @@ fn add_opens_an_issue_with_title_body_and_labels() {
              Evidence: {EVIDENCE}\nHanded in by: felix\n"
         )
     );
+
+    // The lesson just opened, as `lesson list` shows it.
+    m.gh_answers(
+        "issue list",
+        r#"[{"number":7,"title":"Bump the build number","createdAt":"2020-01-01T00:00:00Z",
+             "url":"https://github.com/acme/lore/issues/7",
+             "labels":[{"name":"lesson"},{"name":"role:app-store-releaser"}]}]"#,
+    );
+
+    let listed = m.json(&["lesson", "list"]);
+    assert_shaped(&m, "list", &listed);
+    let lesson = &listed["lessons"][0];
+    assert_eq!(lesson["number"], 7);
+    assert_eq!(lesson["role"], "app-store-releaser");
+    assert_eq!(lesson["title"], "Bump the build number");
+    assert_eq!(lesson["created_at"], "2020-01-01T00:00:00Z");
+    let age = lesson["age"].as_str().unwrap();
+    assert!(
+        age.ends_with('d')
+            && (2000..10_000).contains(&age.trim_end_matches('d').parse::<u32>().unwrap()),
+        "{age}"
+    );
+    assert_eq!(listed["skipped"], serde_json::json!([]));
+
+    let human = String::from_utf8(m.rolesmith(&["lesson", "list"]).stdout).unwrap();
+    assert_eq!(
+        human,
+        format!("felix#7\tapp-store-releaser\tBump the build number\t{age}\n")
+    );
+
+    m.json(&["lesson", "list", "app-store-releaser"]);
+    // The list's calls follow the four of the add.
+    let calls = &m.gh_calls()[4..];
+    let (all, one) = (&calls[0].0, &calls[2].0);
+    assert_eq!(verb(all), "issue list");
+    assert_eq!(values(all, "--state"), ["open"]);
+    assert_eq!(values(all, "--label"), ["lesson"]);
+    assert_eq!(values(all, "--repo"), ["acme/lore"]);
+    assert_eq!(
+        values(one, "--label"),
+        ["lesson", "role:app-store-releaser"]
+    );
+
+    m.gh_answers("issue list", "[]");
+    let none = String::from_utf8(m.rolesmith(&["lesson", "list"]).stdout).unwrap();
+    assert_eq!(none, "no open lessons\n");
 }
 
 #[test]
@@ -302,54 +348,6 @@ fn a_source_whose_remote_is_not_github_is_refused_with_the_reason() {
     );
     assert_eq!(o.status.code(), Some(1));
     assert!(stderr(&o).contains("empty"), "{}", stderr(&o));
-}
-
-#[test]
-fn list_shows_open_lessons_with_number_role_title_and_age() {
-    let m = on_github();
-    m.gh_answers(
-        "issue list",
-        r#"[{"number":7,"title":"Bump the build number","createdAt":"2020-01-01T00:00:00Z",
-             "url":"https://github.com/acme/lore/issues/7",
-             "labels":[{"name":"lesson"},{"name":"role:app-store-releaser"}]}]"#,
-    );
-
-    let listed = m.json(&["lesson", "list"]);
-    assert_shaped(&m, "list", &listed);
-    let lesson = &listed["lessons"][0];
-    assert_eq!(lesson["number"], 7);
-    assert_eq!(lesson["role"], "app-store-releaser");
-    assert_eq!(lesson["title"], "Bump the build number");
-    assert_eq!(lesson["created_at"], "2020-01-01T00:00:00Z");
-    let age = lesson["age"].as_str().unwrap();
-    assert!(
-        age.ends_with('d')
-            && (2000..10_000).contains(&age.trim_end_matches('d').parse::<u32>().unwrap()),
-        "{age}"
-    );
-    assert_eq!(listed["skipped"], serde_json::json!([]));
-
-    let human = String::from_utf8(m.rolesmith(&["lesson", "list"]).stdout).unwrap();
-    assert_eq!(
-        human,
-        format!("felix#7\tapp-store-releaser\tBump the build number\t{age}\n")
-    );
-
-    m.json(&["lesson", "list", "app-store-releaser"]);
-    let calls = m.gh_calls();
-    let (all, one) = (&calls[0].0, &calls[2].0);
-    assert_eq!(verb(all), "issue list");
-    assert_eq!(values(all, "--state"), ["open"]);
-    assert_eq!(values(all, "--label"), ["lesson"]);
-    assert_eq!(values(all, "--repo"), ["acme/lore"]);
-    assert_eq!(
-        values(one, "--label"),
-        ["lesson", "role:app-store-releaser"]
-    );
-
-    m.gh_answers("issue list", "[]");
-    let none = String::from_utf8(m.rolesmith(&["lesson", "list"]).stdout).unwrap();
-    assert_eq!(none, "no open lessons\n");
 }
 
 #[test]

@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 7685,
-      "test_lines": 8605,
-      "tests": 212,
+      "test_lines": 8692,
+      "tests": 214,
       "failures": 0,
       "test_seconds": 0.933,
       "covered_lines": 5494,
@@ -366,12 +366,6 @@
     },
     {
       "suite": "rust",
-      "test": "rolesmith::lessons::list_shows_open_lessons_with_number_role_title_and_age",
-      "hash": "326e6308b87145d2",
-      "reason": "It checks lesson list: the issue query's labels and state, each lesson's fields and age, the human line and the empty answer. The other checks lesson add: the labels created and the issue's title and body. They share only the stand-in gh and the dispatch; no assertion maps."
-    },
-    {
-      "suite": "rust",
       "test": "rolesmith::global::tests::a_tap_is_named_as_brew_tap_takes_it",
       "hash": "5d835c4c8c04cb37",
       "reason": "It names each malformed tap that is refused (a leading dot, a bad character or an empty part, on either side); check's test refuses only a homebrew- prefix and a name with no slash, and counts problems, so folding these in would hide which name was let through. It costs 4 ms."
@@ -656,7 +650,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 91,
-      "test_seconds": 88.381
+      "test_seconds": 86.83
     }
   }
 }
