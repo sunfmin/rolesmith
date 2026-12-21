@@ -35,8 +35,8 @@ signing secret and no release workflow.
   since factorium tags HEAD itself.
 - **On TERM `publish` has 2 s**, so it leaves the tag with a run that goes on or is
   green, and otherwise takes the tag away.
-- **The cut repeats a run GitHub never started.** A failed run none of whose jobs had a runner
-  or ran a step is dispatched again while the limit leaves time; any other red run fails the cut.
+- **The cut repeats a run that lacked a runner.** A failed run with a job given no runner, and none
+  that ran and failed, is dispatched again while time is left; any other red run fails the cut.
 - **The cut checks what the tap published.** It fails unless the tap's formula says the version, the
   archive it names downloads at its sha256, and the binary in it is universal with a valid Developer
   ID Application signature (`release.sh signed <file>`).

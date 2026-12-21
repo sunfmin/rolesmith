@@ -433,8 +433,8 @@ check = ["test publish_ended_by_term_leaves_the_tag_with_a_run_that_may_publish_
 
 # tests/release.rs cut_runs_again_a_run_github_never_gave_a_runner, cut_runs_no_other_red_run_again_and_says_why_it_failed, cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last
 [[promise]]
-name = "a-cut-repeats-only-a-run-never-started"
-says = '''A failed run none of whose jobs had a runner or ran a step is dispatched again while the limit leaves time; any other red run fails the cut.'''
+name = "a-cut-repeats-only-a-run-that-lacked-a-runner"
+says = '''A failed run with a job given no runner, and none that ran and failed, is dispatched again while time is left; any other red run fails the cut.'''
 source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:38"
 check = ["test cut_runs_again_a_run_github_never_gave_a_runner, cut_runs_no_other_red_run_again_and_says_why_it_failed, cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last"]
 

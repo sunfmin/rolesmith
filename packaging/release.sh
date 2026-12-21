@@ -39,8 +39,9 @@
 #                             release.yml on it and wait for that run, bounded
 #                             (RELEASE_WAIT_LIMIT seconds from publish's start,
 #                             default 2400; a failing gh is asked again until
-#                             then, a run GitHub never gave a runner is run
-#                             again, and a run unfinished at the end is
+#                             then, a run with a job GitHub never gave a runner
+#                             and none that ran and failed is run again, and a
+#                             run unfinished at the end is
 #                             cancelled before the tag is taken away),
 #                             printing what GitHub says of a red run's jobs; then
 #                             fail unless the tap's formula says the version,
@@ -374,14 +375,16 @@ dispatch() {
     echo "release: waiting for https://github.com/$TAP/actions/runs/$run"
 }
 
-# run_jobs <run>: the run's jobs, a line each: its id, its runner's id (0:
-# GitHub gave it none) and how many steps it ran. Nothing when they cannot be
-# read in 5 tries: a read that fails prints the error's body on stdout, --jq
-# not applied, so only one that succeeded is printed.
+# run_jobs <run>: the run's jobs, a line each: its id and how it went:
+# `skipped`, `unstarted` (GitHub gave it no runner, and it ran no step), else
+# the conclusion of a job that ran. Nothing when they cannot be read in 5
+# tries: a read that fails prints the error's body on stdout, --jq not applied,
+# so only one that succeeded is printed.
 run_jobs() {
     for _ in 1 2 3 4 5; do
         jobs=$(gh api "repos/$TAP/actions/runs/$1/jobs" \
-            --jq '.jobs[] | "\(.id) \(.runner_id // 0) \(.steps | length)"') && echo "$jobs" && return
+            --jq '.jobs[] | "\(.id) \(if .conclusion != "skipped" and (.runner_id // 0) == 0 and .steps == []
+                then "unstarted" else .conclusion end)"') && echo "$jobs" && return
         sleep "${RELEASE_POLL:-5}"
     done
 }
@@ -395,10 +398,11 @@ annotations() {
     done
 }
 
-# never_started <jobs>: exit 0 if there are jobs, and none of them had a
-# runner or ran a step.
-never_started() {
-    [ -n "$1" ] && ! echo "$1" | grep -qv ' 0 0$'
+# lacked_runner <jobs>: exit 0 if a job was never given a runner and none that
+# ran failed: one that ran is green, or was cancelled with its run's others.
+lacked_runner() {
+    echo "$1" | grep -q ' unstarted$' &&
+        ! echo "$1" | grep -Eqv ' (unstarted|skipped|success|cancelled)$'
 }
 
 # prepare: the cut up to its tag, and in target/cut/of the version and commit
@@ -435,12 +439,12 @@ publish() {
             run_is=
             jobs=$(run_jobs "$run")
             annotations "$jobs" >&2
-            # A run GitHub never started ends in failure; one cancelled in the
+            # A run that lacked a runner ends in failure; one cancelled in the
             # queue was stopped by someone, and is not run again.
-            if [ "$state" = "completed failure" ] && never_started "$jobs"; then
+            if [ "$state" = "completed failure" ] && lacked_runner "$jobs"; then
                 lost="${lost:-; GitHub gave no runner to run} $run"
                 if in_time; then
-                    echo "release: run $run of rolesmith $tag was never given a runner: running it again" >&2
+                    echo "release: run $run of rolesmith $tag had a job never given a runner: running it again" >&2
                     before=$run
                     dispatch
                     continue
@@ -513,10 +517,10 @@ check_tag "$2"
 tag=$2
 # The limit's start: publish's own, or the whole cut's.
 started=$(date +%s)
-# Room for two runs GitHub gives no runner (it gives up on one after about 900s)
+# Room for two runs that lacked a runner (GitHub gives up on one after about 900s)
 # and a green one (about 200s), and in `cut` the build.
 limit=${RELEASE_WAIT_LIMIT:-2400}
-# What a failing cut adds to its reason: the runs GitHub gave no runner.
+# What a failing cut adds to its reason: the runs that lacked a runner.
 lost=
 trap stopped TERM
 case "$1" in
