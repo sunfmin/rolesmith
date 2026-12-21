@@ -56,8 +56,9 @@ const DEVELOPER_ID: &str = "# codesign: Authority=Developer ID Application: A Pe
 ";
 
 // `workflow run` makes run <n+1>, which `run view` reports as $RUN_ENDS, after failing the first
-// $VIEW_FAILS times as GitHub's API does now and then. The first $LOST runs are ones GitHub gave no
-// runner: they end in failure, no step run. The other runs' jobs are $JOBS, or one whose step ran.
+// $VIEW_FAILS times as GitHub's API does now and then. The first $LOST runs end in failure with a job
+// GitHub gave no runner, no step of it run, after the jobs $BESIDE, if any. The other runs' jobs are
+// $JOBS, or one whose step ran and failed.
 // The first read of each run's jobs fails as gh does: the error's body on stdout, --jq not applied,
 // here with a newline after it for an odd run and none for an even one. `run cancel` records whether
 // the tag is still on origin when it is called. `workflow run` fails for run $FAILS though
@@ -93,13 +94,15 @@ case "$1 $2" in
         echo "gh: Server Error (HTTP 502)" >&2
         exit 1
     }
-    jobs='{"id": 907, "runner_id": 7, "steps": [{"name": "Build"}]}'
-    if [ "$run" -le "${LOST:-0}" ]; then jobs='{"id": 900, "runner_id": 0, "steps": []}'; else jobs=${JOBS-$jobs}; fi
+    jobs='{"id": 907, "conclusion": "failure", "runner_id": 7, "steps": [{"name": "Build"}]}'
+    lost='{"id": 900, "conclusion": "cancelled", "runner_id": 0, "steps": []}'
+    if [ "$run" -le "${LOST:-0}" ]; then jobs="${BESIDE:+$BESIDE, }$lost"; else jobs=${JOBS-$jobs}; fi
     echo "{\"jobs\": [$jobs]}" | jq -r "$jq" ;;
 "api repos/sunfmin/homebrew-tap/check-runs/900/annotations")
     echo '[{"annotation_level": "failure", "message": "The job was not acquired by Runner of type hosted"}]' | jq -r "$jq" ;;
 "api repos/sunfmin/homebrew-tap/check-runs/907/annotations")
     echo '[{"annotation_level": "failure", "message": "Process completed with exit code 1."}]' | jq -r "$jq" ;;
+"api repos/sunfmin/homebrew-tap/check-runs/"*/annotations) echo '[]' | jq -r "$jq" ;;
 "run cancel")
     tag=$(git ls-remote origin "refs/tags/$TAG")
     echo "$1 $2 $3 $4 $5 tag:${tag:+on origin}" >>"$s.calls" ;;
@@ -507,29 +510,44 @@ fn cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed() {
     );
 }
 
+/// A job that ran green, and one its run skipped, as `gh api` answers them.
+const GREEN: &str =
+    r#"{"id": 801, "conclusion": "success", "runner_id": 7, "steps": [{"name": "Test"}]}"#;
+const SKIPPED: &str = r#"{"id": 802, "conclusion": "skipped", "runner_id": null, "steps": []}"#;
+
 #[test]
 fn cut_runs_again_a_run_github_never_gave_a_runner() {
-    let r = Release::new("cut-lost");
-    let repo = cut_repo(&r);
-    let out = r.run_with(&["cut", "v1.2.3"], "completed success", &[("LOST", "2")]);
-    let err = text(&out.stderr);
-    assert!(out.status.success(), "{err}");
-    // Why, of each lost run, though the first read of its jobs failed.
-    assert_eq!(err.matches("not acquired by Runner").count(), 2, "{err}");
-    let dispatch =
-        "workflow run release.yml -R sunfmin/homebrew-tap -f repo=rolesmith -f tag=v1.2.3\n";
-    assert_eq!(r.gh_calls(), dispatch.repeat(3));
-    assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
+    let green_and_skipped = format!("{GREEN}, {SKIPPED}");
+    for (name, beside) in [("alone", ""), ("beside", &green_and_skipped)] {
+        let r = Release::new(&format!("cut-lost-{name}"));
+        let repo = cut_repo(&r);
+        let out = r.run_with(
+            &["cut", "v1.2.3"],
+            "completed success",
+            &[("LOST", "2"), ("BESIDE", beside)],
+        );
+        let err = text(&out.stderr);
+        assert!(out.status.success(), "{name}: {err}");
+        // Why, of each lost run, though the first read of its jobs failed.
+        let why = err.matches("not acquired by Runner").count();
+        assert_eq!(why, 2, "{name}: {err}");
+        let dispatch =
+            "workflow run release.yml -R sunfmin/homebrew-tap -f repo=rolesmith -f tag=v1.2.3\n";
+        assert_eq!(r.gh_calls(), dispatch.repeat(3), "{name}");
+        assert_eq!(git(&repo, &["ls-remote", "origin"]), "", "{name}");
+    }
 }
 
 #[test]
 fn cut_runs_no_other_red_run_again_and_says_why_it_failed() {
-    let unstarted = r#"{"id": 900, "runner_id": 0, "steps": []}"#;
-    let ran = r#"{"id": 907, "runner_id": 7, "steps": [{"name": "Build"}]}"#;
+    let unstarted = r#"{"id": 900, "conclusion": "cancelled", "runner_id": 0, "steps": []}"#;
+    let ran =
+        r#"{"id": 907, "conclusion": "failure", "runner_id": 7, "steps": [{"name": "Build"}]}"#;
     let one_ran = format!("{unstarted}, {ran}");
     for (name, ends, jobs, why) in [
         ("step", "completed failure", ran, "exit code 1"),
         ("one-ran", "completed failure", &one_ran, "exit code 1"),
+        ("skipped", "completed failure", SKIPPED, "failure'"),
         ("cancelled", "completed cancelled", unstarted, "cancelled'"),
         (
             "no-job",
