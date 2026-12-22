@@ -375,6 +375,12 @@
       "test": "rolesmith::global::tests::a_formula_is_listed_only_when_marked_for_agents_and_not_disabled",
       "hash": "213e29adc75dde3c",
       "reason": "It checks what the sync --global test does not: a formula with no agent-when line is listed by its desc, the Ruby string unescaped, and deprecate! hides one as disable! does. Folding them in would add formulas to a fixture many tests share, to save 3 ms."
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::doctor::doctor_with_host_names_what_the_host_lacks_with_fixes_that_carry_the_host",
+      "hash": "768972707a8a721a",
+      "reason": "It asserts that under --host the reasons say 'on laptop', the fixes carry --host laptop, asc counts as missing there though this machine has it, a version other than the pinned one is named, and the count line tells programs on laptop from entries on this machine; the other test runs without a host and asserts the local texts, so only the missing asc-api-key entry maps. The setups conflict: this one needs the ssh stand-in and its remote library, and the passing --host test needs the asc-api-key entry this one asserts is missing"
     }
   ],
   "kept_files": [
