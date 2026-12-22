@@ -381,6 +381,12 @@
       "test": "rolesmith::doctor::doctor_with_host_names_what_the_host_lacks_with_fixes_that_carry_the_host",
       "hash": "768972707a8a721a",
       "reason": "It asserts that under --host the reasons say 'on laptop', the fixes carry --host laptop, asc counts as missing there though this machine has it, a version other than the pinned one is named, and the count line tells programs on laptop from entries on this machine; the other test runs without a host and asserts the local texts, so only the missing asc-api-key entry maps. The setups conflict: this one needs the ssh stand-in and its remote library, and the passing --host test needs the asc-api-key entry this one asserts is missing"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::service_map::tests::a_line_is_counted_through_values_that_span_lines",
+      "hash": "402fe4717f8995d0",
+      "reason": "It asserts the line number (4) of a fault that follows a value spanning lines, for a single-quoted newline and a backslash-newline inside and outside double quotes, and what each value reads as; the other test's values each end on their line and it asserts no fault, so no assertion maps, and at 0.003s a merge saves nothing and would hide that line counting is what failed"
     }
   ],
   "kept_files": [
