@@ -505,15 +505,29 @@ check = ["test a_record_naming_a_source_this_machine_lacks_is_served_by_the_sour
 [[promise]]
 name = "a-hung-brew-is-killed-and-the-tool-relinked"
 says = '''Installing or upgrading a tool never leaves it off the `PATH` beyond a short bound, and never waits forever on brew.'''
-source = "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:14"
+source = "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:15"
 check = ["test a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked"]
 
 # tests/doctor.rs a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked (limit 1 s; the answer names it, the relink and the check after), a_stable_brew_tool_is_installed_by_its_formula_alone_and_upgraded_on_another_host_there (a failed install relinks, and says the link failed with no keg)
 [[promise]]
 name = "a-brew-command-is-killed-past-its-limit-and-a-failed-install-relinks"
 says = '''Every brew command rolesmith runs gets 120 seconds (`ROLESMITH_BREW_TIMEOUT=<seconds>` sets another limit for a run); past it, its process group is killed with SIGKILL and the command is refused, naming the limit.'''
-source = "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:17"
+source = "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:18"
 check = ["test a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked, a_stable_brew_tool_is_installed_by_its_formula_alone_and_upgraded_on_another_host_there"]
+
+# tests/doctor.rs a_brew_that_ends_well_and_leaves_the_keg_unlinked_has_it_linked (an upgrade that unlinks, a stable version already there unlinked, a link that fails, a keg-only formula)
+[[promise]]
+name = "an-install-that-ends-well-unlinked-is-linked"
+says = '''An install or upgrade that exits 0 and leaves the formula unlinked, or finds its version there unlinked, is followed by the same link, before the tool's check runs.'''
+source = "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:24"
+check = ["test a_brew_that_ends_well_and_leaves_the_keg_unlinked_has_it_linked"]
+
+# tests/doctor.rs a_brew_that_ends_well_and_leaves_the_keg_unlinked_has_it_linked (its last part: brew says keg-only, and no `brew link` is run)
+[[promise]]
+name = "a-keg-only-formula-is-not-linked"
+says = '''A keg-only formula is left as it is.'''
+source = "docs/adr/0013-a-brew-command-is-bounded-and-a-failed-install-relinks.md:26"
+check = ["test a_brew_that_ends_well_and_leaves_the_keg_unlinked_has_it_linked"]
 
 # tests/global.rs sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline (the unmarked, disabled formulas and the cask left out); src/global.rs a_formula_is_listed_only_when_marked_for_agents_and_not_disabled
 [[promise]]

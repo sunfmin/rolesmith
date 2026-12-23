@@ -465,7 +465,9 @@ fn tool_install_installs_each_failing_program_pinned_and_leaves_a_passing_one_al
     assert_eq!(
         m.brew_calls(),
         "info --json=v2 swiftlint@0.57.0\ninstall swiftlint@0.57.0\n\
-         info --json=v2 xcodegen@2.42.0\ninfo --json=v2 xcodegen\ninstall xcodegen\n",
+         info --json=v2 swiftlint@0.57.0\n\
+         info --json=v2 xcodegen@2.42.0\ninfo --json=v2 xcodegen\ninstall xcodegen\n\
+         info --json=v2 xcodegen\n",
         "asc's check passes, so brew is not asked about it"
     );
 
@@ -477,7 +479,7 @@ fn tool_install_installs_each_failing_program_pinned_and_leaves_a_passing_one_al
         human.contains("- swiftlint: its check passes, left alone"),
         "{human}"
     );
-    assert_eq!(m.brew_calls().lines().count(), 5);
+    assert_eq!(m.brew_calls().lines().count(), 7);
 }
 
 #[test]
@@ -1125,7 +1127,7 @@ fn tool_install_with_host_installs_there_with_its_own_brew_and_scripts() {
     );
     assert_eq!(
         std::fs::read_to_string(m.path("hosts/laptop/brew-calls")).unwrap(),
-        "info --json=v2 asc@7.0.0\ninfo --json=v2 asc\ninstall asc\n"
+        "info --json=v2 asc@7.0.0\ninfo --json=v2 asc\ninstall asc\ninfo --json=v2 asc\n"
     );
     assert_eq!(m.brew_calls(), "", "this machine's brew is not asked");
 
@@ -2128,7 +2130,11 @@ impl Machine {
     /// does when another brew holds the formula's lock, and removes it; while `d/broken` exists, each
     /// fails as a broken install does; while `d/unknown` exists, brew knows no such formula; while
     /// `d/hangs` exists, each pours the new version, unlinks the program and hangs, as brew was seen
-    /// to. `link --overwrite flux` puts the program back on `d/bin`, or fails with nothing installed. Calls go to `d/brew-calls`.
+    /// to. Each leaves a formula already at its stable version as it is, exiting 0, and while
+    /// `d/unlinks` exists, exits 0 with the new version poured and unlinked. The keg is linked while
+    /// its program is on `d/bin`, and keg-only while `d/keg-only` exists. `link --overwrite flux` puts
+    /// the program back on `d/bin`, or fails with nothing installed or while `d/unlinkable` exists.
+    /// Calls go to `d/brew-calls`.
     fn stable_brew(&self, d: &Path, stable: &str) {
         let tap = d.join("Taps/sunfmin/homebrew-tap");
         let (bare, work) = (d.join("tap.git"), d.join("tap-work"));
@@ -2154,15 +2160,20 @@ case "$1" in
   --repo) [ "$2" = sunfmin/tap ] || exit 1; echo "$T" ;;
   info) [ "$3" = sunfmin/tap/flux ] && [ ! -f '@D/unknown' ] || { echo "No available formula $3" >&2; exit 1; }
     i=; [ -f '@D/cellar' ] && i="{\"version\":\"$(cat '@D/cellar')\"}"
-    echo "{\"formulae\":[{\"versions\":{\"stable\":\"$(cat "$T/flux.stable")\"},\"installed\":[$i]}]}" ;;
+    l=null; [ -f '@D/bin/rolesmith-test-flux' ] && l="\"$(cat '@D/cellar' 2>/dev/null)\""
+    k=false; [ -f '@D/keg-only' ] && k=true
+    echo "{\"formulae\":[{\"versions\":{\"stable\":\"$(cat "$T/flux.stable")\"},\"installed\":[$i],\"linked_keg\":$l,\"keg_only\":$k}]}" ;;
   install|upgrade) [ "$2" = sunfmin/tap/flux ] || exit 1
     if [ -f '@D/broken' ]; then echo "Error: $2: no bottle" >&2; exit 1; fi
     if [ -f '@D/locked' ]; then rm '@D/locked'; echo "Error: A \`brew $1 $2\` process has already locked @D/flux.formula.lock." >&2; exit 1; fi
+    if cmp -s "$T/flux.stable" '@D/cellar'; then echo "Warning: $2 already installed" >&2; exit 0; fi
     cp "$T/flux.stable" '@D/cellar'
+    if [ -f '@D/unlinks' ]; then rm -f '@D/bin/rolesmith-test-flux'; exit 0; fi
     if [ -f '@D/hangs' ]; then rm -f '@D/bin/rolesmith-test-flux'; sleep 600; fi
     put ;;
   link) [ "$2 $3" = "--overwrite flux" ] || exit 1
     [ -f '@D/cellar' ] || { echo "Error: No such keg: @D/Cellar/flux" >&2; exit 1; }
+    [ ! -f '@D/unlinkable' ] || { echo "Error: Could not symlink bin/flux" >&2; exit 1; }
     put ;;
   *) exit 1 ;;
 esac
@@ -2262,6 +2273,7 @@ fn a_brew_tool_following_stable_is_missing_while_older_and_tool_install_upgrades
         m.brew_calls(),
         "--repo sunfmin/tap\ninfo --json=v2 sunfmin/tap/flux\n\
          info --json=v2 sunfmin/tap/flux\nupgrade sunfmin/tap/flux\nupgrade sunfmin/tap/flux\n\
+         info --json=v2 sunfmin/tap/flux\n\
          --repo sunfmin/tap\ninfo --json=v2 sunfmin/tap/flux\n"
     );
     assert_eq!(std::fs::read_to_string(d.join("cellar")).unwrap(), "2.0");
@@ -2328,6 +2340,61 @@ fn a_brew_upgrade_that_hangs_after_unlinking_is_killed_and_the_tool_relinked() {
             format!("ROLESMITH_BREW_TIMEOUT is \"{bad}\", not a whole number of seconds above 0");
         assert!(stderr(&o).contains(&said), "{}", stderr(&o));
     }
+}
+
+#[test]
+fn a_brew_that_ends_well_and_leaves_the_keg_unlinked_has_it_linked() {
+    let m = Machine::new(&[]);
+    let d = m.path("");
+    let program = d.join("bin/rolesmith-test-flux");
+    m.stable_brew(&d, "2.0");
+    m.flux_installed(&d, "1.0");
+    flux_library(&m);
+    std::fs::write(d.join("unlinks"), "").unwrap();
+
+    // The upgrade exits 0 and leaves the new version unlinked.
+    let o = m.rolesmith(&["--json", "tool", "install", "fluxed"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    assert_eq!(
+        json(&o)["tools"],
+        serde_json::json!([{ "name": "flux", "method": "brew", "formula": "sunfmin/tap/flux", "linked": true }])
+    );
+    assert!(program.exists());
+
+    // The stable version is there already, unlinked: brew has nothing to do, and it is linked.
+    let linked = "- flux: installed sunfmin/tap/flux, linked with `brew link --overwrite flux` as brew left it unlinked\n";
+    for args in [
+        &["tool", "install", "fluxed"][..],
+        &["use", "fluxed", "--global", "--into", "claude-code"],
+        &["sync", "--global"],
+    ] {
+        std::fs::remove_file(&program).unwrap();
+        let o = m.rolesmith(args);
+        assert_eq!(o.status.code(), Some(0), "{args:?}: {}", stderr(&o));
+        let human = String::from_utf8(o.stdout).unwrap();
+        assert!(human.contains(linked), "{args:?}: {human}");
+        assert!(program.exists(), "{args:?}");
+    }
+
+    // A link that fails is the failure, with what brew said.
+    std::fs::remove_file(&program).unwrap();
+    std::fs::write(d.join("unlinkable"), "").unwrap();
+    let o = m.rolesmith(&["--json", "tool", "install", "fluxed"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(
+        json(&o)["error"]["message"],
+        "`brew upgrade sunfmin/tap/flux` exits 0 but leaves flux unlinked; `brew link --overwrite \
+         flux` failed too: Error: Could not symlink bin/flux; tool flux's check \
+         `rolesmith-test-flux --version` not installed: its command is not found"
+    );
+
+    // A keg-only formula is unlinked by design: it is not linked.
+    std::fs::remove_file(d.join("unlinkable")).unwrap();
+    std::fs::write(d.join("keg-only"), "").unwrap();
+    std::fs::write(m.path("brew-calls"), "").unwrap();
+    let o = m.rolesmith(&["tool", "install", "fluxed"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(!m.brew_calls().contains("link"), "{}", m.brew_calls());
 }
 
 #[test]

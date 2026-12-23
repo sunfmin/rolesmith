@@ -1,0 +1,22 @@
+{
+  "tree": "24f11662fd8e65f02ed15b90a4f6acd01c244c79+d1fba762150c532c",
+  "picker": "grok:01a2a506-d9d2-7103-ac77-7b62a8ceb637:grok-4.7-build",
+  "author": "claude-code:65f74ce2-af64-56fd-9b29-f099c01c7d3a:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/commands/sync.rs:176:5: replace shape -> Value with Default::default()",
+        "why": "The new linked const exists only in the schema shape() returns, and the new test's sync run asserts the human line, so a null schema can pass.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "src/commands/tool.rs:84:9: replace <impl Command for Args>::output_shape -> Value with Default::default()",
+        "why": "Tool install's schema gained the same linked const, and the tests assert runtime JSON from Done::json, so a null schema can pass.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 61
+}

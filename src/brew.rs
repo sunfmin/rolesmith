@@ -4,8 +4,8 @@
 //! ([`taps_dir`]). brew's command lines, its JSON and its names of versioned formulae stay here.
 //! Every command runs on the host, so its prefix, taps and formulae are the host's own brew's, and
 //! is bounded in time ([`limit`]): brew can hang (seen after it had unlinked the old version,
-//! leaving the tool off the `PATH`), so none is waited on forever, and a failed install or upgrade
-//! relinks the formula.
+//! leaving the tool off the `PATH`), so none is waited on forever, and an install or upgrade that
+//! fails, or ends well with the keg unlinked, links the formula.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -89,6 +89,8 @@ struct Info {
     stable: Option<String>,
     /// The versions brew has installed of it.
     installed: Vec<String>,
+    /// Whether brew has it installed and not linked, though it is not keg-only.
+    unlinked: bool,
 }
 
 impl Info {
@@ -118,14 +120,18 @@ fn info(host: &Host, formula: &str) -> Result<Info, Failure> {
 fn parse_info(json: &[u8]) -> Info {
     let doc: Value = serde_json::from_slice(json).unwrap_or_default();
     let formula = &doc["formulae"][0];
+    let installed: Vec<String> = formula["installed"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|i| i["version"].as_str().map(str::to_owned))
+        .collect();
     Info {
         stable: formula["versions"]["stable"].as_str().map(str::to_owned),
-        installed: formula["installed"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|i| i["version"].as_str().map(str::to_owned))
-            .collect(),
+        unlinked: !installed.is_empty()
+            && formula["linked_keg"].is_null()
+            && formula["keg_only"] != true,
+        installed,
     }
 }
 
@@ -136,7 +142,9 @@ pub fn at_stable(host: &Host, formula: &str) -> Result<(bool, String), Failure> 
     let (passes, mut reason) = match info(host, formula) {
         Err(f) => (false, format!("passes, but {}", f.message)),
         Ok(info) if info.at_stable() => (true, "passes".to_owned()),
-        Ok(Info { stable, installed }) => {
+        Ok(Info {
+            stable, installed, ..
+        }) => {
             let has = match installed.as_slice() {
                 [] => format!("no {formula}"),
                 _ => format!("{formula} {}", installed.join(", ")),
@@ -236,13 +244,25 @@ impl Change {
     /// waits and tries again, so that two at once do one install between them; brew answers 0 to
     /// the second once the first has installed it. Any other failure, a time-out among them, is
     /// refused after [`relink`]ing the formula, so that a brew that unlinked the old version and
-    /// then failed or hung does not leave the tool off the `PATH`.
-    pub fn run(&self, host: &Host) -> Result<(), Failure> {
+    /// then failed or hung does not leave the tool off the `PATH`. A brew that ends well can leave
+    /// the keg unlinked too: it is linked, and the answer is the command that did, if one was needed.
+    pub fn run(&self, host: &Host) -> Result<Option<String>, Failure> {
         let Change { verb, formula } = self;
         let start = Instant::now();
         loop {
             let failure = match run(host, &[verb, formula]) {
-                Ok(out) if out.status.success() => return Ok(()),
+                Ok(out) if out.status.success() => {
+                    if !info(host, formula)?.unlinked {
+                        return Ok(None);
+                    }
+                    return link(host, formula).map(Some).map_err(|said| {
+                        Failure::new(format!(
+                            "`brew {verb} {formula}` exits 0{} but leaves {} unlinked; {said}",
+                            host.on(),
+                            name_of(formula)
+                        ))
+                    });
+                }
                 Ok(out) => {
                     let stderr = String::from_utf8_lossy(&out.stderr);
                     if stderr.contains(LOCKED) && start.elapsed() < LOCK_WAIT {
@@ -270,20 +290,29 @@ pub fn taps_dir(host: &Host) -> Option<PathBuf> {
         .then(|| PathBuf::from(repo).join("Library").join("Taps"))
 }
 
-/// `failure`, saying what `brew link --overwrite <name>` did after it: brew links the keg its
-/// `opt` points at, the newest complete one, so the tool is on the `PATH` again.
-fn relink(host: &Host, formula: &str, mut failure: Failure) -> Failure {
-    let name = formula.rsplit('/').next().unwrap_or(formula);
-    let said = match run(host, &["link", "--overwrite", name]) {
-        Ok(out) if out.status.success() => {
-            format!("relinked it with `brew link --overwrite {name}`")
-        }
-        Ok(out) => format!(
-            "`brew link --overwrite {name}` failed too: {}",
+/// The name brew links `formula` by, without its tap.
+fn name_of(formula: &str) -> &str {
+    formula.rsplit('/').next().unwrap_or(formula)
+}
+
+/// Run `brew link --overwrite <name>`: brew links the keg its `opt` points at, the newest complete
+/// one, so the tool is on the `PATH` again. Answers the command, or why it failed too.
+fn link(host: &Host, formula: &str) -> Result<String, String> {
+    let name = name_of(formula);
+    let command = format!("brew link --overwrite {name}");
+    match run(host, &["link", "--overwrite", name]) {
+        Ok(out) if out.status.success() => Ok(command),
+        Ok(out) => Err(format!(
+            "`{command}` failed too: {}",
             String::from_utf8_lossy(&out.stderr).trim()
-        ),
-        Err(f) => format!("relinking it failed too: {}", f.message),
-    };
+        )),
+        Err(f) => Err(format!("relinking it failed too: {}", f.message)),
+    }
+}
+
+/// `failure`, saying what [`link`]ing the formula did after it.
+fn relink(host: &Host, formula: &str, mut failure: Failure) -> Failure {
+    let said = link(host, formula).map_or_else(|e| e, |c| format!("relinked it with `{c}`"));
     failure.message.push_str("; ");
     failure.message.push_str(&said);
     failure
