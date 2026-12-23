@@ -227,6 +227,7 @@ pub fn shape() -> Value {
                     "method": { "enum": ["brew", "script", null],
                                 "description": "how it was installed; null when its check already passed" },
                     "formula": { "type": ["string", "null"], "description": "the formula brew installed; null otherwise" },
+                    "linked": { "const": true, "description": "only when brew left the formula unlinked and rolesmith linked it" },
                     "from": { "type": "array", "items": { "type": "string" },
                               "description": "the roles that name it, as <source>/<role>" }
                 }

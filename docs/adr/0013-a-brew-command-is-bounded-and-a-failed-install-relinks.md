@@ -1,6 +1,7 @@
 # 0013. A brew command is bounded, and a failed install relinks
 
-Status: accepted, 2026-12-14 (a factorium worker, for Felix).
+Status: accepted, 2026-12-14 (a factorium worker, for Felix). Amended 2026-12-24: an install that
+ends well links too.
 
 ## Context
 
@@ -19,6 +20,11 @@ another limit for a run); past it, its process group is killed with SIGKILL and 
 refused, naming the limit. A `brew install` or `brew upgrade` that fails or is killed is followed by
 `brew link --overwrite <name>`, which links the keg brew's `opt` points at, and the refusal says
 what the relink did and whether the tool's check passes after it.
+
+An install or upgrade that exits 0 and leaves the formula unlinked, or finds its version there
+unlinked, is followed by the same link, before the tool's check runs. brew was seen to leave a new
+version so, and running it again installs nothing and links nothing. A keg-only formula is left as
+it is.
 
 ## Considered
 

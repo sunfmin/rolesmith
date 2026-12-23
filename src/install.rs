@@ -23,27 +23,35 @@ pub struct Done {
 
 /// What an install did, by its method.
 enum Installed {
-    /// The formula brew installed.
-    Brew(String),
+    /// The formula brew installed, and the command that linked it when brew left it unlinked.
+    Brew(String, Option<String>),
     /// The tool's script ran.
     Script,
 }
 
 impl Done {
-    /// The tool as `--json` lists it: its name, how it was installed and the formula brew
-    /// installed.
+    /// The tool as `--json` lists it: its name, how it was installed, the formula brew
+    /// installed and, only when rolesmith had to link it, `linked`.
     pub fn json(&self) -> Value {
         let (method, formula) = match &self.installed {
             None => (None, None),
-            Some(Installed::Brew(formula)) => (Some("brew"), Some(formula)),
+            Some(Installed::Brew(formula, _)) => (Some("brew"), Some(formula)),
             Some(Installed::Script) => (Some("script"), None),
         };
-        json!({ "name": self.name, "method": method, "formula": formula })
+        let mut doc = json!({ "name": self.name, "method": method, "formula": formula });
+        if let Some(Installed::Brew(_, Some(_))) = &self.installed {
+            doc["linked"] = json!(true);
+        }
+        doc
     }
 
     /// The tool's line in the human answer: what was installed, or that it was left alone.
     pub fn line(&self) -> String {
         match self.what() {
+            Some(what) if let Some(Installed::Brew(_, Some(link))) = &self.installed => format!(
+                "- {}: installed {what}, linked with `{link}` as brew left it unlinked\n",
+                self.name
+            ),
             Some(what) => format!("- {}: installed {what}\n", self.name),
             None => format!("- {}: its check passes, left alone\n", self.name),
         }
@@ -53,7 +61,7 @@ impl Done {
     /// installed, or the tool by its script; `None` when it was left alone.
     fn what(&self) -> Option<String> {
         match self.installed.as_ref()? {
-            Installed::Brew(formula) => Some(formula.clone()),
+            Installed::Brew(formula, _) => Some(formula.clone()),
             Installed::Script => Some(format!("{} by its script", self.name)),
         }
     }
@@ -102,14 +110,14 @@ fn install(host: &Host, name: &str, tool: &ToolToml) -> Result<Done, Failure> {
             let change = brew::change_to(host, formula, version)?;
             let changed = change.run(host);
             let after = machine::check_tool(host, tool)?;
-            if let Err(mut f) = changed {
+            let linked = changed.map_err(|mut f| {
                 // Whether the tool is still runnable after brew failed and was relinked.
                 f.message.push_str(&format!(
                     "; tool {name}'s check `{}` {}",
                     tool.check, after.reason
                 ));
-                return Err(f);
-            }
+                f
+            })?;
             if !after.passes {
                 return Err(Failure::new(format!(
                     "installed {}{}, but tool {name}'s check `{}` {}",
@@ -119,7 +127,7 @@ fn install(host: &Host, name: &str, tool: &ToolToml) -> Result<Done, Failure> {
                     after.reason
                 )));
             }
-            Ok(done(Some(Installed::Brew(change.formula))))
+            Ok(done(Some(Installed::Brew(change.formula, linked))))
         }
         Method::Script(script) => {
             let out = host.sh(script)?;
