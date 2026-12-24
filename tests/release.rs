@@ -2,6 +2,7 @@
 //! `rustup`, `lipo`, `codesign`, `curl` and `gh` faked: nothing is built, downloaded or published.
 //! The real build is the gate's `release.sh check`.
 
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -140,8 +141,21 @@ impl Release {
         ] {
             fake(&dir, tool, text);
         }
-        std::fs::write(dir.join("gh.n"), "0\n").unwrap();
-        Release { dir }
+        let r = Release { dir };
+        r.no_runs();
+        r
+    }
+
+    /// GitHub as the fake `gh` first finds it: no run made, none read, no call noted.
+    fn no_runs(&self) {
+        for entry in std::fs::read_dir(&self.dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_str().unwrap();
+            if name == "gh.calls" || name == "gh.failed" || name.starts_with("gh.read-") {
+                std::fs::remove_file(&path).unwrap();
+            }
+        }
+        std::fs::write(self.dir.join("gh.n"), "0\n").unwrap();
     }
 
     /// From here on the script's time is the fake clock, at `now`.
@@ -228,7 +242,7 @@ impl Drop for Release {
 fn fake(dir: &Path, tool: &str, script: &str) {
     let path = dir.join("bin").join(tool);
     std::fs::write(&path, script).unwrap();
-    Command::new("chmod").arg("+x").arg(&path).status().unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
 }
 
 fn git(dir: &Path, args: &[&str]) -> String {
@@ -612,6 +626,12 @@ fn publish_exits_75_only_when_its_limit_ends_for_want_of_a_runner() {
     let lost = ("LOST", "1");
     // The limit is up at the first look, or, after a run that lacked a runner, during the next one.
     let after_lost = [lost, ("RELEASE_WAIT_LIMIT", "300")];
+    // One prepared cut serves every case: publish builds nothing and takes away the tag it pushed.
+    let r = Release::new("cut-room");
+    let repo = cut_repo(&r);
+    r.clock(1000);
+    let out = r.run(&["prepare", "v1.2.3"], "");
+    assert!(out.status.success(), "{}", text(&out.stderr));
     for (name, ends, jobs, env, code) in [
         ("queued", "queued ", waits, &[][..], 75),
         ("skipped", "in_progress ", &waits_and_skipped, &[], 75),
@@ -645,11 +665,8 @@ fn publish_exits_75_only_when_its_limit_ends_for_want_of_a_runner() {
         ("no-job", "queued ", "", &[], 1),
         ("unread", "queued ", waits, &[unread], 1),
     ] {
-        let r = Release::new(&format!("cut-room-{name}"));
-        let repo = cut_repo(&r);
+        r.no_runs();
         r.clock(1000);
-        let out = r.run(&["prepare", "v1.2.3"], "");
-        assert!(out.status.success(), "{name}: {}", text(&out.stderr));
         let mut set = vec![
             ("JOBS", jobs),
             ("RELEASE_WAIT_LIMIT", "0"),
