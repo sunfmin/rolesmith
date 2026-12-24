@@ -387,6 +387,12 @@
       "test": "rolesmith::service_map::tests::a_line_is_counted_through_values_that_span_lines",
       "hash": "402fe4717f8995d0",
       "reason": "It asserts the line number (4) of a fault that follows a value spanning lines, for a single-quoted newline and a backslash-newline inside and outside double quotes, and what each value reads as; the other test's values each end on their line and it asserts no fault, so no assertion maps, and at 0.003s a merge saves nothing and would hide that line counting is what failed"
+    },
+    {
+      "suite": "rust",
+      "test": "rolesmith::doctor::doctor_with_host_runs_each_check_there_over_ssh_and_reads_entries_here",
+      "hash": "07eff5afe0ce9e34",
+      "reason": "It checks that --host sends each program check over ssh to that host while entries are read here, and that without --host the same checks run here: the exact ssh calls, host and programs. The other test installs no tool and names no host; it checks mapped services, their check run and command not. Folding the two would leave one test for two behaviours, hiding which failed."
     }
   ],
   "kept_files": [
