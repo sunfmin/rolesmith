@@ -383,9 +383,9 @@ dispatch() {
 
 # run_jobs <run>: the run's jobs, a line each: its id and how it went:
 # `skipped`, `unstarted` (GitHub gave it no runner, and it ran no step), else
-# the conclusion of a job that ran. Nothing when they cannot be read in 5
-# tries: a read that fails prints the error's body on stdout, --jq not applied,
-# so only one that succeeded is printed.
+# the conclusion of a job that ran, `null` while it goes on. Nothing when they
+# cannot be read in 5 tries: a read that fails prints the error's body on
+# stdout, --jq not applied, so only one that succeeded is printed.
 run_jobs() {
     for _ in 1 2 3 4 5; do
         jobs=$(gh api "repos/$TAP/actions/runs/$1/jobs" \
@@ -411,10 +411,16 @@ lacked_runner() {
         ! echo "$1" | grep -Eqv ' (unstarted|skipped|success|cancelled)$'
 }
 
-# awaits_runner <jobs>: exit 0 if a job waits for a runner and none has had one.
+# awaits_runner <jobs>: exit 0 if a job waits for a runner and each that had one
+# is green.
 awaits_runner() {
     echo "$1" | grep -q ' unstarted$' &&
-        ! echo "$1" | grep -Eqv ' (unstarted|skipped)$'
+        ! echo "$1" | grep -Eqv ' (unstarted|skipped|success)$'
+}
+
+# none_failed <jobs>: exit 0 if each job is green, goes on or waits for a runner.
+none_failed() {
+    ! echo "$1" | grep -Eqv ' (unstarted|skipped|success|null)$'
 }
 
 # prepare: the cut up to its tag, and in target/cut/of the version and commit
@@ -431,9 +437,11 @@ prepare() {
 }
 
 # publish: the tag, the tap's run on it, and the check of what that published.
-# It exits $NO_ROOM when the limit is up and all that was missing is a runner:
-# factorium then cuts again by itself and tells nobody until its
-# `cut_room_bound`, so nothing someone must mend, or someone did, may exit so.
+# It exits $NO_ROOM when the limit is up and all that was missing is a runner
+# (the last run lacked one; or waits for one, its other jobs green; or goes on,
+# none of its jobs failed, after a lost run took the time it needed): factorium
+# then cuts again by itself and tells nobody until its `cut_room_bound`, so
+# nothing someone must mend, or someone did, may exit so.
 publish() {
     [ "$(cat target/cut/of 2>/dev/null)" = "$tag $(git rev-parse HEAD)" ] || {
         echo "release: rolesmith $tag is not prepared at this commit: packaging/release.sh prepare $tag" >&2
@@ -478,8 +486,14 @@ publish() {
             # `pending` for another run.
             case "$state" in
             queued* | in_progress*)
-                if awaits_runner "$(run_jobs "$run")"; then
-                    echo "release: GitHub gave run $run no runner" >&2
+                jobs=$(run_jobs "$run")
+                if awaits_runner "$jobs"; then
+                    echo "release: GitHub gave a job of run $run no runner" >&2
+                    exit "$NO_ROOM"
+                fi
+                # The runs lost before it took the time it needed.
+                if [ -n "$lost" ] && none_failed "$jobs"; then
+                    echo "release: run $run had too little of the limit left after the runs GitHub gave no runner" >&2
                     exit "$NO_ROOM"
                 fi
                 ;;
