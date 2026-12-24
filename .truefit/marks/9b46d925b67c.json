@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Until this decision a cut built on the cutting host for aarch64 only and published from there.",
+  "source": "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:7",
+  "why": "an ADR's context: what a cut was before, not a promise a run of rolesmith could break"
+}

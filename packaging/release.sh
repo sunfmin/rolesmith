@@ -43,7 +43,10 @@
 #                             and none that ran and failed is run again, and a
 #                             run unfinished at the end is
 #                             cancelled before the tag is taken away),
-#                             printing what GitHub says of a red run's jobs; then
+#                             printing what GitHub says of a red run's jobs, and
+#                             exit 75 when only the want of a runner kept it from
+#                             a green run within the limit, for factorium to cut
+#                             again; then
 #                             fail unless the tap's formula says the version,
 #                             the archive it names downloads at its sha256,
 #                             and `signed` takes the binary in it;
@@ -75,6 +78,9 @@ export PATH
 
 REPO=https://github.com/sunfmin/rolesmith
 TAP=sunfmin/homebrew-tap
+# EX_TEMPFAIL, how a cut tells factorium its release host had no room
+# (`factorium help factorium-toml`, [cut]).
+NO_ROOM=75
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
 
@@ -405,6 +411,12 @@ lacked_runner() {
         ! echo "$1" | grep -Eqv ' (unstarted|skipped|success|cancelled)$'
 }
 
+# awaits_runner <jobs>: exit 0 if a job waits for a runner and none has had one.
+awaits_runner() {
+    echo "$1" | grep -q ' unstarted$' &&
+        ! echo "$1" | grep -Eqv ' (unstarted|skipped)$'
+}
+
 # prepare: the cut up to its tag, and in target/cut/of the version and commit
 # it is of, which publish reads.
 prepare() {
@@ -419,6 +431,9 @@ prepare() {
 }
 
 # publish: the tag, the tap's run on it, and the check of what that published.
+# It exits $NO_ROOM when the limit is up and all that was missing is a runner:
+# factorium then cuts again by itself and tells nobody until its
+# `cut_room_bound`, so nothing someone must mend, or someone did, may exit so.
 publish() {
     [ "$(cat target/cut/of 2>/dev/null)" = "$tag $(git rev-parse HEAD)" ] || {
         echo "release: rolesmith $tag is not prepared at this commit: packaging/release.sh prepare $tag" >&2
@@ -437,6 +452,7 @@ publish() {
             ;;
         completed*)
             run_is=
+            code=1
             jobs=$(run_jobs "$run")
             annotations "$jobs" >&2
             # A run that lacked a runner ends in failure; one cancelled in the
@@ -449,14 +465,25 @@ publish() {
                     dispatch
                     continue
                 fi
+                code=$NO_ROOM
             fi
             echo "release: run $run of rolesmith $tag ended '$state'$lost" >&2
             gh run view "$run" -R "$TAP" --log-failed >&2 || true
-            exit 1
+            exit "$code"
             ;;
         esac
         in_time || {
             echo "release: run $run of rolesmith $tag still '$state' after ${limit}s, cancelled: gh run view $run -R $TAP$lost" >&2
+            # Only these wait for a runner: `waiting` is for someone's approval,
+            # `pending` for another run.
+            case "$state" in
+            queued* | in_progress*)
+                if awaits_runner "$(run_jobs "$run")"; then
+                    echo "release: GitHub gave run $run no runner" >&2
+                    exit "$NO_ROOM"
+                fi
+                ;;
+            esac
             exit 1
         }
         sleep "${RELEASE_POLL:-15}"

@@ -4,10 +4,9 @@ Status: accepted, 2026-11-22 (Felix, after sunfmin/slimfit#100)
 
 ## Context
 
-Until this decision a cut (`packaging/release.sh cut`) built on the cutting host for aarch64 only and
-published from there: the archive to the tap's release, the formula (`depends_on arch: :arm64`) to
-the tap. The binary was only ad hoc signed: Intel Macs could not run it, and Gatekeeper rejected a
-copy downloaded in a browser.
+Until this decision a cut built on the cutting host for aarch64 only and
+published from there. The binary was only ad hoc signed: Intel Macs could not run it, and Gatekeeper
+rejected a copy downloaded in a browser.
 
 The owner, 2026-11-22: 「把所有的工具都变成 universal。」「把公开的工具全部在 GitHub CI 上签。」
 「这个密钥的环境变量可以统一配置到账号上面吗？」 A personal account has no account-wide secrets, so
@@ -37,6 +36,8 @@ signing secret and no release workflow.
   green, and otherwise takes the tag away.
 - **The cut repeats a run that lacked a runner.** A failed run with a job given no runner, and none
   that ran and failed, is dispatched again while time is left; any other red run fails the cut.
+- **`publish` exits 75 only when its limit is up for want of a runner**: factorium
+  then cuts again by itself.
 - **The cut checks what the tap published.** It fails unless the tap's formula says the version, the
   archive it names downloads at its sha256, and the binary in it is universal with a valid Developer
   ID Application signature (`release.sh signed <file>`).
