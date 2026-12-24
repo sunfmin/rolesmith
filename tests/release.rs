@@ -607,6 +607,7 @@ fn publish_exits_75_only_when_its_limit_ends_for_want_of_a_runner() {
     let waits_after_green = format!("{GREEN}, {waits}");
     let waits_beside_running = format!("{runs}, {waits}");
     let red = r#"{"id": 907, "conclusion": "failure", "runner_id": 7, "steps": []}"#;
+    let waits_beside_red = format!("{red}, {waits}");
     let unread = ("UNREAD", "1");
     let lost = ("LOST", "1");
     // The limit is up at the first look, or, after a run that lacked a runner, during the next one.
@@ -616,12 +617,30 @@ fn publish_exits_75_only_when_its_limit_ends_for_want_of_a_runner() {
         ("skipped", "in_progress ", &waits_and_skipped, &[], 75),
         ("lost", "queued ", waits, &[lost], 75),
         ("lost-queued", "queued ", waits, &after_lost, 75),
-        ("lost-runs", "in_progress ", runs, &after_lost, 1),
+        ("one-ran", "in_progress ", &waits_after_green, &[], 75),
+        // The lost run took the time this one needed.
+        ("lost-runs", "in_progress ", runs, &after_lost, 75),
+        (
+            "lost-one-runs",
+            "in_progress ",
+            &waits_beside_running,
+            &after_lost,
+            75,
+        ),
+        (
+            "lost-one-red",
+            "in_progress ",
+            &waits_beside_red,
+            &after_lost,
+            1,
+        ),
+        ("lost-approval", "waiting ", waits, &after_lost, 1),
+        ("lost-no-job", "queued ", "", &after_lost, 1),
         ("lost-red", "completed failure", red, &after_lost, 1),
         ("lost-stopped", "completed cancelled", waits, &after_lost, 1),
         ("runs", "in_progress ", runs, &[], 1),
-        ("one-ran", "in_progress ", &waits_after_green, &[], 1),
         ("one-runs", "in_progress ", &waits_beside_running, &[], 1),
+        ("one-red", "in_progress ", &waits_beside_red, &[], 1),
         ("approval", "waiting ", waits, &[], 1),
         ("no-job", "queued ", "", &[], 1),
         ("unread", "queued ", waits, &[unread], 1),
