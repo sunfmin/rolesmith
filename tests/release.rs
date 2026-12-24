@@ -60,8 +60,8 @@ const DEVELOPER_ID: &str = "# codesign: Authority=Developer ID Application: A Pe
 // GitHub gave no runner, no step of it run, after the jobs $BESIDE, if any. The other runs' jobs are
 // $JOBS, or one whose step ran and failed.
 // The first read of each run's jobs fails as gh does: the error's body on stdout, --jq not applied,
-// here with a newline after it for an odd run and none for an even one. `run cancel` records whether
-// the tag is still on origin when it is called. `workflow run` fails for run $FAILS though
+// here with a newline after it for an odd run and none for an even one; with $UNREAD, every read
+// does. `run cancel` records whether the tag is still on origin when it is called. `workflow run` fails for run $FAILS though
 // GitHub made it, its answer lost; with $UNANSWERED, TERM comes before it answers. With $UNLISTED,
 // `run list` never shows a run.
 const FAKE_GH: &str = r#"#!/bin/sh
@@ -87,7 +87,7 @@ case "$1 $2" in
 "api repos/sunfmin/homebrew-tap/actions/runs/"*/jobs)
     run=${2%/jobs}
     run=${run##*/}
-    [ -f "$s.read-$run" ] || {
+    { [ -z "${UNREAD:-}" ] && [ -f "$s.read-$run" ]; } || {
         : >"$s.read-$run"
         printf '{"message":"Server Error","status":"502"}'
         [ $((run % 2)) = 0 ] || echo
@@ -595,6 +595,56 @@ fn cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last() {
     );
     assert_eq!(calls.matches("run cancel").count(), 1, "{calls}");
     assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
+}
+
+/// Exit 75 has factorium cut again by itself and tell nobody for a day, so only the want of a runner
+/// may exit so; the undoing is the same either way.
+#[test]
+fn publish_exits_75_only_when_its_limit_ends_for_want_of_a_runner() {
+    let waits = r#"{"id": 900, "conclusion": null, "runner_id": 0, "steps": []}"#;
+    let runs = r#"{"id": 907, "conclusion": null, "runner_id": 7, "steps": [{"name": "Build"}]}"#;
+    let waits_and_skipped = format!("{SKIPPED}, {waits}");
+    let waits_after_green = format!("{GREEN}, {waits}");
+    let waits_beside_running = format!("{runs}, {waits}");
+    let red = r#"{"id": 907, "conclusion": "failure", "runner_id": 7, "steps": []}"#;
+    let unread = ("UNREAD", "1");
+    let lost = ("LOST", "1");
+    // The limit is up at the first look, or, after a run that lacked a runner, during the next one.
+    let after_lost = [lost, ("RELEASE_WAIT_LIMIT", "300")];
+    for (name, ends, jobs, env, code) in [
+        ("queued", "queued ", waits, &[][..], 75),
+        ("skipped", "in_progress ", &waits_and_skipped, &[], 75),
+        ("lost", "queued ", waits, &[lost], 75),
+        ("lost-queued", "queued ", waits, &after_lost, 75),
+        ("lost-runs", "in_progress ", runs, &after_lost, 1),
+        ("lost-red", "completed failure", red, &after_lost, 1),
+        ("lost-stopped", "completed cancelled", waits, &after_lost, 1),
+        ("runs", "in_progress ", runs, &[], 1),
+        ("one-ran", "in_progress ", &waits_after_green, &[], 1),
+        ("one-runs", "in_progress ", &waits_beside_running, &[], 1),
+        ("approval", "waiting ", waits, &[], 1),
+        ("no-job", "queued ", "", &[], 1),
+        ("unread", "queued ", waits, &[unread], 1),
+    ] {
+        let r = Release::new(&format!("cut-room-{name}"));
+        let repo = cut_repo(&r);
+        r.clock(1000);
+        let out = r.run(&["prepare", "v1.2.3"], "");
+        assert!(out.status.success(), "{name}: {}", text(&out.stderr));
+        let mut set = vec![
+            ("JOBS", jobs),
+            ("RELEASE_WAIT_LIMIT", "0"),
+            ("RELEASE_POLL", "60"),
+        ];
+        set.extend(env);
+        let out = r.run_with(&["publish", "v1.2.3"], ends, &set);
+        let err = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(code), "{name}: {err}");
+        let calls = r.gh_calls();
+        let going = !ends.starts_with("completed") && name != "lost";
+        assert_eq!(calls.contains("run cancel"), going, "{name}: {calls}");
+        assert_eq!(git(&repo, &["ls-remote", "origin"]), "", "{name}");
+    }
 }
 
 #[test]
