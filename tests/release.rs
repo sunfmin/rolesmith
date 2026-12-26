@@ -6,6 +6,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::sync::OnceLock;
 
 const SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/packaging/release.sh");
 const MANIFEST: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
@@ -71,14 +72,16 @@ for jq; do :; done
 case "$1 $2" in
 "workflow run")
     echo "$*" >>"$s.calls"
-    n=$(($(cat "$s.n") + 1))
+    read -r n <"$s.n"
+    n=$((n + 1))
     echo "$n" >"$s.n"
     [ -z "${UNANSWERED:-}" ] || kill -TERM 0
     [ "$n" != "${FAILS:-}" ] || { echo "HTTP 502: Server Error" >&2; exit 1; } ;;
-"run list") n=$(cat "$s.n"); [ "$n" = 0 ] || [ -n "${UNLISTED:-}" ] || echo "$n" ;;
+"run list") read -r n <"$s.n"; [ "$n" = 0 ] || [ -n "${UNLISTED:-}" ] || echo "$n" ;;
 "run view")
     case "$*" in *--log-failed*) echo "the run's failed log"; exit 0 ;; esac
-    failed=$(cat "$s.failed" 2>/dev/null || echo 0)
+    failed=0
+    [ ! -f "$s.failed" ] || read -r failed <"$s.failed"
     if [ "$failed" -lt "${VIEW_FAILS:-0}" ]; then
         echo $((failed + 1)) >"$s.failed"
         echo "HTTP 500: Server Error (https://api.github.com/repos/sunfmin/homebrew-tap/actions/runs/$3)" >&2
@@ -115,9 +118,10 @@ esac
 // Time is a file `date` reads and `sleep` moves, so a limit is reached in no time. With $TERM_AT,
 // TERM comes in the first sleep that ends then or later, to the whole process group, as factorium
 // sends it to every process of a cut.
-const FAKE_DATE: &str = "#!/bin/sh\ncat \"$FAKE_GH.clock\"\n";
+const FAKE_DATE: &str = "#!/bin/sh\nread -r now <\"$FAKE_GH.clock\"\necho \"$now\"\n";
 const FAKE_SLEEP: &str = r#"#!/bin/sh
-now=$(($(cat "$FAKE_GH.clock") + $1))
+read -r now <"$FAKE_GH.clock"
+now=$((now + $1))
 echo "$now" >"$FAKE_GH.clock"
 [ "$now" -lt "${TERM_AT:-$((now + 1))}" ] || kill -TERM 0
 "#;
@@ -158,10 +162,13 @@ impl Release {
         std::fs::write(self.dir.join("gh.n"), "0\n").unwrap();
     }
 
-    /// From here on the script's time is the fake clock, at `now`.
+    /// From here on the script's time is the fake clock, at `now`. The fakes are written once: macOS
+    /// checks a program anew each time it is rewritten.
     fn clock(&self, now: u32) {
-        fake(&self.dir, "date", FAKE_DATE);
-        fake(&self.dir, "sleep", FAKE_SLEEP);
+        if !self.dir.join("gh.clock").exists() {
+            fake(&self.dir, "date", FAKE_DATE);
+            fake(&self.dir, "sleep", FAKE_SLEEP);
+        }
         std::fs::write(self.dir.join("gh.clock"), format!("{now}\n")).unwrap();
     }
 
@@ -176,8 +183,9 @@ impl Release {
     /// `run`, with `env` set over its defaults.
     fn run_with(&self, args: &[&str], run_ends: &str, env: &[(&str, &str)]) -> Output {
         let path = format!(
-            "{}:{}",
+            "{}:{}:{}",
             self.dir.join("bin").display(),
+            git_dir().display(),
             std::env::var("PATH").unwrap()
         );
         Command::new("sh")
@@ -245,8 +253,19 @@ fn fake(dir: &Path, tool: &str, script: &str) {
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
 }
 
+/// Where git's own program is: `/usr/bin/git` on a Mac is a shim that looks for it on every call, at
+/// as much CPU again as a small git command takes.
+fn git_dir() -> &'static Path {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let out = Command::new("git").arg("--exec-path").output().unwrap();
+        assert!(out.status.success(), "{}", text(&out.stderr));
+        PathBuf::from(text(&out.stdout).trim())
+    })
+}
+
 fn git(dir: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
+    let out = Command::new(git_dir().join("git"))
         .args(args)
         .current_dir(dir)
         .output()
@@ -624,8 +643,9 @@ fn publish_exits_75_only_when_its_limit_ends_for_want_of_a_runner() {
     let waits_beside_red = format!("{red}, {waits}");
     let unread = ("UNREAD", "1");
     let lost = ("LOST", "1");
-    // The limit is up at the first look, or, after a run that lacked a runner, during the next one.
-    let after_lost = [lost, ("RELEASE_WAIT_LIMIT", "300")];
+    // The limit is up at the first look, or, after a run that lacked a runner, at the second look at the
+    // next one: a poll goes to the lost run's jobs, whose first read fails, and one to the next run.
+    let after_lost = [lost, ("RELEASE_WAIT_LIMIT", "120")];
     // One prepared cut serves every case: publish builds nothing and takes away the tag it pushed.
     let r = Release::new("cut-room");
     let repo = cut_repo(&r);
