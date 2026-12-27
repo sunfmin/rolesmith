@@ -19,8 +19,8 @@
 #                             and, when the repo holds
 #                             skills/rolesmith/SKILL.md, `# audience: agent`
 #                             and `# agent-when: <the skill's description>`
-#                             (refused, before building, unless it begins
-#                             `Use when`). Signs nothing, needs no secret.
+#                             (must begin `Use when` and fit in 150 characters).
+#                             Signs nothing, needs no secret.
 #   release.sh dry-run <vX.Y.Z>
 #                             those checks, then print the formula build
 #                             would write at the version; builds, fetches
@@ -204,19 +204,23 @@ desc() {
     echo "$d"
 }
 
-# when: the skill's description, when the repo holds skills/rolesmith/SKILL.md,
-# the skill an agent installs to use rolesmith; fails, saying why, unless it
-# begins `Use when`. Without the skill, nothing.
+# The formula's agent-when starts with `Use when` and has at most 150 characters.
+# Without the skill, print nothing.
 when() {
     [ -f skills/rolesmith/SKILL.md ] || return 0
+    # Count characters even when the caller's locale is C.
+    LC_ALL=C.UTF-8
     w=$(sed -n '2,/^---$/s/^description: //p' skills/rolesmith/SKILL.md | head -n1)
+    why=
     case "$w" in
-    "Use when"*) echo "$w" ;;
-    *)
-        echo "release: skills/rolesmith/SKILL.md's description, the formula's agent-when, does not begin 'Use when': '$w'" >&2
-        return 1
-        ;;
+    "Use when"*) [ "${#w}" -le 150 ] || why="is over 150 characters (${#w})" ;;
+    *) why="does not begin 'Use when'" ;;
     esac
+    [ -z "$why" ] || {
+        echo "release: skills/rolesmith/SKILL.md's description, the formula's agent-when, $why: '$w'" >&2
+        return 1
+    }
+    printf '%s\n' "$w"
 }
 
 # sentences: sets $desc and $agent, the formula's lines naming its audience,

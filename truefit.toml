@@ -434,7 +434,7 @@ check = ["test cut_runs_the_taps_workflow_and_keeps_the_published_tag, cut_prese
 [[promise]]
 name = "publish-cleans-up-a-failed-release-in-order"
 says = '''On failure, cancel an unfinished run before removing the tag this cut pushed.'''
-source = "packaging/release.sh:298"
+source = "packaging/release.sh:302"
 check = ["test cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag, cut_whose_dispatch_fails_cancels_the_run_github_made_all_the_same, cut_runs_no_other_red_run_again_and_says_why_it_failed, cut_fails_unless_the_tap_published_the_version_at_its_sha256_universal_and_signed"]
 
 # tests/release.rs publish_ended_by_term_leaves_the_tag_with_a_run_that_may_publish_it_and_else_takes_it_away
@@ -588,9 +588,15 @@ says = '''The tap is read from brew's clone only: `sync` never runs `brew tap` o
 source = "docs/adr/0015-the-users-global-file-is-generated-whole-from-the-libraries.md:46"
 check = ["test sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline, a_tap_not_tapped_is_named_never_fetched_and_doctor_global_finds_it"]
 
-# tests/release.rs a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once, a_skill_whose_description_is_not_when_to_use_it_is_refused_before_anything_is_built
+# tests/release.rs a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once, agent_when_requires_use_when_and_at_most_150_characters_before_building
 [[promise]]
 name = "the-formula-desc-is-cargos-description-to-the-standard"
 says = '''**The formula's desc has one home, Cargo.toml's `description`.**'''
 source = "docs/adr/0014-the-formulas-desc-is-cargos-description-to-one-standard.md:13"
-check = ["test a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once, a_skill_whose_description_is_not_when_to_use_it_is_refused_before_anything_is_built, build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in"]
+check = ["test a_desc_off_the_standard_is_refused_before_anything_is_built, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once, agent_when_requires_use_when_and_at_most_150_characters_before_building, build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in"]
+
+[[promise]]
+name = "the-agent-when-fits-the-tool-list"
+says = '''The formula's agent-when starts with `Use when` and has at most 150 characters.'''
+source = "packaging/release.sh:207"
+check = ["test agent_when_requires_use_when_and_at_most_150_characters_before_building, a_repo_with_its_agent_skill_marks_the_formula_for_agents_once"]

@@ -340,10 +340,15 @@ fn build_leaves_the_universal_binary_and_a_formula_for_the_tap_to_fill_in() {
 #[test]
 fn a_repo_with_its_agent_skill_marks_the_formula_for_agents_once() {
     let r = Release::new("audience");
+    let skill = include_str!("../skills/rolesmith/SKILL.md");
+    let when = skill
+        .lines()
+        .find_map(|line| line.strip_prefix("description: "))
+        .unwrap();
     std::fs::create_dir_all(r.repo().join("skills/rolesmith")).unwrap();
     std::fs::write(
         r.repo().join("skills/rolesmith/SKILL.md"),
-        "---\nname: rolesmith\ndescription: Use when a task gives agents roles\n---\n\ndescription: not this\n",
+        format!("{skill}\ndescription: not this\n"),
     )
     .unwrap();
     let out = r.run(&["build", "v1.2.3", "out"], "");
@@ -351,9 +356,9 @@ fn a_repo_with_its_agent_skill_marks_the_formula_for_agents_once() {
     let formula = std::fs::read_to_string(r.repo().join("out/rolesmith.rb")).unwrap();
     assert_eq!(formula.matches("# audience: agent").count(), 1, "{formula}");
     assert!(
-        formula.contains(
-            "class Rolesmith < Formula\n  # audience: agent\n  # agent-when: Use when a task gives agents roles\n  desc "
-        ),
+        formula.contains(&format!(
+            "class Rolesmith < Formula\n  # audience: agent\n  # agent-when: {when}\n  desc "
+        )),
         "{formula}"
     );
 
@@ -368,29 +373,45 @@ fn a_repo_with_its_agent_skill_marks_the_formula_for_agents_once() {
 }
 
 #[test]
-fn a_skill_whose_description_is_not_when_to_use_it_is_refused_before_anything_is_built() {
+fn agent_when_requires_use_when_and_at_most_150_characters_before_building() {
     let r = Release::new("when");
     std::fs::create_dir_all(r.repo().join("skills/rolesmith")).unwrap();
-    std::fs::write(
-        r.repo().join("skills/rolesmith/SKILL.md"),
-        "---\nname: rolesmith\ndescription: Installs roles\n---\n",
-    )
-    .unwrap();
-    for args in [
-        &["check"][..],
-        &["build", "v1.2.3", "out"],
-        &["dry-run", "v1.2.3"],
+    let describe = |when: &str| {
+        std::fs::write(
+            r.repo().join("skills/rolesmith/SKILL.md"),
+            format!("---\nname: rolesmith\ndescription: {when}\n---\n"),
+        )
+        .unwrap();
+    };
+    let limit = format!("Use when {}", "役".repeat(141));
+    describe(&limit);
+    let out = r.run_with(&["dry-run", "v1.2.3"], "", &[("LC_ALL", "C")]);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(text(&out.stdout).contains(&format!("# agent-when: {limit}\n")));
+
+    for (bad, why) in [
+        ("Installs roles", "does not begin 'Use when'"),
+        (&format!("{limit}."), "is over 150 characters (151)"),
     ] {
-        let out = r.run(args, "");
-        let err = text(&out.stderr);
-        assert_eq!(out.status.code(), Some(1), "{args:?}: {err}");
-        assert!(
-            err.contains("the formula's agent-when, does not begin 'Use when': 'Installs roles'"),
-            "{args:?}: {err}"
-        );
-        assert!(text(&out.stdout).is_empty(), "{args:?}");
-        assert!(!r.repo().join("target").exists(), "{args:?}: it built");
+        describe(bad);
+        for args in [
+            &["dry-run", "v1.2.3"][..],
+            &["check"],
+            &["build", "v1.2.3", "out"],
+            &["prepare", "v1.2.3"],
+        ] {
+            let out = r.run_with(args, "", &[("LC_ALL", "C")]);
+            let err = text(&out.stderr);
+            assert_eq!(out.status.code(), Some(1), "{args:?}: {err}");
+            assert!(
+                err.contains(&format!("the formula's agent-when, {why}: '{bad}'")),
+                "{args:?}: {err}"
+            );
+            assert!(text(&out.stdout).is_empty(), "{args:?}");
+            assert!(!r.repo().join("target").exists(), "{args:?}: it built");
+        }
     }
+    assert!(r.gh_calls().is_empty());
 }
 
 #[test]
