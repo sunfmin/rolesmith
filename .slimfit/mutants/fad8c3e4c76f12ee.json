@@ -1,0 +1,26 @@
+{
+  "tree": "01debf4c4f8c88c50a6619c4964150debd5d4a7e+d1fba762150c532c",
+  "picker": "claude-code:19169a2d:claude-opus-5-6",
+  "author": "codex:ringmaster-65:gpt-6.3-astra",
+  "none": "No candidate to pick. The removed tests drove only packaging/release.sh's tagging, dispatch, waiting and cleanup, which the change deletes as sendoff does them now; the build and the formula keep their tests",
+  "removed_tests": {
+    "rust": [
+      "tests/release.rs:281: check_tag_takes_only_a_version_tag",
+      "tests/release.rs:484: cut_rides_out_a_failing_run_view_until_the_run_answers",
+      "tests/release.rs:503: cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag",
+      "tests/release.rs:527: cut_runs_the_taps_workflow_and_keeps_the_published_tag",
+      "tests/release.rs:548: cut_preserves_an_annotated_tag_and_refuses_it_on_another_commit",
+      "tests/release.rs:581: cut_runs_again_a_run_github_never_gave_a_runner",
+      "tests/release.rs:608: cut_runs_no_other_red_run_again_and_says_why_it_failed",
+      "tests/release.rs:639: cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last",
+      "tests/release.rs:668: publish_exits_75_only_when_its_limit_ends_for_want_of_a_runner",
+      "tests/release.rs:739: cut_whose_dispatch_fails_cancels_the_run_github_made_all_the_same",
+      "tests/release.rs:760: prepare_only_builds_and_publish_only_waits_for_what_prepare_left",
+      "tests/release.rs:800: publish_ended_by_term_leaves_the_tag_with_a_run_that_may_publish_it_and_else_takes_it_away",
+      "tests/release.rs:829: cut_fails_unless_the_tap_published_the_version_at_its_sha256_universal_and_signed",
+      "tests/release.rs:861: signed_takes_only_a_universal_binary_signed_with_developer_id",
+      "tests/release.rs:874: cut_on_a_host_without_its_tools_names_what_installs_each_and_builds_nothing"
+    ]
+  },
+  "added_lines": 0
+}
