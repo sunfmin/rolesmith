@@ -1,0 +1,7 @@
+{
+  "tree": "be267e951a6d2891e7cf88c19d6cdbe82f32fb45+d1fba762150c532c",
+  "picker": "claude-code:7b89f896-5fd0-4dd2-a0e5-cf9f97b67514/a80d4a0179c15e159:claude-opus-5-6",
+  "author": "claude-code:7b89f896-5fd0-4dd2-a0e5-cf9f97b67514laude-opus-5-6",
+  "none": "The change makes one decision, the unlisted filter in render, and its only mutant (delete ! at src/global.rs:253) is held by the unit test, which requires a and b and forbids c, and by tests/global.rs, which forbids books; the other candidates are no likelier to survive.",
+  "added_lines": 16
+}
