@@ -1,5 +1,3 @@
-# How factorium gates and cuts rolesmith (factorium SPEC.md §5).
-
 [gate]
 fast = "./gate.sh"
 fast_limit = 900
@@ -10,18 +8,6 @@ slow_limit = 900
 # writes, so it lands as proving's; truefit's models have none yet; docfit's only `docfit ratchet` and
 # `docfit init` write.
 regenerated = [".slimfit/baseline.json", ".truefit/models/*.json", ".docfit/baseline.json"]
-
-# The step builds here (universal), all that uses the host; the wait, off the heavy queue, pushes
-# the tag and waits for the tap's release workflow to sign, notarize and publish it (ADR 0002), at
-# most RELEASE_WAIT_LIMIT=2400s from its own start, then checks what was published, its download at
-# most about 3 minutes. Measured 2026-11-22 (commit 901704a): a cold universal build 17s, a warm
-# one 6s. `limit` bounds each from its own start: 2700 covers the wait and that check, and still
-# stops a hung `gh`.
-[cut]
-steps = ["packaging/release.sh prepare $FACTORIUM_VERSION"]
-wait = "packaging/release.sh publish $FACTORIUM_VERSION"
-formula = "sunfmin/tap/rolesmith"
-limit = 2700
 
 # slimfit's, truefit's, docfit's and agent-cli's tasks, filed as issues while the host is idle
 # (SPEC §1.16). No steps: nothing is too slow for the gate. The version lines come first: factorium
