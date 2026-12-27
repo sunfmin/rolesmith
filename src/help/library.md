@@ -4,7 +4,7 @@ What a library holds, file by file: what each key means and what an install make
 
 ```text
 <library>/
-  library.toml                 # name = "felix", description, rolesmith = "<least version>", taps
+  library.toml                 # name = "felix", description, rolesmith = "<least version>", taps, unlisted
   global.md                    # optional: what every agent of the user reads
   roles/<role>/
     role.toml
@@ -20,7 +20,7 @@ Nothing else belongs in a library. A lesson is not a file: one waiting to be dis
 
 `global.md`, at the library's root, is Markdown every agent of the user reads: `rolesmith sync --global` puts it into the user's global file, which `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` link to. That file is generated whole and holds nothing hand-written, so what the user wants every agent to know is written here, in a library, and lands by a pull request like any role. `check` refuses one that is empty or not UTF-8.
 
-`taps` in `library.toml` names Homebrew taps, as `brew tap` takes them (`taps = ["sunfmin/tap"]`), whose agent tools the global file lists: each formula of the tap with a line `# audience: agent` and no `disable!` or `deprecate!`, by its line `# agent-when: <when to use it>`, else its `desc`. Casks are never listed. The tap is read from brew's own clone of it, offline; `rolesmith sync --help` says what the global file holds, in order.
+`taps` in `library.toml` names Homebrew taps, as `brew tap` takes them (`taps = ["sunfmin/tap"]`), whose agent tools the global file lists: each formula of the tap with a line `# audience: agent` and no `disable!` or `deprecate!`, by its line `# agent-when: <when to use it>`, else its `desc`. Casks are never listed. `unlisted` names formulas of those taps the file leaves out (`unlisted = ["hkj"]`), whichever library names the tap: tools made for agents that most of the user's work never needs. It uninstalls nothing, and a name no tap holds does nothing. The tap is read from brew's own clone of it, offline; `rolesmith sync --help` says what the global file holds, in order.
 
 ## role.toml
 

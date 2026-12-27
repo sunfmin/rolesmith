@@ -283,12 +283,16 @@ exit 1
 const GLOBAL_TEXT: &str = "# Felix's agents\n\nAnswer in Chinese.\n";
 
 /// The setup of [`setup`], with the library also holding `global.md` and naming the tap
-/// `fake/tap`, and brew's clone of that tap holding three formulas: one marked for agents with its
-/// when-to-use line, one unmarked, and one marked but disabled; a cask marked too.
+/// `fake/tap`, and brew's clone of that tap holding four formulas: one marked for agents with its
+/// when-to-use line, one unmarked, one marked but disabled, and one marked that the library names
+/// under `unlisted`; a cask marked too.
 fn setup_global() -> (Machine, String) {
     let (m, lib, _, _) = setup();
     lib.write("global.md", GLOBAL_TEXT);
-    lib.write("library.toml", "name = \"felix\"\ntaps = [\"fake/tap\"]\n");
+    lib.write(
+        "library.toml",
+        "name = \"felix\"\ntaps = [\"fake/tap\"]\nunlisted = [\"books\"]\n",
+    );
     let rev = m.publish(&lib, "global text and taps");
     m.json(&["source", "update"]);
 
@@ -313,6 +317,7 @@ fn setup_global() -> (Machine, String) {
         "retired",
         "  # audience: agent\n  disable! date: \"2026-01-01\", because: :unmaintained\n",
     );
+    formula("books", "  # audience: agent\n");
     std::fs::create_dir_all(tap.join("Casks")).unwrap();
     std::fs::write(
         tap.join("Casks/app.rb"),
@@ -399,7 +404,7 @@ fn sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_of
         at("## rolesmith") < at("run `rolesmith sync`")
             && at("rolesmith sync") < at("Run `rolesmith doctor <role>`")
     );
-    for absent in ["plain", "retired", "app"] {
+    for absent in ["plain", "retired", "books", "app"] {
         assert!(!text.contains(&format!("- {absent}")), "{absent}:\n{text}");
     }
     for link in [".claude/CLAUDE.md", ".codex/AGENTS.md"] {

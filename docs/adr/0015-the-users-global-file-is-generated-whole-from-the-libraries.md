@@ -34,6 +34,9 @@ description lines and `mattpocock-cli help upstream` with when-to-use lines (one
   step.
 - A list of agent tools in library.toml. Rejected: a second list to remember beside the tool's
   own skill; Homebrew formulas have no tag field, so the marker is a comment line.
+  What a library may hold is the exceptions, `unlisted` (2026-12-27, the owner): a tool for one
+  trade (bookkeeping, crochet) is still made for agents, so its marker stays true, but every
+  session of every project would read its line. The tool is then named to the agent when wanted.
 - A pointer to a command in place of the inlined tool lines. Rejected for now: an agent should know
   its tools from the first turn; revisit past about 80 lines.
 

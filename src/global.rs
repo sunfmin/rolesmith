@@ -55,6 +55,8 @@ struct Source {
     /// Each role and its description.
     roles: Vec<(String, String)>,
     taps: Vec<String>,
+    /// The formulas its library keeps out of the tools' section.
+    unlisted: Vec<String>,
 }
 
 /// One tap a library names.
@@ -118,15 +120,19 @@ fn source(name: &str) -> Result<Source, Failure> {
             global: None,
             roles: Vec::new(),
             taps: Vec::new(),
+            unlisted: Vec::new(),
         });
     };
     let show = |path: &str| sources::git(Some(&clone), &["show", &format!("{rev}:{path}")]).ok();
     let global = show(GLOBAL_MD).filter(|t| !t.trim().is_empty());
-    let taps = show("library.toml")
+    let library = show("library.toml")
         .and_then(|t| t.parse::<toml::Table>().ok())
-        .and_then(|t| t.get("taps").cloned())
-        .and_then(|t| t.try_into::<Vec<String>>().ok())
         .unwrap_or_default();
+    let names = |key: &str| {
+        (library.get(key).cloned())
+            .and_then(|t| t.try_into::<Vec<String>>().ok())
+            .unwrap_or_default()
+    };
     let roles = sources::roles_at(&clone, &rev)
         .into_iter()
         .map(|role| {
@@ -142,7 +148,8 @@ fn source(name: &str) -> Result<Source, Failure> {
         rev: Some(rev),
         global,
         roles,
-        taps,
+        taps: names("taps"),
+        unlisted: names("unlisted"),
     })
 }
 
@@ -204,7 +211,7 @@ fn ruby_string(literal: &str) -> Option<String> {
 }
 
 /// The global file's text: its first line saying it is generated and from what, each source's
-/// `global.md`, every role, the agent tools of the named taps, and what rolesmith's managed
+/// `global.md`, every role, the agent tools of the named taps no source unlists, and what rolesmith's managed
 /// section says.
 fn render(read: &[Source], taps: &[Tap]) -> String {
     let at = |rev: &Option<String>, missing: &str| match rev {
@@ -241,8 +248,10 @@ fn render(read: &[Source], taps: &[Tap]) -> String {
     }
     if !taps.is_empty() {
         text.push_str(&format!("\n## Tools\n\n{TOOLS_LEAD}\n\n"));
-        let mut tools: Vec<&(String, String)> =
-            taps.iter().flat_map(|t| t.tools.iter().flatten()).collect();
+        let mut tools: Vec<&(String, String)> = (taps.iter())
+            .flat_map(|t| t.tools.iter().flatten())
+            .filter(|(formula, _)| !read.iter().any(|s| s.unlisted.contains(formula)))
+            .collect();
         tools.sort();
         for (formula, line) in tools {
             match line.as_str() {
@@ -516,12 +525,14 @@ mod tests {
             global: Some("# Mine\n\nRead me.\n\n".into()),
             roles: vec![("coder".into(), "Codes".into())],
             taps: vec!["u/t".into()],
+            unlisted: vec!["c".into()],
         }];
         let taps = [
             Tap {
                 name: "u/t".into(),
                 rev: Some("def".into()),
                 tools: Some(vec![
+                    ("c".into(), "Unlisted".into()),
                     ("b".into(), "".into()),
                     ("a".into(), "Use when".into()),
                 ]),
@@ -544,6 +555,7 @@ mod tests {
         assert!(
             at("## Tools\n\nBefore a task one of these tools covers") < at("- a: Use when\n- b\n")
         );
+        assert!(!text.contains("- c"), "{text}");
         assert!(at("`brew tap u/gone`") < at("## rolesmith"));
         assert!(text.ends_with(&entry_file::steps()), "{text}");
     }

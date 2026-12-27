@@ -556,6 +556,13 @@ says = '''or `deprecate!`, by its line `# agent-when: <when to use it>`, else it
 source = "src/help/library.md:23"
 check = ["test sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline, a_formula_is_listed_only_when_marked_for_agents_and_not_disabled"]
 
+# tests/global.rs sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline (`books`, marked for agents and unlisted by the library, is left out)
+[[promise]]
+name = "global-file-leaves-out-what-a-library-unlists"
+says = '''`unlisted` names formulas of those taps the file leaves out (`unlisted = ["hkj"]`), whichever library names the tap: tools made for agents that most of the user's work never needs.'''
+source = "src/help/library.md:23"
+check = ["test sync_global_generates_the_whole_global_file_from_the_libraries_and_the_tap_offline, the_file_says_it_is_generated_from_what_and_holds_each_part_in_order"]
+
 # tests/global.rs: a second sync writes nothing; a hand edit is drift that status names
 [[promise]]
 name = "global-file-holds-nothing-hand-written"

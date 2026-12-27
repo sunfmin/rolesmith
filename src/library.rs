@@ -51,6 +51,9 @@ pub struct LibraryToml {
     /// (`crate::global`).
     #[serde(default)]
     pub taps: Vec<String>,
+    /// Formulas of those taps the global file leaves out, by name.
+    #[serde(default)]
+    pub unlisted: Vec<String>,
 }
 
 /// The file at a library's root that every agent of the user reads, in the global file.
