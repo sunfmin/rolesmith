@@ -409,20 +409,33 @@ says = '''It asks `gh` for the role's open lessons; with none, it says so and ch
 source = "src/commands/distill.rs:13"
 check = ["test distill_branches_and_prints_a_brief_with_both_lessons_and_the_role, with_no_open_lessons_distill_says_so_and_makes_no_branch, distill_refuses_uncommitted_changes_and_a_branch_that_exists"]
 
-# tests/release.rs cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed (the cut runs with a `gh` stand-in and no tap token)
+# tests/release.rs cut_runs_the_taps_workflow_and_keeps_the_published_tag (the cut runs with a `gh` stand-in and no tap token)
 [[promise]]
 name = "a-cut-needs-only-gh"
 says = '''A cut needs only `gh` logged in as a user who may push rolesmith's tags and dispatch the tap's workflow; no tap token or deploy key on the host.'''
 source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:49"
-check = ["test cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed"]
+check = ["test cut_runs_the_taps_workflow_and_keeps_the_published_tag"]
 
-# tests/release.rs cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed, cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag, cut_whose_dispatch_fails_cancels_the_run_github_made_all_the_same, prepare_only_builds_and_publish_only_waits_for_what_prepare_left
+# tests/release.rs cut_runs_the_taps_workflow_and_keeps_the_published_tag, cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag, cut_whose_dispatch_fails_cancels_the_run_github_made_all_the_same, prepare_only_builds_and_publish_only_waits_for_what_prepare_left
 [[promise]]
 name = "publish-waits-bounded-and-undoes-its-run-then-its-tag"
-says = '''`publish`, its `wait`, holds no queue: it pushes the tag, runs the tap's `release` workflow on it and waits for that run, at most `RELEASE_WAIT_LIMIT` (2400 s). When it ends it cancels a run still going, then takes its tag away, since factorium tags HEAD itself.'''
-source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:31"
-check = ["test cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed, cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag, cut_whose_dispatch_fails_cancels_the_run_github_made_all_the_same, prepare_only_builds_and_publish_only_waits_for_what_prepare_left"]
+says = '''it pushes the tag, runs the tap's `release` workflow on it and waits for that run, at most `RELEASE_WAIT_LIMIT` (2400 s).'''
+source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:32"
+check = ["test cut_runs_the_taps_workflow_and_keeps_the_published_tag, cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag, cut_whose_dispatch_fails_cancels_the_run_github_made_all_the_same, prepare_only_builds_and_publish_only_waits_for_what_prepare_left"]
+concurrent = true
 why = '''one shell script alone does each step after the last has ended: the order is its own, none the system chooses, and the tests read it from what its `gh` and origin saw'''
+
+[[promise]]
+name = "publish-keeps-the-verified-tag"
+says = '''A verified release keeps its tag on origin.'''
+source = "packaging/release.sh:5"
+check = ["test cut_runs_the_taps_workflow_and_keeps_the_published_tag, cut_preserves_an_annotated_tag_and_refuses_it_on_another_commit, prepare_only_builds_and_publish_only_waits_for_what_prepare_left"]
+
+[[promise]]
+name = "publish-cleans-up-a-failed-release-in-order"
+says = '''On failure, cancel an unfinished run before removing the tag this cut pushed.'''
+source = "packaging/release.sh:298"
+check = ["test cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag, cut_whose_dispatch_fails_cancels_the_run_github_made_all_the_same, cut_runs_no_other_red_run_again_and_says_why_it_failed, cut_fails_unless_the_tap_published_the_version_at_its_sha256_universal_and_signed"]
 
 # tests/release.rs publish_ended_by_term_leaves_the_tag_with_a_run_that_may_publish_it_and_else_takes_it_away
 [[promise]]
@@ -484,7 +497,7 @@ check = ["test a_script_install_is_pinned_alone_and_never_runs_sudo"]
 name = "the-signing-identity-lives-only-in-the-tap"
 says = '''**the Developer ID identity and the notary key live only in sunfmin/homebrew-tap, and only its `release` workflow signs.**'''
 source = "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:19"
-kept = '''how the repositories are set up, not what a run of rolesmith does: rolesmith's repo holds no signing identity or notary key and its cut only dispatches the tap's workflow (tests/release.rs cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed); where the secrets live no check here can see'''
+kept = '''how the repositories are set up, not what a run of rolesmith does: rolesmith's repo holds no signing identity or notary key and its cut only dispatches the tap's workflow (tests/release.rs cut_runs_the_taps_workflow_and_keeps_the_published_tag); where the secrets live no check here can see'''
 kept_forever = true
 
 # tests/doctor.rs doctor_reports_a_missing_program_a_failing_check_and_a_missing_entry_each_with_its_fix (one `list`), doctor_counts_only_a_secret_under_the_account_default, env_prints_export_lines_that_sh_evals_back_to_each_value, env_reads_a_service_this_host_maps_from_its_command_alone

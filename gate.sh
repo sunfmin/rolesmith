@@ -1,5 +1,5 @@
 #!/bin/sh
-# The gate: what must pass before anything lands (factorium.toml's [gate]).
+# The director runs this once before landing the pull request.
 set -eu
 cd "$(dirname "$0")"
 cargo fmt --all --check

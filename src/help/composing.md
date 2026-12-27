@@ -1,7 +1,9 @@
-How to put several roles together for one agent: which a role requires, which a project names, and where an agent started outside any repository gets its roles.
+How to put roles together for a project, a crew or a standalone agent.
+
+Before `ringmaster start`, install roles in the shared project. From its root, run `rolesmith use <role>... --into codex --into claude-code` for a crew using both agents, or `rolesmith sync` for roles already recorded. The crew works in one directory on one branch.
 
 1. Requires or use. A role that every agent of another role needs ("an iOS app coder is also a coder") is named in that role's `requires`, never listed again per project. A role some projects want and others do not (for example running tests on a real phone) is not required by anything; it is named in `rolesmith use` only for the projects that want it.
-2. One project per combination. An agent started outside any repository (a harness given a directory of roles, such as factorium's `--role <dir>`) gets a directory that holds only `rolesmith.toml` and the installs: `rolesmith use A B --into <target> --project <dir>`. Each combination of roles is its own directory.
+2. One project per combination. For a standalone agent working outside a repository, choose a directory for its roles and run `rolesmith use <role>... --into <target> --project <dir>`. Start the agent in that directory.
 3. Name it by the kind of work, not by the project that first uses it, so another project doing the same work reuses it (e.g. `ios-ml-app`, not `chessmirror-roles`).
 4. Its entry file (`CLAUDE.md` / `AGENTS.md` beside the installs) gets rolesmith's managed section, which tells the agent to sync and read each role's core skill `rolesmith-<role>`. Write anything else the agent needs outside the section; list no roles there, since `rolesmith.toml` is their record and each core skill names the roles it requires.
 5. Changing a combination makes a new directory rather than editing one agents are running from. The old one is removed (`rolesmith remove`, then the directory) only after every agent started from it has finished.

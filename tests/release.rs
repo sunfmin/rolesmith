@@ -116,8 +116,7 @@ esac
 "#;
 
 // Time is a file `date` reads and `sleep` moves, so a limit is reached in no time. With $TERM_AT,
-// TERM comes in the first sleep that ends then or later, to the whole process group, as factorium
-// sends it to every process of a cut.
+// TERM goes to the whole process group in the first sleep that ends then or later.
 const FAKE_DATE: &str = "#!/bin/sh\nread -r now <\"$FAKE_GH.clock\"\necho \"$now\"\n";
 const FAKE_SLEEP: &str = r#"#!/bin/sh
 read -r now <"$FAKE_GH.clock"
@@ -455,6 +454,11 @@ fn cut_repo(r: &Release) -> PathBuf {
     repo
 }
 
+/// What `git ls-remote origin` should show after publishing the prepared commit.
+fn release_tag(repo: &Path) -> String {
+    format!("{}\trefs/tags/v1.2.3", git(repo, &["rev-parse", "HEAD"]))
+}
+
 #[test]
 fn cut_rides_out_a_failing_run_view_until_the_run_answers() {
     let r = Release::new("cut-500");
@@ -471,7 +475,7 @@ fn cut_rides_out_a_failing_run_view_until_the_run_answers() {
         text(&out.stderr)
     );
     assert!(!r.gh_calls().contains("run cancel"), "{}", r.gh_calls());
-    assert_eq!(git(&repo, &["ls-remote", "origin", "refs/tags/v1.2.3"]), "");
+    assert_eq!(git(&repo, &["ls-remote", "origin"]), release_tag(&repo));
 }
 
 #[test]
@@ -499,10 +503,10 @@ fn cut_past_its_limit_cancels_the_run_before_it_takes_away_the_tag() {
 }
 
 #[test]
-fn cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed() {
+fn cut_runs_the_taps_workflow_and_keeps_the_published_tag() {
     let r = Release::new("cut");
     let repo = cut_repo(&r);
-    let tagged = || git(&repo, &["ls-remote", "origin", "refs/tags/v1.2.3"]);
+    let tagged = || git(&repo, &["ls-remote", "origin"]);
 
     let out = r.run(&["cut", "v1.2.3"], "completed success");
     assert!(out.status.success(), "{}", text(&out.stderr));
@@ -510,25 +514,28 @@ fn cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed() {
         r.gh_calls().trim(),
         "workflow run release.yml -R sunfmin/homebrew-tap -f repo=rolesmith -f tag=v1.2.3"
     );
-    assert_eq!(tagged(), "", "the tag the cut pushed is still on origin");
-    assert_eq!(
-        git(&repo, &["tag"]),
-        "",
-        "factorium's own tag step would fail"
-    );
+    assert_eq!(tagged(), release_tag(&repo));
+    assert_eq!(git(&repo, &["tag"]), "", "cut created a local tag");
 
     let out = r.run(&["cut", "v1.2.3"], "completed failure");
     assert!(!out.status.success(), "a run that fails passes the cut");
     assert!(text(&out.stderr).contains("the run's failed log"));
-    assert_eq!(tagged(), "", "the tag of a failed cut is still on origin");
+    assert_eq!(tagged(), release_tag(&repo), "failed rerun lost the tag");
+}
 
-    // factorium's tag step, after the cut, tags HEAD and pushes it: a cut run again leaves it.
+#[test]
+fn cut_preserves_an_annotated_tag_and_refuses_it_on_another_commit() {
+    let r = Release::new("cut-annotated");
+    let repo = cut_repo(&r);
+    let tagged = || git(&repo, &["ls-remote", "origin", "refs/tags/v1.2.3"]);
     git(&repo, &["tag", "-a", "v1.2.3", "-m", "v1.2.3"]);
     git(&repo, &["push", "-q", "origin", "refs/tags/v1.2.3"]);
     git(&repo, &["tag", "-d", "v1.2.3"]);
+    let original = tagged();
+    assert!(!original.is_empty());
     let out = r.run(&["cut", "v1.2.3"], "completed success");
     assert!(out.status.success(), "{}", text(&out.stderr));
-    assert_ne!(tagged(), "", "the cut took away a tag it did not push");
+    assert_eq!(tagged(), original);
 
     git(&repo, &["commit", "-q", "--allow-empty", "-m", "two"]);
     let out = r.run(&["cut", "v1.2.3"], "completed success");
@@ -536,6 +543,7 @@ fn cut_runs_the_taps_workflow_waits_for_it_and_takes_away_the_tag_it_pushed() {
         !out.status.success(),
         "a tag on another commit passes the cut"
     );
+    assert_eq!(tagged(), original);
     assert!(
         text(&out.stderr).contains("not HEAD"),
         "{}",
@@ -567,7 +575,11 @@ fn cut_runs_again_a_run_github_never_gave_a_runner() {
         let dispatch =
             "workflow run release.yml -R sunfmin/homebrew-tap -f repo=rolesmith -f tag=v1.2.3\n";
         assert_eq!(r.gh_calls(), dispatch.repeat(3), "{name}");
-        assert_eq!(git(&repo, &["ls-remote", "origin"]), "", "{name}");
+        assert_eq!(
+            git(&repo, &["ls-remote", "origin"]),
+            release_tag(&repo),
+            "{name}"
+        );
     }
 }
 
@@ -630,8 +642,7 @@ fn cut_whose_limit_ends_after_a_lost_run_names_it_and_undoes_the_last() {
     assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
 }
 
-/// Exit 75 has factorium cut again by itself and tell nobody for a day, so only the want of a runner
-/// may exit so; the undoing is the same either way.
+/// Exit 75 distinguishes a runner shortage from a failure that needs fixing.
 #[test]
 fn publish_exits_75_only_when_its_limit_ends_for_want_of_a_runner() {
     let waits = r#"{"id": 900, "conclusion": null, "runner_id": 0, "steps": []}"#;
@@ -646,7 +657,7 @@ fn publish_exits_75_only_when_its_limit_ends_for_want_of_a_runner() {
     // The limit is up at the first look, or, after a run that lacked a runner, at the second look at the
     // next one: a poll goes to the lost run's jobs, whose first read fails, and one to the next run.
     let after_lost = [lost, ("RELEASE_WAIT_LIMIT", "120")];
-    // One prepared cut serves every case: publish builds nothing and takes away the tag it pushed.
+    // Each failed publish removes the tag it pushed, so one prepared cut serves all cases.
     let r = Release::new("cut-room");
     let repo = cut_repo(&r);
     r.clock(1000);
@@ -729,15 +740,15 @@ fn prepare_only_builds_and_publish_only_waits_for_what_prepare_left() {
     let r = Release::new("cut-parts");
     let repo = cut_repo(&r);
     r.clock(1000);
-    let refused = |tag: &str| {
+    let refused = |tag: &str, expected: &str| {
         let out = r.run(&["publish", tag], "completed success");
         let err = text(&out.stderr);
         assert_eq!(out.status.code(), Some(1), "{err}");
         let fix = format!("packaging/release.sh prepare {tag}");
         assert!(err.contains(&fix), "{fix:?} is not in: {err}");
-        assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
+        assert_eq!(git(&repo, &["ls-remote", "origin"]), expected);
     };
-    refused("v1.2.3");
+    refused("v1.2.3", "");
 
     let out = r.run(&["prepare", "v1.2.3"], "");
     assert!(out.status.success(), "{}", text(&out.stderr));
@@ -756,11 +767,12 @@ fn prepare_only_builds_and_publish_only_waits_for_what_prepare_left() {
     assert!(text(&out.stdout).contains("rolesmith v1.2.3 is published (0s)"));
     assert!(!repo.join("dist").exists(), "publish built");
     assert_eq!(r.gh_calls().matches("workflow run").count(), 1);
-    assert_eq!(git(&repo, &["ls-remote", "origin"]), "");
+    let published = release_tag(&repo);
+    assert_eq!(git(&repo, &["ls-remote", "origin"]), published);
 
-    refused("v1.2.4");
+    refused("v1.2.4", &published);
     git(&repo, &["commit", "-q", "--allow-empty", "-m", "two"]);
-    refused("v1.2.3");
+    refused("v1.2.3", &published);
 }
 
 #[test]

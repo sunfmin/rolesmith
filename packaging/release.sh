@@ -1,9 +1,8 @@
 #!/bin/sh
-# One version of rolesmith (ADR 0002): this repo builds it; sunfmin/homebrew-tap's
-# release workflow signs, notarizes and publishes it. factorium.toml's [cut] runs
-# `packaging/release.sh prepare $FACTORIUM_VERSION` as its step and `publish` as
-# its wait, off the host's heavy queue, in one worktree at the base's tip, then
-# factorium tags what they left at HEAD and `brew upgrade`s the formula.
+# When the owner asks for a release, run `packaging/release.sh cut vX.Y.Z` at
+# the commit to release. This repo builds rolesmith and sunfmin/homebrew-tap's
+# release workflow signs, notarizes and publishes it (ADR 0002).
+# A verified release keeps its tag on origin.
 #
 #   release.sh build <vX.Y.Z> <outdir>
 #                             build aarch64 and x86_64 with the tag's version
@@ -44,9 +43,8 @@
 #                             run unfinished at the end is
 #                             cancelled before the tag is taken away),
 #                             printing what GitHub says of a red run's jobs, and
-#                             exit 75 when only the want of a runner kept it from
-#                             a green run within the limit, for factorium to cut
-#                             again; then
+#                             exit 75 if a shortage of runners alone kept it
+#                             from finishing in time. After a green run,
 #                             fail unless the tap's formula says the version,
 #                             the archive it names downloads at its sha256,
 #                             and `signed` takes the binary in it;
@@ -71,15 +69,13 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-# A cut runs under factorium's daemon, whose PATH may lack rustup's
-# ~/.cargo/bin. Put it last, so a cargo already on PATH still comes first.
+# Fall back to rustup's cargo when the caller's PATH lacks one.
 PATH="$PATH:$HOME/.cargo/bin"
 export PATH
 
 REPO=https://github.com/sunfmin/rolesmith
 TAP=sunfmin/homebrew-tap
-# EX_TEMPFAIL, how a cut tells factorium its release host had no room
-# (`factorium help factorium-toml`, [cut]).
+# EX_TEMPFAIL for a shortage of GitHub runners.
 NO_ROOM=75
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
@@ -155,8 +151,7 @@ field() {
 # published <version>: fails, saying why, unless what Homebrew installs now is
 # <version>: the tap's formula says it, and the archive the formula names is at
 # its sha256 and holds a binary `signed` takes. A failing gh is asked again
-# until the limit; the download ends by itself within 3 minutes or so, inside
-# what factorium.toml's [cut] limit leaves after RELEASE_WAIT_LIMIT.
+# until the limit. curl bounds each download attempt separately.
 published() {
     until gh api "repos/$TAP/contents/Formula/rolesmith.rb" \
         -H 'Accept: application/vnd.github.raw' >"$work/rolesmith.rb"; do
@@ -291,7 +286,7 @@ build() {
     ruby -c "$2/rolesmith.rb" >/dev/null
 }
 
-# What the cut has done that its end undoes: the tag it pushed; the run it last
+# What to clean up on failure: the tag this cut pushed, the run it last
 # dispatched, $run_is `asked` (GitHub has not answered, or the call failed, which
 # may have made the run all the same), `going` or `green` (empty: none, or the
 # last one red) and $run its id once known; what it downloaded.
@@ -300,9 +295,7 @@ run_is=
 run=
 work=
 
-# end: when the cut ends, but for a TERM that leaves its run (stopped), a run
-# it asked for that has not ended is cancelled, then a tag it pushed is taken
-# away, in that order: a run left going without its tag fails.
+# On failure, cancel an unfinished run before removing the tag this cut pushed.
 end() {
     trap '' TERM
     [ -z "$work" ] || rm -rf "$work"
@@ -316,11 +309,8 @@ end() {
 }
 trap end EXIT
 
-# stopped: on TERM, which factorium sends every process of the cut as its limit
-# is up or its daemon stops, KILL 2s later: too short to cancel a run and then
-# take its tag away. So a run that goes on, or is green, is left with its tag,
-# and factorium waits for the version the tag names. With no such run, or one
-# only asked for, which 2s cannot look for, the tag alone is taken away (end).
+# On TERM, leave a running or successful workflow with its tag and print its URL.
+# Otherwise let end remove the tag without waiting for a dispatch to appear.
 stopped() {
     trap '' TERM
     [ "$run_is" != asked ] || run_is=
@@ -332,10 +322,8 @@ stopped() {
     exit 143
 }
 
-# push_tag <tag>: origin has <tag> on HEAD. factorium's own tag step tags
-# HEAD after the cut and fails on a tag origin already holds, so a tag this
-# cut pushed is taken away again when the cut ends (end). $pushed is set before
-# the push, as TERM may come as it ends.
+# Reuse an existing tag on HEAD. Set $pushed before pushing a new one because
+# TERM may arrive as the push ends. Clear it once the release is verified.
 push_tag() {
     head=$(git rev-parse HEAD)
     # An annotated tag's peeled line (^{}) comes after it: the last line is the commit.
@@ -438,10 +426,8 @@ prepare() {
 
 # publish: the tag, the tap's run on it, and the check of what that published.
 # It exits $NO_ROOM when the limit is up and all that was missing is a runner
-# (the last run lacked one; or waits for one, its other jobs green; or goes on,
-# none of its jobs failed, after a lost run took the time it needed): factorium
-# then cuts again by itself and tells nobody until its `cut_room_bound`, so
-# nothing someone must mend, or someone did, may exit so.
+# (the last run lacked one, waits for one with its other jobs green, or is
+# still running without failures after a lost run took the time it needed).
 publish() {
     [ "$(cat target/cut/of 2>/dev/null)" = "$tag $(git rev-parse HEAD)" ] || {
         echo "release: rolesmith $tag is not prepared at this commit: packaging/release.sh prepare $tag" >&2
@@ -507,6 +493,7 @@ publish() {
         echo "release: run $run of rolesmith $tag succeeded, but what it published is wrong" >&2
         exit 1
     }
+    pushed=
     echo "release: rolesmith $tag is published ($(($(date +%s) - started))s)"
 }
 

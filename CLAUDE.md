@@ -9,12 +9,17 @@ in `truefit.toml` too.
 
 ## Working here
 
-- `./gate.sh` must pass before anything lands: formatting, Flux on the pure crates under `crates/`
-  (`./verify.sh`, every function checked, none trusted), clippy with warnings as errors, the tests.
+- One director uses `ringmaster start` for another agent. The crew shares one directory and one
+  branch. Workers test their changes, use `ringmaster ask` for a decision and report with
+  `ringmaster done`. The director reviews the diff and `ringmaster log`, runs `./gate.sh` once
+  and lands the pull request after it passes.
+- The gate checks formatting, Flux on the pure crates under `crates/` (`./verify.sh`, every
+  function checked, none trusted), clippy with warnings as errors, the tests and the release build.
 - Tests run the built binary against temporary git repositories, with stand-ins for `gh` and
   `optokens` on `PATH`; no test reaches the network or 1Password.
 - rolesmith never calls a model (ADR 0001) and never writes a secret (ADR 0007). A change that
   would is out of scope; say so on the issue.
-- GitHub Issues on sunfmin/rolesmith are not this repo's tracker. (A library's GitHub issues are
-  where rolesmith files *lessons*, `rolesmith lesson --help`; that is the product, not this repo's
-  work.)
+- File work left for later as a GitHub issue on sunfmin/rolesmith. A role's lessons go to its
+  library's GitHub issues (`rolesmith lesson --help`).
+- Release only when the owner asks. Run `packaging/release.sh cut vX.Y.Z` at the commit to
+  release. The script dispatches sunfmin/homebrew-tap's workflow and verifies what it published.

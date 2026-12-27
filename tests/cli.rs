@@ -229,6 +229,8 @@ fn use_help_says_how_to_compose_roles() {
     let composing = stdout(&rolesmith(&["help", "composing"])).to_owned();
     for point in [
         "Requires or use",
+        "shared project",
+        "ringmaster start",
         "One project per combination",
         "Name it by the kind of work",
         "Its entry file",
