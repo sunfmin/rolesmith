@@ -1,5 +1,5 @@
 #!/bin/sh
-# The director runs this once before landing the pull request.
+# The director runs this once and pushes main directly only if it passes.
 set -eu
 cd "$(dirname "$0")"
 cargo fmt --all --check

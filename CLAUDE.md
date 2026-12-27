@@ -12,7 +12,7 @@ in `truefit.toml` too.
 - One director uses `ringmaster start` for another agent. The crew shares one directory and one
   branch. Workers test their changes, use `ringmaster ask` for a decision and report with
   `ringmaster done`. The director reviews the diff and `ringmaster log`, runs `./gate.sh` once
-  and lands the pull request after it passes.
+  and pushes `main` directly after the gate passes.
 - The gate checks formatting, Flux on the pure crates under `crates/` (`./verify.sh`, every
   function checked, none trusted), clippy with warnings as errors, the tests and the release build.
 - Tests run the built binary against temporary git repositories, with stand-ins for `gh` and
