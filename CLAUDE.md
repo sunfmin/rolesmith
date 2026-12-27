@@ -21,5 +21,5 @@ in `truefit.toml` too.
   would is out of scope; say so on the issue.
 - File work left for later as a GitHub issue on sunfmin/rolesmith. A role's lessons go to its
   library's GitHub issues (`rolesmith lesson --help`).
-- Release only when the owner asks. Run `packaging/release.sh cut vX.Y.Z` at the commit to
-  release. The script dispatches sunfmin/homebrew-tap's workflow and verifies what it published.
+- Only when the owner asks for a release, run `sendoff plan rolesmith`. Review the plan,
+  then run `sendoff run <plan id>` (ADR 0016).

@@ -1,6 +1,6 @@
 # 0014. The formula's desc is Cargo.toml's description, to one standard
 
-Status: accepted, 2026-12-14 (a factorium worker, for Felix).
+Status: accepted, 2026-12-14. Amended by ADR 0016.
 
 ## Context
 
@@ -10,8 +10,8 @@ in one place, and that a formula an agent reads first is marked so that it can b
 
 ## Decision
 
-**The formula's desc has one home, Cargo.toml's `description`.** `release.sh build` (which `check`
-and `cut` run) reads it there and refuses, before it builds anything, a description that is empty,
+**The formula's desc has one home, Cargo.toml's `description`.** `release.sh build` reads it
+there and refuses, before it builds anything, a description that is empty,
 over 80 characters, starts with `rolesmith`, says `binary` or `parses a command`, or ends with a
 period. The formula carries `# audience: agent` exactly when the repo holds
 `skills/rolesmith/SKILL.md`, the skill an agent installs to use rolesmith.
@@ -23,6 +23,5 @@ runs these checks and prints the formula, building nothing.
 
 ## Consequences
 
-- Changing the desc is a change to Cargo.toml; the next cut publishes it.
-- A description off the standard, the desc or the skill's, fails the gate's `release.sh check`,
-  not the cut.
+- Change the desc in Cargo.toml. The next release publishes it.
+- The gate's `release.sh check` rejects an invalid description in Cargo.toml or the skill.

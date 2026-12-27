@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**`publish` exits 75 only when its limit is up for want of a runner.**",
+  "source": "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:39",
+  "why": "ADR 0016 supersedes the old cut. sendoff now checks the release host and manages the workflow, retries and tag."
+}

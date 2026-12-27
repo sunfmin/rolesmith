@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`publish`, its `wait`, holds no queue: it pushes the tag, runs the tap's `release` workflow on it and waits for that run, at most `RELEASE_WAIT_LIMIT` (2400 s). When it ends it cancels a run still going, then takes its tag away, since the caller tags HEAD itself.",
+  "source": "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:31",
+  "why": "ADR 0016 supersedes the old cut. sendoff now checks the release host and manages the workflow, retries and tag."
+}

@@ -1,6 +1,6 @@
 # 0002. Releases are universal, signed and notarized by the tap's workflow
 
-Status: accepted, 2026-11-22 (Felix, after sunfmin/slimfit#100)
+Status: accepted, 2026-11-22. Superseded by ADR 0016.
 
 ## Context
 
@@ -31,13 +31,13 @@ signing secret and no release workflow.
 - **The cut is two modes.** `prepare`, `[cut]`'s step, builds here. `publish`, its `wait`, holds no
   queue: it pushes the tag, runs the tap's `release` workflow on it and waits for that run, at most
   `RELEASE_WAIT_LIMIT` (2400 s). When it ends it cancels a run still going, then takes its tag away,
-  since factorium tags HEAD itself.
+  since the caller tags HEAD itself.
 - **On TERM `publish` has 2 s**, so it leaves the tag with a run that goes on or is
   green, and otherwise takes the tag away.
 - **The cut repeats a run that lacked a runner.** A failed run with a job given no runner, and none
   that ran and failed, is dispatched again while time is left; any other red run fails the cut.
-- **`publish` exits 75 only when its limit is up for want of a runner**: factorium
-  then cuts again by itself.
+- **`publish` exits 75 only when its limit is up for want of a runner.** The caller then
+  retries automatically.
 - **The cut checks what the tap published.** It fails unless the tap's formula says the version, the
   archive it names downloads at its sha256, and the binary in it is universal with a valid Developer
   ID Application signature (`release.sh signed <file>`).

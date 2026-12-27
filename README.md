@@ -34,7 +34,10 @@ with [agent-help](https://github.com/sunfmin/agent-cli/tree/main/crates/agent-he
 the code each fact lives in.
 
 Install: `brew install sunfmin/tap/rolesmith`. The binary is universal (Apple silicon and Intel),
-Developer ID signed and notarized ([ADR 0002](docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md)).
+Developer ID signed and notarized ([ADR 0016](docs/adr/0016-sendoff-releases-rolesmith.md)).
+
+Only when the owner asks for a release, run `sendoff plan rolesmith`. Review the commits, version
+and any refusals, then run `sendoff run <plan id>`.
 
 Status: being built. The manual is `rolesmith help all`; the words are in
 [GLOSSARY.md](GLOSSARY.md); the decisions in [docs/adr/](docs/adr/).
