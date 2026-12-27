@@ -10,18 +10,20 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --quiet -- -D warnings
 # The tests, measured against .slimfit/baseline.json (in place of `cargo test`).
 slimfit check
-# Every tie truefit judges without the real system, in one run (`truefit check --help`): each
-# stand-in found declared and answering its cases, each promise kept by its test. A truefit older
-# than 0.1.44, the first with `check`, is refused naming the upgrade, never run in an older step's
-# place (agent-cli's ADR 0038).
-truefit_said=$(truefit --version 2>&1) || truefit_said="no truefit: $truefit_said"
-truefit_has=$(printf '%s\n' "$truefit_said" | sed -n 's/^truefit \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p')
-if [ "$(printf '%s\n' 0.1.44 "$truefit_has" | sort -t. -k1,1n -k2,2n -k3,3n | sed -n 1p)" != 0.1.44 ]; then
-    echo "gate: \`truefit check\` needs truefit 0.1.44 or newer, and this is: $truefit_said. Upgrade it: brew upgrade sunfmin/tap/truefit" >&2
-    exit 1
-fi
+require_version() {
+    said=$("$1" --version 2>&1) || said="no $1: $said"
+    has=$(printf '%s\n' "$said" | sed -nE "s/^$1 ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p")
+    if [ "$(printf '%s\n' "$2" "$has" | sort -t. -k1,1n -k2,2n -k3,3n | sed -n 1p)" != "$2" ]; then
+        echo "gate: \`$1 check\` needs $1 $2 or newer, got '$said'. Run brew upgrade sunfmin/tap/$1 (or brew install sunfmin/tap/$1)." >&2
+        exit 1
+    fi
+}
+# Each stand-in answers its cases and each promise has its test.
+require_version truefit 0.1.44
 truefit check
 # Each document in its one home, within its budget, measured against .docfit/baseline.json.
 docfit check
-# The release build, universal, at the development form (ADR 0002): what a cut builds.
+# Check the universal development build, then the release build and formula.
 DIST=target/dist packaging/release.sh check
+require_version sendoff 0.1.0
+sendoff check
