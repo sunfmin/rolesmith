@@ -1,0 +1,7 @@
+{
+  "tree": "12fd95ae5142f2b6158ac6ee19c5e8de4fad9f18+8dc0a522f2a04550",
+  "picker": "ringmaster-98",
+  "author": "claude-rolesmith-prompt",
+  "none": "Output lacks Default, so the run replacement cannot compile, and exact Markdown assertions for both primary and required roles catch either constant section replacement.",
+  "added_lines": 17
+}

@@ -241,6 +241,7 @@ fn a_role_required_twice_is_installed_once() {
 #[test]
 fn prompt_includes_the_required_roles() {
     let (m, _lib, rev, _project) = setup();
+    let clone = m.clone_dir("felix");
     let out = m.json(&["prompt", "coder"]);
     assert_eq!(
         out["markdown"].as_str().unwrap(),
@@ -249,12 +250,12 @@ fn prompt_includes_the_required_roles() {
              This role builds on base: their core, prohibitions and skills follow its own, and are \
              in force too.\n\n\
              # coder\n\nRule of coder.\n\n## Prohibitions\n\n\n## Skills\n\n\
-             When a task matches a skill's description, read its full text: the path is in the \
-             source felix at {rev}.\n\n\
-             - step: Use for a step of coder. (`roles/coder/skills/step/SKILL.md`)\n\
+             When a task matches a skill's description, run the command after it: it prints the \
+             skill's full text.\n\n\
+             - step: Use for a step of coder. (`git -C {clone} show {rev}:roles/coder/skills/step/SKILL.md`)\n\
              \n# Required role felix/base: The base\n\n\
              # base\n\nRule of base.\n\n## Prohibitions\n\n\n## Skills\n\n\
-             - step: Use for a step of base. (`roles/base/skills/step/SKILL.md`)\n"
+             - step: Use for a step of base. (`git -C {clone} show {rev}:roles/base/skills/step/SKILL.md`)\n"
         )
     );
 }

@@ -136,6 +136,12 @@ impl Machine {
             .env_remove("RUST_BACKTRACE");
     }
 
+    /// Where rolesmith keeps the clone of the source `name`.
+    pub fn clone_dir(&self, name: &str) -> String {
+        let clone = self.path("data/rolesmith/sources").join(name);
+        clone.display().to_string()
+    }
+
     pub fn rolesmith(&self, args: &[&str]) -> Output {
         self.rolesmith_input(args, "")
     }

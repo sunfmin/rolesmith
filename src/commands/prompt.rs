@@ -4,11 +4,13 @@
 use serde_json::{Value, json};
 
 use super::{Command, Failure, Output};
+use crate::host::quote_word;
 use crate::library::{Library, Role};
+use crate::sources;
 
-/// Print a role as one Markdown document: its core, its prohibitions, then each skill's name, description and the path of its `SKILL.md`.
+/// Print a role as one Markdown document: its core, its prohibitions, then each skill's name, description and the command that prints its `SKILL.md`.
 ///
-/// Run it for an agent that takes instructions but reads no skills, such as a bot's standing instructions. The document opens with a comment naming the source, role and rev; each role it requires follows its own skills, under a heading of its own. It reads the role at a commit as `show` does, writes nothing, and refuses what `show` refuses.
+/// Run it for an agent that takes instructions but reads no skills, such as a bot's standing instructions. The document opens with a comment naming the source, role and rev; each role it requires follows its own skills, under a heading of its own. Each skill's command reads this machine's copy of the library, or of the skill's own repository, so the document serves agents on this machine. It reads the role at a commit as `show` does, writes nothing, and refuses what `show` refuses.
 #[derive(clap::Args)]
 #[command(verbatim_doc_comment)]
 #[group(skip)]
@@ -51,19 +53,22 @@ impl Command for Args {
                 names.join(", ")
             ));
         }
-        let intro = format!(
-            "When a task matches a skill's description, read its full text: the path is in the \
-             source {} at {}.\n\n",
-            found.source, found.rev
+        let clone = sources::clone_dir(&found.source)?;
+        let show = format!(
+            "git -C {} show {}:",
+            quote_word(&clone.display().to_string()),
+            found.rev
         );
-        md.push_str(&section(&lib, role, &intro));
+        let intro = "When a task matches a skill's description, run the command after it: it prints \
+                     the skill's full text.\n\n";
+        md.push_str(&section(&lib, role, intro, &show));
         for r in requires {
             md.push_str(&format!(
                 "\n# Required role {}/{}: {}\n\n{}",
                 found.source,
                 r.name,
                 r.toml.description,
-                section(&lib, r, "")
+                section(&lib, r, "", &show)
             ));
         }
         let json = json!({ "role": found.qualified(), "rev": found.rev, "markdown": md });
@@ -71,9 +76,9 @@ impl Command for Args {
     }
 }
 
-/// A role's core, its prohibitions, then `intro` and each skill's name, description and path in
-/// the library.
-fn section(lib: &Library, role: &Role, intro: &str) -> String {
+/// A role's core, its prohibitions, then `intro` and each skill's name, description and the
+/// command that prints it: `show` and its path for one of the library.
+fn section(lib: &Library, role: &Role, intro: &str, show: &str) -> String {
     let mut md = format!("{}\n\n## Prohibitions\n\n", role.core.trim_end());
     for p in &role.prohibitions {
         md.push_str(&format!("- {} ({})\n", p.rule, p.why));
@@ -82,10 +87,13 @@ fn section(lib: &Library, role: &Role, intro: &str) -> String {
     md.push_str(intro);
     for s in &role.skills {
         let place = match &s.external {
-            Some(e) => format!("`{}/SKILL.md` in {} at {}", e.path, e.url, e.rev),
+            Some(e) => {
+                let file = s.dir.join("SKILL.md").display().to_string();
+                format!("`cat {}`, from {} at {}", quote_word(&file), e.url, e.rev)
+            }
             None => {
                 let dir = s.dir.strip_prefix(&lib.root).unwrap_or(&s.dir);
-                format!("`{}`", dir.join("SKILL.md").display())
+                format!("`{show}{}`", dir.join("SKILL.md").display())
             }
         };
         md.push_str(&format!("- {}: {} ({place})\n", s.name, s.description));

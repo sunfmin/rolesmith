@@ -229,11 +229,21 @@ fn show_and_prompt_list_an_external_skill_with_its_url_and_rev() {
     );
     let prompt = m.json(&["prompt", "ios-app-coder"]);
     let md = prompt["markdown"].as_str().unwrap();
+    let line = md.lines().find(|l| l.starts_with("- tdd: ")).unwrap();
     assert!(
-        md.contains(&format!(
-            "- tdd: Use when writing code test first. (`skills/engineering/tdd/SKILL.md` in {url} at {up_rev})\n"
+        line.ends_with(&format!(
+            "/{up_rev}/skills/engineering/tdd/SKILL.md`, from {url} at {up_rev})"
         )),
-        "{md}"
+        "{line}"
+    );
+    let read = line.split('`').nth(1).unwrap();
+    let o = std::process::Command::new("sh")
+        .args(["-c", read])
+        .output()
+        .unwrap();
+    assert!(
+        String::from_utf8(o.stdout).unwrap().contains("name: tdd"),
+        "{read}"
     );
 }
 

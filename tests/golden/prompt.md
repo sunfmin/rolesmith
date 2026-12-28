@@ -10,7 +10,7 @@ First rule.
 
 ## Skills
 
-When a task matches a skill's description, read its full text: the path is in the source felix at <rev>.
+When a task matches a skill's description, run the command after it: it prints the skill's full text.
 
-- notarize: Use when a macOS build needs notarizing. (`roles/app-store-releaser/skills/notarize/SKILL.md`)
-- submit-build: Use when a build is ready for review. (`roles/app-store-releaser/skills/submit-build/SKILL.md`)
+- notarize: Use when a macOS build needs notarizing. (`git -C <clone> show <rev>:roles/app-store-releaser/skills/notarize/SKILL.md`)
+- submit-build: Use when a build is ready for review. (`git -C <clone> show <rev>:roles/app-store-releaser/skills/submit-build/SKILL.md`)

@@ -442,7 +442,9 @@ fn prompt_prints_the_role_as_one_document_and_writes_nothing() {
     assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
     assert_eq!(snapshot(m.dir.path()), before, "prompt wrote a file");
 
-    let golden = include_str!("golden/prompt.md").replace("<rev>", &rev);
+    let golden = include_str!("golden/prompt.md")
+        .replace("<rev>", &rev)
+        .replace("<clone>", &m.clone_dir("felix"));
     assert_eq!(String::from_utf8(o.stdout).unwrap(), golden);
 
     let doc = m.json(&["prompt", "felix/app-store-releaser", "--rev", &rev[..12]]);
@@ -450,6 +452,11 @@ fn prompt_prints_the_role_as_one_document_and_writes_nothing() {
         doc,
         serde_json::json!({ "role": "felix/app-store-releaser", "rev": rev, "markdown": golden })
     );
+    // The command after a skill, run as it is written, prints the skill.
+    let read = golden.lines().find(|l| l.starts_with("- notarize: "));
+    let read = read.unwrap().split('`').nth(1).unwrap();
+    let o = Command::new("sh").args(["-c", read]).output().unwrap();
+    assert!(o.stdout.ends_with(b"Steps.\n"), "{}", stderr(&o));
     let shapes = rolesmith::commands::output_shapes();
     let (_, shape) = shapes.iter().find(|(n, _)| *n == "prompt").unwrap();
     assert_eq!(
