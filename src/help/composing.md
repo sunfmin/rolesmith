@@ -1,6 +1,8 @@
 How to put roles together for a project, a crew or a standalone agent.
 
-Before `ringmaster start`, install roles in the shared project. From its root, run `rolesmith use <role>... --into codex --into claude-code` for a crew using both agents, or `rolesmith sync` for roles already recorded. The crew works in one directory on one branch.
+For roles a whole crew has, install them in the shared project before `ringmaster start`. From its root, run `rolesmith use <role>... --into codex --into claude-code` for a crew using both agents, or `rolesmith sync` for roles already recorded. The crew works in one directory on one branch.
+
+A role for one worker or one session needs no install there: `ringmaster start --role <role>` gives it to that worker alone, and `stablehand run --role <role>` starts a session under it in any directory.
 
 1. Requires or use. A role that every agent of another role needs ("an iOS app coder is also a coder") is named in that role's `requires`, never listed again per project. A role some projects want and others do not (for example running tests on a real phone) is not required by anything; it is named in `rolesmith use` only for the projects that want it.
 2. One project per combination. For a standalone agent working outside a repository, choose a directory for its roles and run `rolesmith use <role>... --into <target> --project <dir>`. Start the agent in that directory.
