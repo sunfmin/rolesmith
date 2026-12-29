@@ -160,8 +160,8 @@ pub struct Missing {
     pub name: String,
     pub reason: String,
     pub fix: String,
-    /// The roles that need it, as `<source>/<role>`, when more than one role was checked
-    /// (`doctor --project`); `None` for one role.
+    /// The roles that need it, as `<source>/<role>`, for a record's roles (`doctor --project`) or a
+    /// role that requires others; `None` for a role that requires none.
     pub from: Option<Vec<String>>,
 }
 
@@ -186,7 +186,7 @@ impl Missing {
                 "reason": { "type": "string" },
                 "fix": { "type": "string", "description": "the command that fixes it" },
                 "from": { "type": "array", "items": { "type": "string" },
-                          "description": "with --project: the roles that need it, as <source>/<role>" }
+                          "description": "with --project, --global or a role that requires others: the roles that need it, as <source>/<role>" }
             }
         })
     }

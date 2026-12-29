@@ -22,8 +22,8 @@ records name only the roles a person chose.**
   derived at each install and listed in the manifest, never written into the record.
 - A role's core skill opens by naming the core skills of the roles it requires, so a factorium role
   directory's `CLAUDE.md` stays one line: "read `rolesmith-<role>`".
-- `check` refuses an unknown required role and a cycle; `prompt`, `status`, `update` and `remove`
-  account for required roles.
+- `check` refuses an unknown required role and a cycle; `prompt`, `status`, `update`, `remove`,
+  `doctor` and `env` account for required roles.
 
 Options were `requires` in role.toml, or each project's (and role directory's) `rolesmith.toml`
 listing every role itself, which already worked. `requires` was chosen because the fact is about the

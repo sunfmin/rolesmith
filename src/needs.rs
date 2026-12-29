@@ -1,7 +1,7 @@
 //! What roles need of a machine: the tool of each program they name and the
 //! optokens Secret of each service and credential they read, each once, with the roles that need it.
-//! `doctor` checks it and `tool install` installs it, for one role or for every role a project
-//! records.
+//! `doctor` checks it, `tool install` installs it and `env` reads its credentials, for one role or
+//! for every role a project records, always with the roles they require.
 
 use std::path::{Path, PathBuf};
 
@@ -40,7 +40,7 @@ pub struct Entry {
 impl Needs {
     /// Add what `role` of `lib`, read from `source`, needs: its services, then each program's tool
     /// and that tool's credential.
-    pub fn add(&mut self, source: &str, lib: &Library, role: &Role) {
+    fn add(&mut self, source: &str, lib: &Library, role: &Role) {
         let from = format!("{source}/{}", role.name);
         for service in &role.toml.services {
             self.entry(service, &[], &[], &from);
@@ -128,10 +128,23 @@ pub fn of_project(dir: Option<PathBuf>) -> Result<(PathBuf, Vec<Found>, Needs), 
 /// What the roles `record` at `place` records need, each at its recorded rev, with every role
 /// each requires at that same rev. Answers each role read, each once, in the order first reached.
 pub fn of_record(place: &Place, record: &project::Record) -> Result<(Vec<Found>, Needs), Failure> {
+    let located = (record.role.iter()).map(|entry| project::locate(place, entry));
+    of_roles(located)
+}
+
+/// What the one role `found` needs, with every role it requires at that same rev. Answers each
+/// role read, `found` first, then each it requires, once, in the order first reached.
+pub fn of_role(found: &Found) -> Result<(Vec<Found>, Needs), Failure> {
+    of_roles([Ok(found.clone())])
+}
+
+fn of_roles(
+    located: impl IntoIterator<Item = Result<Found, Failure>>,
+) -> Result<(Vec<Found>, Needs), Failure> {
     let mut read: Vec<Found> = Vec::new();
     let mut needs = Needs::default();
-    for entry in &record.role {
-        let found = project::locate(place, entry)?;
+    for found in located {
+        let found = found?;
         let (lib, _tree) = sources::read_role(&found)?;
         // Loaded for one role, the library holds it first and then every role it requires.
         for role in &lib.roles {

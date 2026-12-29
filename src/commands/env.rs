@@ -12,12 +12,13 @@ use serde_json::{Value, json};
 use super::{Command, Failure, Output};
 use crate::library::Credential;
 use crate::machine;
+use crate::needs::{self, Entry};
 use crate::service_map::{self, Asks, ServiceMap};
 use crate::sources::{self, Sources};
 
 /// Print a role's credentials as `export NAME='value'` lines, or run a command with them set.
 ///
-/// Run `eval "$(rolesmith env <role>)"`, or `rolesmith env <role> -- <command> [args]` to run the command in rolesmith's place with the variables added to its environment. Each variable is read at that moment; nothing is written to disk. Where a service's values come from is this host's choice, never the library's: a service this host maps (below) is read from its command; any other from optokens. Every variable of the role's programs' `[credential]` of a service read from optokens is read with `optokens get <entry> --field <field>`, its value exactly as optokens prints it. A service no `[credential]` maps that `optokens list` lists as a Profile (an optokens Secret whose fields are environment variables) is exported by its own field names: each field `NAME` becomes `NAME`, read with `optokens get <service> --field NAME`, as `optokens env <service>` would export it. It refuses a role with a service that is none of these, listing each (with `--json`, `error.unmapped`), and a variable read from two different places, naming both (`error.conflicting`); it reads nothing from optokens then.
+/// Run `eval "$(rolesmith env <role>)"`, or `rolesmith env <role> -- <command> [args]` to run the command in rolesmith's place with the variables added to its environment. Each variable is read at that moment; nothing is written to disk. Where a service's values come from is this host's choice, never the library's: a service this host maps (below) is read from its command; any other from optokens. Every variable of the role's programs' `[credential]` of a service read from optokens is read with `optokens get <entry> --field <field>`, its value exactly as optokens prints it. A service no `[credential]` maps that `optokens list` lists as a Profile (an optokens Secret whose fields are environment variables) is exported by its own field names: each field `NAME` becomes `NAME`, read with `optokens get <service> --field NAME`, as `optokens env <service>` would export it. The role's programs and services are its own and those of every role it requires, transitively, at the same rev. It refuses a role with a service that is none of these, listing each (with `--json`, `error.unmapped`), and a variable read from two different places, naming both (`error.conflicting`); it reads nothing from optokens then.
 ///
 /// ## A service this host reads elsewhere
 ///
@@ -72,15 +73,10 @@ impl Command for Args {
     fn run(self) -> Result<Output, Failure> {
         let record = Sources::load()?;
         let found = sources::resolve(&record, &self.role, None)?;
-        let (lib, tree) = sources::read_role(&found)?;
-        let role = &lib.roles[0];
+        let (read, needs) = needs::of_role(&found)?;
         let map = ServiceMap::load()?;
-        let credentials: Vec<&Credential> = role
-            .toml
-            .programs
-            .iter()
-            .filter_map(|p| lib.tools.iter().find(|t| &t.name == p))
-            .filter_map(|t| t.toml.credential.as_ref())
+        let credentials: Vec<&Credential> = (needs.programs.iter())
+            .filter_map(|p| p.toml.credential.as_ref())
             .collect();
         // Each variable with every (entry, field) it is read from: a program's [credential], a
         // Profile service's own field of that name, or a mapped service's printed name.
@@ -94,16 +90,21 @@ impl Command for Args {
                 sources.entry(name).or_default().insert(from);
             }
         }
-        let mut unmapped: Vec<&String> = (role.toml.services.iter())
-            .filter(|s| map.get(s).is_none())
-            .filter(|s| !credentials.iter().any(|c| &c.mytokens == *s))
+        let mut unmapped: Vec<Unmapped> = (needs.entries.iter())
+            .filter(|e| map.get(&e.name).is_none())
+            .filter(|e| !credentials.iter().any(|c| c.mytokens == e.name))
+            .map(|entry| Unmapped {
+                entry,
+                with_from: read.len() > 1,
+            })
             .collect();
         let profiles = match unmapped.is_empty() {
             true => BTreeMap::new(),
             false => machine::profiles()?,
         };
-        unmapped.retain(|service| {
-            let Some(fields) = profiles.get(*service) else {
+        unmapped.retain(|u| {
+            let service = &u.entry.name;
+            let Some(fields) = profiles.get(service) else {
                 return true;
             };
             for field in fields {
@@ -120,17 +121,14 @@ impl Command for Args {
                 ),
                 "unmapped",
                 &unmapped,
-                |s| json!(s),
+                |u| json!(u.entry.name),
             ));
         }
 
-        // Each service this host maps, run once, in the order the role names it.
+        // Each service this host maps, run once, in the order the roles name it.
         let mut given: BTreeMap<&str, BTreeMap<String, String>> = BTreeMap::new();
-        let named = (role.toml.services.iter()).chain(credentials.iter().map(|c| &c.mytokens));
-        for service in named {
-            if let Some(mapped) = map.get(service)
-                && !given.contains_key(service.as_str())
-            {
+        for Entry { name: service, .. } in &needs.entries {
+            if let Some(mapped) = map.get(service) {
                 if let Asks::Person(hint) = mapped.asks_for() {
                     // Before it runs, so a run that stalls on the prompt ends saying why.
                     let _ = writeln!(
@@ -193,9 +191,6 @@ impl Command for Args {
             };
             variables.insert(name.to_string(), value);
         }
-        // The role's tree is removed now: `exec` below replaces this process, and nothing it
-        // holds is dropped then.
-        drop(tree);
         if let Some((program, args)) = self.command.split_first() {
             let e = std::process::Command::new(program)
                 .args(args)
@@ -211,6 +206,22 @@ impl Command for Args {
             json: json!({ "role": found.qualified(), "rev": found.rev, "variables": variables }),
             human,
         })
+    }
+}
+
+/// A service nothing maps to variables, naming the roles that read it when the role requires others.
+struct Unmapped<'a> {
+    entry: &'a Entry,
+    with_from: bool,
+}
+
+impl std::fmt::Display for Unmapped<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.entry.name)?;
+        if self.with_from {
+            write!(f, " (from {})", self.entry.from.join(", "))?;
+        }
+        Ok(())
     }
 }
 

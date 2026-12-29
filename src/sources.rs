@@ -382,7 +382,7 @@ impl Kind {
 }
 
 /// A role or tool found in a source at a commit.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Found {
     pub source: String,
     /// The role's or tool's name.

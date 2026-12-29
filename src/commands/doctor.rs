@@ -1,5 +1,5 @@
 //! `rolesmith doctor <role> | --project <dir> [--host <host>]`: what a role, or every role a project
-//! records, needs. Each program's `check` passes, on this machine or on the
+//! records, needs, with every role they require. Each program's `check` passes, on this machine or on the
 //! host over ssh; each service and each program's credential has its optokens Secret on this
 //! machine, read by name with `optokens list` only. Anything missing is a refusal, each with its
 //! fix.
@@ -22,7 +22,7 @@ use crate::sources::{self, Found, Sources};
 
 /// Check what a role needs on this machine: each program's `check` passes, and each service and credential has its optokens Secret.
 ///
-/// Run it before working under a role. It runs each program's `check` with `sh -c` (a `script` tool's check must also show its pinned version on stdout) and reads only which Secrets exist (`optokens list`), never a value. A service this host maps to a command in its `services.toml` (see `rolesmith env --help`) is not looked for in optokens: its `check` runs here in place of the command, which doctor runs only with `--probe`, and a failing check is missing (`kind` `service`); one without a `check` is answered `unchecked`, which does not make doctor refuse. It refuses when anything is missing, listing each with the command that fixes it (`rolesmith tool install <source>/<role>`, `optokens put <entry> --fields "<A>,<B>"`); with `--json` as `error.missing`. Do every fix, then run it again. A program without its `tool.toml` is refused as `show` refuses the role.
+/// Run it before working under a role. It checks the role and every role it requires, transitively, at the same rev: a tool two of them name is checked once, and an entry two of them read is looked for once. For a role that requires others the answer adds the `roles` it read, and each program and service, and each item of `error.missing`, adds `from`, the roles that need it. It runs each program's `check` with `sh -c` (a `script` tool's check must also show its pinned version on stdout) and reads only which Secrets exist (`optokens list`), never a value. A service this host maps to a command in its `services.toml` (see `rolesmith env --help`) is not looked for in optokens: its `check` runs here in place of the command, which doctor runs only with `--probe`, and a failing check is missing (`kind` `service`); one without a `check` is answered `unchecked`, which does not make doctor refuse. It refuses when anything is missing, listing each with the command that fixes it (`rolesmith tool install <source>/<role>`, `optokens put <entry> --fields "<A>,<B>"`); with `--json` as `error.missing`. Do every fix, then run it again. A program without its `tool.toml` is refused as `show` refuses the role.
 ///
 /// ## What a source asks for
 ///
@@ -92,7 +92,7 @@ impl Command for Args {
                 "role": { "type": "string", "description": "with a role" },
                 "rev": { "type": "string", "description": "with a role: the full SHA it was read at" },
                 "project": { "type": "string", "description": "with --project: the project's root" },
-                "roles": { "type": "array", "description": "with --project or --global: each role read, recorded or required, at its rev",
+                "roles": { "type": "array", "description": "with --project, --global or a role that requires others: each role read, named or required, at its rev",
                            "items": {
                     "type": "object", "required": ["source", "role", "rev"],
                     "properties": { "source": { "type": "string" }, "role": { "type": "string" },
@@ -105,7 +105,7 @@ impl Command for Args {
                         "name": { "type": "string" },
                         "check": { "type": "string" },
                         "from": { "type": "array", "items": { "type": "string" },
-                                  "description": "with --project: the roles that name it, as <source>/<role>" }
+                                  "description": "with `roles`: the roles that name it, as <source>/<role>" }
                     }
                 } },
                 "entries": { "type": "array", "items": { "type": "string" },
@@ -133,7 +133,7 @@ impl Command for Args {
                                          "description": "incomplete: the expected variables it did not print" }
                         } },
                         "from": { "type": "array", "items": { "type": "string" },
-                                  "description": "with --project: the roles that read it, as <source>/<role>" }
+                                  "description": "with `roles`: the roles that read it, as <source>/<role>" }
                     }
                 } }
             }
@@ -155,7 +155,7 @@ struct Run<'a> {
     host: &'a Host,
     /// The fix of a missing program.
     fix: String,
-    /// Whether each item names the roles it comes from (`--project`).
+    /// Whether each item names the roles it comes from: a record's, or a role that requires others.
     with_from: bool,
     /// What was checked, in a refusal's header.
     what: String,
@@ -170,30 +170,30 @@ struct Run<'a> {
 fn one_role(address: &str, host: &Host, probe: Option<Duration>) -> Result<Output, Failure> {
     let record = Sources::load()?;
     let found = sources::resolve(&record, address, None)?;
-    let (lib, _tree) = sources::read_role(&found)?;
-    let mut needs = Needs::default();
-    needs.add(&found.source, &lib, &lib.roles[0]);
+    let (read, needs) = needs::of_role(&found)?;
+    let mut head = json!({ "source": found.source, "role": found.name, "rev": found.rev });
     let fix = format!(
         "rolesmith tool install {}{}",
         found.qualified(),
         host.flag()
     );
     let what = format!("{} at {}", found.qualified(), found.rev);
+    let requires = &read[1..];
+    let mut shown = what.clone();
+    if !requires.is_empty() {
+        head["roles"] = roles_json(&read);
+        shown.push_str(&format!(", with {}", roles_at(requires)));
+    }
     let run = Run {
         host,
         fix,
-        with_from: false,
-        read: what.clone(),
+        with_from: !requires.is_empty(),
+        read: shown,
         what,
         probe,
         again: format!("rolesmith doctor --probe {}", host::quote_word(address)),
     };
-    diagnose(
-        &needs,
-        Vec::new(),
-        &run,
-        json!({ "source": found.source, "role": found.name, "rev": found.rev }),
-    )
+    diagnose(&needs, Vec::new(), &run, head)
 }
 
 /// Every role a record names (a project's with `--project`, `global.toml` with `--global`), at its
@@ -242,10 +242,7 @@ fn recorded(
             what,
         )
     };
-    head["roles"] = read
-        .iter()
-        .map(|f| json!({ "source": f.source, "role": f.name, "rev": f.rev }))
-        .collect();
+    head["roles"] = roles_json(&read);
     let run = Run {
         host,
         fix,
@@ -256,6 +253,13 @@ fn recorded(
         again: format!("rolesmith doctor --probe {flag}"),
     };
     diagnose(&needs, taps, &run, head)
+}
+
+/// Each role read, as the answer's `roles`.
+fn roles_json(read: &[Found]) -> Value {
+    read.iter()
+        .map(|f| json!({ "source": f.source, "role": f.name, "rev": f.rev }))
+        .collect()
 }
 
 /// Each role read, as `<source>/<role>@<short rev>`.

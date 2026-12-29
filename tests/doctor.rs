@@ -2578,3 +2578,147 @@ fn use_and_sync_install_the_programs_of_the_roles_they_write_unless_told_not_to(
     let o = m.rolesmith(&["sync", "--project", p, "--no-install"]);
     assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
 }
+
+/// A library whose `app` requires `mid`, which requires `base`: `app` and `base` share the tool
+/// `asc`, which logs each run of its check, and `base` alone names `xcodegen` and reads `github`.
+fn chain_library(m: &Machine) {
+    let requiring = |toml: String, name: &str| format!("{toml}requires = [\"{name}\"]\n");
+    m.source(&[
+        (
+            "roles/app/role.toml",
+            &requiring(role(&["asc"], &[]), "mid"),
+        ),
+        ("roles/app/core.md", "Core.\n"),
+        ("roles/mid/role.toml", &requiring(role(&[], &[]), "base")),
+        ("roles/mid/core.md", "Core.\n"),
+        (
+            "roles/base/role.toml",
+            &role(&["asc", "xcodegen"], &["github"]),
+        ),
+        ("roles/base/core.md", "Core.\n"),
+        ("tools/asc/tool.toml", &tool("asc --version", "")),
+        (
+            "tools/xcodegen/tool.toml",
+            &brewed("xcodegen --version", "xcodegen", "2.42.0", ""),
+        ),
+    ]);
+    m.program(
+        "asc",
+        &format!("echo ran >> '{}'\nexit 0\n", m.path("asc-ran").display()),
+    );
+}
+
+#[test]
+fn doctor_of_a_role_checks_every_role_it_requires_each_tool_once_naming_its_roles() {
+    let m = Machine::new(&[]);
+    chain_library(&m);
+
+    let o = m.rolesmith(&["--json", "doctor", "app"]);
+    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
+    assert_eq!(asc_runs(&m), 1, "asc is shared by app and base");
+    let fix = "rolesmith tool install felix/app";
+    assert_eq!(
+        json(&o)["error"]["missing"],
+        serde_json::json!([
+            { "kind": "program", "name": "xcodegen",
+              "reason": "check `xcodegen --version` fails: exits 3",
+              "fix": fix, "from": ["felix/base"] },
+            { "kind": "entry", "name": "github", "reason": "no optokens Secret",
+              "fix": "optokens put github", "from": ["felix/base"] },
+        ])
+    );
+    assert!(
+        stderr(&o).contains("exits 3 (from felix/base); fix: rolesmith tool install felix/app"),
+        "{}",
+        stderr(&o)
+    );
+
+    // The fix it names installs the program the deepest role needs.
+    m.formula("xcodegen", "2.42.0", "xcodegen");
+    let o = m.rolesmith(&["tool", "install", "felix/app"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    m.list("github", "default", "static", None);
+    let o = m.rolesmith(&["--json", "doctor", "app"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let doc = json(&o);
+    conforms(&doc, &shape("doctor"));
+    assert_eq!(doc["role"], "app");
+    let roles: Vec<&Value> = (doc["roles"].as_array().unwrap().iter())
+        .map(|r| &r["role"])
+        .collect();
+    assert_eq!(roles, ["app", "mid", "base"]);
+    assert_eq!(
+        doc["programs"],
+        serde_json::json!([
+            { "name": "asc", "check": "asc --version", "from": ["felix/app", "felix/base"] },
+            { "name": "xcodegen", "check": "xcodegen --version", "from": ["felix/base"] },
+        ])
+    );
+    assert_eq!(doc["entries"], serde_json::json!(["github"]));
+
+    // A role that requires nothing answers for itself alone, with neither `roles` nor `from`.
+    let o = m.rolesmith(&["--json", "doctor", "base"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let rev = &doc["rev"];
+    assert_eq!(
+        json(&o),
+        serde_json::json!({
+            "source": "felix", "role": "base", "rev": rev, "host": null,
+            "programs": [
+                { "name": "asc", "check": "asc --version" },
+                { "name": "xcodegen", "check": "xcodegen --version" },
+            ],
+            "entries": ["github"], "services": [],
+        })
+    );
+}
+
+#[test]
+fn doctor_of_a_role_probes_and_checks_on_a_host_what_the_roles_it_requires_need() {
+    let m = Machine::new(&[]);
+    chain_library(&m);
+    m.program("xcodegen", "exit 0\n");
+    m.map_service("github", "exit 4", None);
+
+    let o = m.rolesmith(&["--json", "doctor", "app", "--probe"]);
+    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
+    let missing = json(&o)["error"]["missing"].clone();
+    assert_eq!(missing.as_array().unwrap().len(), 1, "{missing}");
+    assert_eq!(missing[0]["name"], "github");
+    assert_eq!(missing[0]["from"], serde_json::json!(["felix/base"]));
+
+    m.map_service("github", "echo GITHUB_TOKEN=x", None);
+    m.ssh();
+    m.remote_program("mini", "asc", "exit 0\n");
+    let o = m.rolesmith(&["--json", "doctor", "app", "--host", "mini"]);
+    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
+    let missing = json(&o)["error"]["missing"].clone();
+    assert_eq!(missing.as_array().unwrap().len(), 1, "{missing}");
+    assert_eq!(missing[0]["name"], "xcodegen");
+    assert_eq!(
+        missing[0]["fix"],
+        "rolesmith tool install felix/app --host mini"
+    );
+}
+
+#[test]
+fn env_reads_the_credentials_of_every_role_the_role_requires() {
+    let m = Machine::new(&[]);
+    chain_library(&m);
+    let o = m.rolesmith(&["--json", "env", "app"]);
+    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
+    assert_eq!(json(&o)["error"]["unmapped"], serde_json::json!(["github"]));
+    assert!(
+        stderr(&o).contains("github (from felix/base)"),
+        "{}",
+        stderr(&o)
+    );
+
+    m.map_service("github", "echo GITHUB_TOKEN=x", None);
+    let o = m.rolesmith(&["--json", "env", "app"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    assert_eq!(
+        json(&o)["variables"],
+        serde_json::json!({ "GITHUB_TOKEN": "x" })
+    );
+}
