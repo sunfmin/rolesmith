@@ -1,0 +1,19 @@
+{
+  "tree": "7e38c906679cd8ce30c42d0ea6b6b27962517caa+e2b9b7a754a6bb71",
+  "picker": "a8db98f726a76041a",
+  "author": "aac0a1e432881102c",
+  "picks": {
+    "rust": [
+      {
+        "name": "src/commands/env.rs:98:39: replace > with >= in <impl Command for Args>::run",
+        "why": "a role that requires nothing would get \" (from <itself>)\" after each unmapped service, and the single-role test `env_refuses_a_service_no_credential_maps_and_a_failing_read` checks `error.unmapped` and the header only, so nothing asserts the suffix is absent",
+        "outcome": "killed",
+        "first_outcome": "survived",
+        "killed_by": [
+          "rolesmith::doctor::env_refuses_a_service_no_credential_maps_and_a_failing_read"
+        ]
+      }
+    ]
+  },
+  "added_lines": 64
+}

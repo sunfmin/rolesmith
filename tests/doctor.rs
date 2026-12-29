@@ -748,11 +748,9 @@ fn env_refuses_a_service_no_credential_maps_and_a_failing_read() {
     let o = m.rolesmith(&["--json", "env", "releaser"]);
     assert_eq!(o.status.code(), Some(1));
     assert_eq!(json(&o)["error"]["unmapped"], serde_json::json!(["sentry"]));
-    assert!(
-        stderr(&o).contains("no program's [credential] maps"),
-        "{}",
-        stderr(&o)
-    );
+    let err = stderr(&o);
+    assert!(err.contains("no program's [credential] maps"), "{err}");
+    assert!(err.ends_with(":\n  sentry\n"), "one role: no `from`: {err}");
     assert!(
         !m.optokens_calls().contains("get"),
         "nothing is read before the refusal"
