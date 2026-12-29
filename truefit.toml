@@ -438,10 +438,10 @@ source = "docs/adr/0005-a-tool-installs-by-brew-or-by-a-pinned-script.md:34"
 check = ["test a_script_install_is_pinned_alone_and_never_runs_sudo"]
 
 [[promise]]
-name = "the-signing-identity-lives-only-in-the-tap"
-says = '''**the Developer ID identity and the notary key live only in sunfmin/homebrew-tap, and only its `release` workflow signs.**'''
+name = "holds-no-signing-secret"
+says = '''rolesmith's repository never holds a signing secret.'''
 source = "docs/adr/0016-sendoff-releases-rolesmith.md:24"
-kept = '''The tap holds the signing identity and notary key. A local test in rolesmith cannot inspect the tap's secrets.'''
+kept = '''Which secrets a repository holds is set on GitHub, where no check in rolesmith can read it.'''
 kept_forever = true
 
 # tests/doctor.rs doctor_reports_a_missing_program_a_failing_check_and_a_missing_entry_each_with_its_fix (one `list`), doctor_counts_only_a_secret_under_the_account_default, env_prints_export_lines_that_sh_evals_back_to_each_value, env_reads_a_service_this_host_maps_from_its_command_alone

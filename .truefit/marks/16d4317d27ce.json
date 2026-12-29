@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A personal account has no account-wide secrets, so slimfit's [ADR 0013](https://github.com/sunfmin/slimfit/blob/main/docs/adr/0013-releases-are-signed-and-notarized-by-the-taps-workflow.md) keeps them out of every tool's repository, behind sunfmin/homebrew-tap's `release` workflow (contract: the tap's `.github/workflows/README.md`).",
+  "source": "docs/adr/0002-releases-are-universal-signed-and-notarized-by-the-taps-workflow.md:12",
+  "why": "an ADR's context: why the keys are in no tool's repository, not a promise a run of rolesmith could break"
+}

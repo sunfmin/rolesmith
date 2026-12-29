@@ -17,12 +17,12 @@ sendoff checks the planned commit, pushes the tag, dispatches the tap's workflow
 It verifies the published formula, signed archive and local installation. A published version
 keeps its tag. Resume an interrupted release with the same plan id.
 
-The tap calls `packaging/release.sh build vX.Y.Z OUT` at the tag. The script stamps the version
+The tap has `packaging/release.sh build vX.Y.Z OUT` run at the tag. The script stamps the version
 through `ROLESMITH_RELEASE`, leaves `Cargo.toml` alone and writes the universal macOS binary and
-formula. The tap signs, notarizes and publishes the binary and fills in the formula.
+formula. The tap has the binary signed and notarized, fills in the formula and publishes both.
 
-As in ADR 0002, **the Developer ID identity and the notary key live only in sunfmin/homebrew-tap,
-and only its `release` workflow signs.**
+Invariant: **rolesmith's repository never holds a signing secret.** Who signs, and where the keys
+are, is in [the tap's README](https://github.com/sunfmin/homebrew-tap/blob/main/.github/workflows/README.md).
 
 ## Consequences
 

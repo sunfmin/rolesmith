@@ -1,5 +1,5 @@
-# The toolchain the gate passes (rolesmith#28): every build of rolesmith, here and on the tap's
-# release runner, compiles with it. rustfmt and clippy are the gate's checks, llvm-tools-preview
+# The toolchain the gate passes (rolesmith#28): every build of rolesmith, here and at a
+# release, compiles with it. rustfmt and clippy are the gate's checks, llvm-tools-preview
 # slimfit's coverage; the targets are the universal release build's two slices.
 [toolchain]
 channel = "nightly-2026-10-22"
